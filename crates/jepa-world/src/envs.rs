@@ -1,0 +1,70 @@
+//! Deterministic toy environments for latent world-model planning.
+//! Each implements a small `Env` trait. No external dependencies.
+
+use jepa_core::tensor::Tensor;
+use jepa_core::rng::Pcg32;
+
+pub trait Env {
+    fn reset(&mut self, seed: u64);
+    fn step(&mut self, action: f32) -> f32; // returns immediate reward
+    fn observe(&self) -> Tensor;            // 1 x obs_dim
+    fn goal(&self) -> Vec<f32>;
+    fn goal_dist(&self) -> f32;             // lower is better
+    /// True-dynamics rollout used only by the oracle baseline.
+    fn simulate(&self, actions: &[f32]) -> f32;
+    fn horizon_cost(&self, obs: &Tensor) -> f32;
+    fn obs_dim(&self) -> usize;
+    fn action_range(&self) -> (f32, f32);
+}
+
+/// Pendulum swing-up between [-1, 1] (theta normalized), action torque in [-2,2].
+pub struct Pendulum {
+    theta: f32,
+    omega: f32,
+    dt: f32,
+    goal_theta: f32,
+}
+
+impl Pendulum {
+    pub fn new() -> Self { Pendulum { theta: 0.0, omega: 0.0, dt: 0.1, goal_theta: 1.0 } }
+    pub fn set_goal(&mut self, g: f32) { self.goal_theta = g; }
+}
+
+impl Env for Pendulum {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.theta = -2.5 + 5.0 * rng.next_f32();
+        self.omega = -1.0 + 2.0 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-2.0, 2.0);
+        let alpha = self.omega;
+        self.omega += (a - 0.5 * alpha.sin()) * self.dt;
+        self.theta += self.omega * self.dt;
+        while self.theta > std::f32::consts::PI { self.theta -= 2.0 * std::f32::consts::PI; }
+        while self.theta < -std::f32::consts::PI { self.theta += 2.0 * std::f32::consts::PI; }
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor {
+        Tensor::from_vec(1, 2, vec![self.theta.sin(), self.theta.cos()])
+    }
+    fn goal(&self) -> Vec<f32> { vec![self.goal_theta.sin(), self.goal_theta.cos()] }
+    fn goal_dist(&self) -> f32 {
+        let d = (self.theta - self.goal_theta).sin();
+        d * d + 0.1 * self.omega * self.omega
+    }
+    fn simulate(&self, actions: &[f32]) -> f32 {
+        let mut e = Pendulum { theta: self.theta, omega: self.omega, dt: self.dt, goal_theta: self.goal_theta };
+        for &a in actions { e.step(a); }
+        e.goal_dist()
+    }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let row = obs.row(0);
+        // latent distance to goal representation (sin/cos of target)
+        let gs = self.goal_theta.sin();
+        let gc = self.goal_theta.cos();
+        (row[0] - gs) * (row[0] - gs) + (row[1] - gc) * (row[1] - gc)
+    }
+    fn obs_dim(&self) -> usize { 2 }
+    fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
+}

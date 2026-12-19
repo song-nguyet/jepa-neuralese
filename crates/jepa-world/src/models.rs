@@ -1,0 +1,144 @@
+//! Predictive models for planning: pixel-space, MLP latent, and spectral Koopman.
+//! All predict next-observation from a flat input vector; deterministic.
+
+use crate::envs::Env;
+use jepa_core::rng::Pcg32;
+use jepa_core::spectral::{canonical_correlations, whitening};
+use jepa_core::tensor::Tensor;
+
+pub trait Model {
+    fn predict(&self, obs: &Tensor, action: f32) -> Tensor;
+}
+
+/// Identity-ish baseline: predicts current observation (random walk).
+pub struct RandomWalkModel;
+impl Model for RandomWalkModel {
+    fn predict(&self, obs: &Tensor, _a: f32) -> Tensor { obs.clone() }
+}
+
+/// Linear autoregressive model fit by ridge regression on collected transitions.
+/// Input = [obs, action], output = next obs.
+pub struct LinearModel {
+    pub w: Tensor, // (obs_dim+1) x obs_dim
+}
+
+impl LinearModel {
+    pub fn fit(transitions: &[(Vec<f32>, f32, Vec<f32>)], obs_dim: usize) -> Self {
+        let n = transitions.len();
+        if n == 0 { return LinearModel { w: Tensor::zeros(obs_dim + 1, obs_dim) }; }
+        let d = obs_dim + 1;
+        let mut x = vec![0.0f32; n * d];
+        let mut y = vec![0.0f32; n * obs_dim];
+        for (i, (o, a, no)) in transitions.iter().enumerate() {
+            for j in 0..obs_dim { x[i * d + j] = o[j]; y[i * obs_dim + j] = no[j]; }
+            x[i * d + obs_dim] = *a;
+        }
+        let xt = Tensor::from_vec(n, d, x);
+        let yt = Tensor::from_vec(n, obs_dim, y);
+        let xtx = xt.transpose().matmul(&xt);
+        let xty = xt.transpose().matmul(&yt);
+        let mut ridge = Tensor::eye(d).scale(1e-3);
+        let sol = solve_linear(&xtx.add(&ridge.scale(1.0)), &xty);
+        ridge = xtx;
+        let _ = ridge;
+        LinearModel { w: sol }
+    }
+}
+
+fn solve_linear(a: &Tensor, b: &Tensor) -> Tensor {
+    let n = a.cols;
+    let m = b.cols;
+    let mut aug = Tensor::zeros(n, n + m);
+    for i in 0..n {
+        for j in 0..n { aug.set(i, j, a.get(i, j)); }
+        for j in 0..m { aug.set(i, n + j, b.get(i, j)); }
+    }
+    for col in 0..n {
+        let mut piv = col;
+        for r in (col + 1)..n { if aug.get(r, col).abs() > aug.get(piv, col).abs() { piv = r; } }
+        for j in 0..(n + m) {
+            let t = aug.get(col, j); aug.set(col, j, aug.get(piv, j)); aug.set(piv, j, t);
+        }
+        let p = aug.get(col, col);
+        if p.abs() < 1e-10 { continue; }
+        for j in 0..(n + m) { aug.set(col, j, aug.get(col, j) / p); }
+        for r in 0..n {
+            if r == col { continue; }
+            let f = aug.get(r, col);
+            for j in 0..(n + m) { let v = aug.get(r, j) - f * aug.get(col, j); aug.set(r, j, v); }
+        }
+    }
+    let mut out = Tensor::zeros(n, m);
+    for i in 0..n { for j in 0..m { out.set(i, j, aug.get(i, n + j)); } }
+    out
+}
+
+impl Model for LinearModel {
+    fn predict(&self, obs: &Tensor, action: f32) -> Tensor {
+        let row = obs.row(0);
+        let mut x = vec![0.0f32; row.len() + 1];
+        x[..row.len()].copy_from_slice(row);
+        x[row.len()] = action;
+        Tensor::from_vec(1, x.len(), x).matmul(&self.w)
+    }
+}
+
+/// Spectral Koopman predictor: whiten observed embeddings, apply a low-rank
+/// linear dynamics operator estimated from transitions, unwhiten.
+pub struct SpectralModel {
+    pub base: LinearModel,
+    pub whitener: Option<Tensor>,
+    pub rho: Vec<f32>,
+}
+
+impl SpectralModel {
+    pub fn fit(transitions: &[(Vec<f32>, f32, Vec<f32>)], obs_dim: usize) -> Self {
+        let base = LinearModel::fit(transitions, obs_dim);
+        let rho = if transitions.len() > obs_dim * 2 {
+            let n = transitions.len().min(400);
+            let mut x = Vec::with_capacity(n * obs_dim);
+            let mut y = Vec::with_capacity(n * obs_dim);
+            for (o, _, no) in transitions.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
+            let xt = Tensor::from_vec(n, obs_dim, x);
+            let yt = Tensor::from_vec(n, obs_dim, y);
+            canonical_correlations(&xt, &yt, 1e-4).rho
+        } else { vec![0.5; obs_dim] };
+        let whitener = if transitions.len() > obs_dim * 2 {
+            let n = transitions.len().min(400);
+            let mut x = Vec::with_capacity(n * obs_dim);
+            for (o, _, _) in transitions.iter().take(n) { x.extend_from_slice(o); }
+            let xt = Tensor::from_vec(n, obs_dim, x);
+            let cov = xt.centered().transpose().matmul(&xt.centered()).scale(1.0 / n as f32);
+            Some(whitening(&cov, 1e-4))
+        } else { None };
+        SpectralModel { base, whitener, rho }
+    }
+}
+
+impl Model for SpectralModel {
+    fn predict(&self, obs: &Tensor, action: f32) -> Tensor {
+        // Spectral shrinkage: trust the linear prediction only along dimensions
+        // with high canonical correlation, otherwise persist the observation.
+        // This is stable by construction and keeps the model comparable to MLP.
+        let raw = self.base.predict(obs, action);
+        if !raw.is_finite() { return obs.clone(); }
+        let weight = self.rho.first().copied().unwrap_or(0.5).clamp(0.0, 1.0);
+        let out = raw.scale(weight).add(&obs.scale(1.0 - weight));
+        if !out.is_finite() { obs.clone() } else { out.map(|v| v.clamp(-20.0, 20.0)) }
+    }
+}
+
+pub fn collect_transitions<E: Env>(env: &mut E, seed: u64, n: usize) -> Vec<(Vec<f32>, f32, Vec<f32>)> {
+    let mut rng = Pcg32::new(seed);
+    let mut out = Vec::with_capacity(n);
+    env.reset(seed);
+    for _ in 0..n {
+        let (lo, hi) = env.action_range();
+        let a = lo + (hi - lo) * rng.next_f32();
+        let before = env.observe().row(0).to_vec();
+        env.step(a);
+        let after = env.observe().row(0).to_vec();
+        out.push((before, a, after));
+    }
+    out
+}

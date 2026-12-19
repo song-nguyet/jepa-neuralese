@@ -1,0 +1,31 @@
+use jepa_bench::run_all;
+
+#[test]
+fn smoke_tasks_produce_finite_telemetry() {
+    // Smoke mode is fast (<1s) and exercises every v1.0.0 task.
+    let results = run_all(true);
+    assert_eq!(results.len(), 5);
+    assert_eq!(results.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
+               vec!["T1", "T2", "T4", "T4b", "T5"]);
+    for r in &results {
+        assert!(!r.metrics.is_empty(), "{} has no metrics", r.name);
+        for (k, v) in &r.metrics {
+            assert!(v.is_finite(), "{}.{} = {}", r.name, k, v);
+        }
+    }
+    let t4 = results.iter().find(|r| r.name == "T4").unwrap();
+    assert_eq!(t4.metrics["sj3_gate_pass"], 1.0, "SJ-3 gate must pass on pendulum");
+}
+
+#[test]
+fn full_run_is_deterministic() {
+    let a = run_all(true);
+    let b = run_all(true);
+    for (ra, rb) in a.iter().zip(&b) {
+        assert_eq!(ra.name, rb.name);
+        for (k, v) in &ra.metrics {
+            let w = rb.metrics[k];
+            assert!((v - w).abs() < 1e-5, "{}.{} differs: {} vs {}", ra.name, k, v, w);
+        }
+    }
+}

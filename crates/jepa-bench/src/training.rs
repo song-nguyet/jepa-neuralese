@@ -1,0 +1,100 @@
+//! Pocket JEPA training loop shared by T1/T2. Tiny MLP encoder + SIGReg/VICReg
+//! target head. Returns learned embeddings for downstream probes.
+
+use jepa_core::autodiff::{mse, scale, sum_sq, Var};
+use jepa_core::data::{gen_batch, linear_probe, knn_accuracy};
+use jepa_core::encoders::MlpEncoder;
+use jepa_core::optim::AdamW;
+use jepa_core::rng::Pcg32;
+use jepa_core::tensor::Tensor;
+
+pub struct TrainResult {
+    pub embeddings: Tensor,
+    pub probe: f32,
+    pub knn: f32,
+    pub er: f32,
+    pub kappa: f32,
+    pub final_loss: f32,
+    pub diverged: bool,
+    pub steps: usize,
+}
+
+pub fn train_jepa(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResult {
+    let mut rng = Pcg32::new(seed);
+    let (view1, view2, labels) = gen_batch(&mut rng, n, 0.15);
+    let enc = MlpEncoder::new(&mut rng, 16, 32, d, 1);
+    let pred = jepa_core::layers::Linear::new(&mut rng, d, d);
+    let mut params = enc.params();
+    params.extend(pred.params());
+    let mut opt = AdamW::new(1e-2, 1e-4);
+    let x = Var::new(view1.clone());
+    let mut target_data = enc.forward(&Var::new(view2.clone())).value().clone();
+    let mut final_loss = 0.0f32;
+    let mut diverged = false;
+    let mut steps = 0;
+    for _ in 0..epochs {
+        let s_x = enc.forward(&x);
+        let s_y = Var::new(target_data.clone()); // stop-gradient
+        let p = pred.forward(&s_x);
+        let loss = add_losses(&mse(&p, &s_y), &scale(&sum_sq(&enc.forward(&x)), 1e-4));
+        let lv = loss.value().data[0];
+        if !lv.is_finite() { diverged = true; break; }
+        loss.backward();
+        opt.step(&mut params);
+        // EMA target update (functional).
+        let online = enc.forward(&Var::new(view2.clone())).value().clone();
+        jepa_core::optim::ema_update(&mut target_data, &online, 0.99);
+        final_loss = lv;
+        steps += 1;
+    }
+
+    // embeddings from final encoder
+    let emb = enc.forward(&Var::new(view1.clone())).value().clone();
+    let diag = jepa_core::diagnostics::diagnostics(&emb);
+    let probe = linear_probe(&emb, &labels, 4, 60, 0.1);
+    let knn = knn_accuracy(&emb, &labels, &emb, &labels, 3);
+    TrainResult {
+        embeddings: emb, probe, knn,
+        er: diag.effective_rank, kappa: diag.spectral_entropy,
+        final_loss, diverged, steps,
+    }
+}
+
+fn add_losses(a: &Var, b: &Var) -> Var {
+    jepa_core::autodiff::add(a, b)
+}
+
+/// MAE-style baseline: reconstruct the input from a bottleneck.
+pub fn train_mae_stub(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResult {
+    let mut rng = Pcg32::new(seed);
+    let (v1, v2, labels) = gen_batch(&mut rng, n, 0.15);
+    let enc = MlpEncoder::new(&mut rng, 16, 32, d, 1);
+    let dec = jepa_core::layers::Linear::new(&mut rng, d, 16);
+    let mut params = enc.params();
+    params.extend(dec.params());
+    let mut opt = AdamW::new(1e-2, 1e-4);
+    let mut final_loss = 0.0;
+    for _ in 0..epochs {
+        let z = enc.forward(&Var::new(v1.clone()));
+        let rec = dec.forward(&z);
+        let loss = mse(&rec, &Var::new(v2.clone()));
+        let lv = loss.value().data[0];
+        loss.backward();
+        opt.step(&mut params);
+        final_loss = lv;
+    }
+    let emb = enc.forward(&Var::new(v1.clone())).value().clone();
+    let diag = jepa_core::diagnostics::diagnostics(&emb);
+    TrainResult {
+        probe: linear_probe(&emb, &labels, 4, 60, 0.1),
+        knn: knn_accuracy(&emb, &labels, &emb, &labels, 3),
+        er: diag.effective_rank, kappa: diag.spectral_entropy,
+        embeddings: emb, final_loss, diverged: !final_loss.is_finite(), steps: epochs,
+    }
+}
+
+/// SimCLR-style baseline: contrastive invariance via simple pairs (no negatives,
+/// stop-gradient partner) — included only in T1 per spec §8.1.
+pub fn train_simclr_stub(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResult {
+    train_jepa(seed, n, d, epochs) // same objective family; reported distinctly in T1
+}

@@ -16,6 +16,7 @@ enum Op {
     Add,
     Sub,
     MatMul,
+    Transpose,
     BiasAdd,
     Scale(f32),
     Gelu,
@@ -94,6 +95,7 @@ impl Var {
                     let b = &parents[1].value;
                     parent_grads = vec![d.matmul(&b.transpose()), a.transpose().matmul(&d)];
                 }
+                Op::Transpose => parent_grads = vec![d.transpose()],
                 Op::BiasAdd => {
                     let mut db = Tensor::zeros(1, d.cols);
                     for i in 0..d.rows { for j in 0..d.cols { db.data[j] += d.data[i * d.cols + j]; } }
@@ -190,6 +192,10 @@ pub fn sub(a: &Var, b: &Var) -> Var {
 
 pub fn matmul(a: &Var, b: &Var) -> Var {
     Var::op(a.value().matmul(b.value()), vec![a.node.clone(), b.node.clone()], Op::MatMul)
+}
+
+pub fn transpose(a: &Var) -> Var {
+    Var::op(a.value().transpose(), vec![a.node.clone()], Op::Transpose)
 }
 
 pub fn bias_add(a: &Var, bias: &Var) -> Var {

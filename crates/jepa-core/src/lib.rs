@@ -4,6 +4,8 @@
 
 pub mod autodiff;
 pub mod diagnostics;
+pub mod encoders;
+pub mod data;
 pub mod layers;
 pub mod masks;
 pub mod objectives;

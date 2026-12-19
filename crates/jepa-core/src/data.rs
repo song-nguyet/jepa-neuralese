@@ -1,0 +1,117 @@
+//! Deterministic synthetic data: sprite shapes and nuisance transforms.
+//! No downloads, no randomness outside the seeded `Pcg32`.
+
+use crate::rng::Pcg32;
+use crate::tensor::Tensor;
+
+/// A 4x4 binary sprite of one of 4 classes, placed at a random offset.
+/// Returns a flat 16-length row (values 0/1) and its class label.
+pub fn gen_sprite(rng: &mut Pcg32) -> (Vec<f32>, usize) {
+    let class = rng.below(4);
+    let ox = rng.below(2);
+    let oy = rng.below(2);
+    let mut grid = vec![0.0f32; 16];
+    let put = |grid: &mut Vec<f32>, x: usize, y: usize| {
+        if x < 4 && y < 4 { grid[y * 4 + x] = 1.0; }
+    };
+    match class {
+        0 => { // plus
+            put(&mut grid, ox + 1, oy); put(&mut grid, ox + 1, oy + 1);
+            put(&mut grid, ox + 1, oy + 2); put(&mut grid, ox, oy + 1);
+            put(&mut grid, ox + 2, oy + 1);
+        }
+        1 => { // square 2x2
+            for dx in 0..2 { for dy in 0..2 { put(&mut grid, ox + dx, oy + dy); } }
+        }
+        2 => { // diagonal
+            put(&mut grid, ox, oy); put(&mut grid, ox + 1, oy + 1); put(&mut grid, ox + 2, oy + 2);
+        }
+        _ => { // L
+            put(&mut grid, ox, oy); put(&mut grid, ox, oy + 1); put(&mut grid, ox, oy + 2);
+            put(&mut grid, ox + 1, oy + 2); put(&mut grid, ox + 2, oy + 2);
+        }
+    }
+    (grid, class)
+}
+
+/// Nuisance view: random brightness and Gaussian pixel noise, label preserved.
+pub fn nuisance(rng: &mut Pcg32, image: &[f32], strength: f32) -> Vec<f32> {
+    let b = 0.8 + 0.4 * rng.next_f32();
+    image.iter().map(|v| v * b + rng.next_gauss() * strength).collect()
+}
+
+pub fn gen_batch(rng: &mut Pcg32, n: usize, nuisance_strength: f32) -> (Tensor, Tensor, Vec<usize>) {
+    let mut x = Vec::with_capacity(n * 16);
+    let mut y = Vec::with_capacity(n * 16);
+    let mut labels = Vec::with_capacity(n);
+    for _ in 0..n {
+        let (img, label) = gen_sprite(rng);
+        let view = nuisance(rng, &img, nuisance_strength);
+        x.extend(img);
+        y.extend(view);
+        labels.push(label);
+    }
+    (
+        Tensor::from_vec(n, 16, x),
+        Tensor::from_vec(n, 16, y),
+        labels,
+    )
+}
+
+/// Logistic-regression style linear probe accuracy via batch gradient ascent.
+/// `feats`: N x d, `labels`: N. Returns top-1 accuracy in [0,1].
+pub fn linear_probe(feats: &Tensor, labels: &[usize], classes: usize, steps: usize, lr: f32) -> f32 {
+    let (n, d) = (feats.rows, feats.cols);
+    if n == 0 { return 0.0; }
+    let mut w = vec![0.0f32; d * classes];
+    for _ in 0..steps {
+        let mut grad = vec![0.0f32; d * classes];
+        for i in 0..n {
+            let row = feats.row(i);
+            let mut best = 0usize;
+            let mut best_score = f32::NEG_INFINITY;
+            for c in 0..classes {
+                let s: f32 = (0..d).map(|j| row[j] * w[c * d + j]).sum();
+                if s > best_score { best_score = s; best = c; }
+            }
+            if best != labels[i] {
+                for j in 0..d {
+                    grad[best * d + j] -= row[j];
+                    grad[labels[i] * d + j] += row[j];
+                }
+            }
+        }
+        for (g, wi) in grad.iter().zip(&mut w) { *wi += lr * g / n as f32; }
+    }
+    let mut correct = 0;
+    for i in 0..n {
+        let row = feats.row(i);
+        let mut best = 0usize;
+        let mut best_score = f32::NEG_INFINITY;
+        for c in 0..classes {
+            let s: f32 = (0..d).map(|j| row[j] * w[c * d + j]).sum();
+            if s > best_score { best_score = s; best = c; }
+        }
+        if best == labels[i] { correct += 1; }
+    }
+    correct as f32 / n as f32
+}
+
+pub fn knn_accuracy(train: &Tensor, train_labels: &[usize], test: &Tensor, test_labels: &[usize], k: usize) -> f32 {
+    if train.rows == 0 || test.rows == 0 { return 0.0; }
+    let mut correct = 0;
+    for i in 0..test.rows {
+        let mut dists: Vec<(f32, usize)> = (0..train.rows)
+            .map(|j| {
+                let d: f32 = test.row(i).iter().zip(train.row(j)).map(|(a, b)| (a - b) * (a - b)).sum();
+                (d, train_labels[j])
+            })
+            .collect();
+        dists.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+        let mut votes = [0usize; 4];
+        for (_, lab) in dists.into_iter().take(k) { votes[lab] += 1; }
+        let pred = votes.iter().enumerate().max_by_key(|(_, v)| *v).map(|(c, _)| c).unwrap();
+        if pred == test_labels[i] { correct += 1; }
+    }
+    correct as f32 / test.rows as f32
+}
