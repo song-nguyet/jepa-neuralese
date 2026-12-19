@@ -1,0 +1,13 @@
+[package]
+name = "jepa-bench"
+version = "1.0.0"
+edition = "2021"
+description = "Pocket JEPA benchmarks T1/T2/T4/T4b/T5 on synthetic deterministic tasks"
+license = "MIT"
+
+[dependencies]
+jepa-core = { path = "../jepa-core" }
+jepa-world = { path = "../jepa-world" }
+
+[lib]
+path = "src/lib.rs"

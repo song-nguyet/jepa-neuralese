@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/jepa-core",
+    "crates/jepa-world",
+    "crates/jepa-bench",
+    "crates/jepa-cli",
+]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

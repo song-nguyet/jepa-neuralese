@@ -1,0 +1,153 @@
+//! Spectral solvers: symmetric Jacobi eigensolver, whitening, canonical
+//! correlations (SJ-1), spectral predictor, principal angles (SJ-4, SJ-5).
+//!
+//! Zero external crates. Everything is f32 with ridge guards for singular
+//! covariances (Review Focus #2).
+
+use crate::tensor::Tensor;
+
+/// Symmetric Jacobi eigen-decomposition. Returns (eigenvalues descending,
+/// eigenvectors as columns: V[r*n+k]). Converges in ~8-12 sweeps for d<=128.
+pub fn jacobi_eigh(a: &Tensor) -> (Vec<f32>, Tensor) {
+    assert_eq!(a.rows, a.cols);
+    let n = a.cols;
+    let mut m = a.clone();
+    let mut v = Tensor::eye(n);
+    for _sweep in 0..40 {
+        let mut off = 0.0f32;
+        for i in 0..n {
+            for j in (i + 1)..n { off = off.max(m.get(i, j).abs()); }
+        }
+        if off < 1e-7 { break; }
+        for p in 0..n {
+            for q in (p + 1)..n {
+                let apq = m.get(p, q);
+                if apq.abs() < 1e-10 { continue; }
+                let app = m.get(p, p);
+                let aqq = m.get(q, q);
+                let tau = (aqq - app) / (2.0 * apq);
+                let t = if tau >= 0.0 { 1.0 / (tau + (1.0 + tau * tau).sqrt()) } else { -1.0 / (-tau + (1.0 + tau * tau).sqrt()) };
+                let c = 1.0 / (1.0 + t * t).sqrt();
+                let s = t * c;
+                // m = J^T m J
+                for k in 0..n {
+                    let mkp = m.get(k, p);
+                    let mkq = m.get(k, q);
+                    m.set(k, p, c * mkp - s * mkq);
+                    m.set(k, q, s * mkp + c * mkq);
+                }
+                for k in 0..n {
+                    let mpk = m.get(p, k);
+                    let mqk = m.get(q, k);
+                    m.set(p, k, c * mpk - s * mqk);
+                    m.set(q, k, s * mpk + c * mqk);
+                }
+                for k in 0..n {
+                    let vkp = v.get(k, p);
+                    let vkq = v.get(k, q);
+                    v.set(k, p, c * vkp - s * vkq);
+                    v.set(k, q, s * vkp + c * vkq);
+                }
+            }
+        }
+    }
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| m.get(j, j).partial_cmp(&m.get(i, i)).unwrap_or(std::cmp::Ordering::Equal));
+    let eig: Vec<f32> = order.iter().map(|&i| m.get(i, i)).collect();
+    let mut ev = Tensor::zeros(n, n);
+    for (new_col, &old_col) in order.iter().enumerate() {
+        for row in 0..n { ev.data[row * n + new_col] = v.get(row, old_col); }
+    }
+    (eig, ev)
+}
+
+/// Whitening transform W = V diag((lambda+ridge)^-1/2) V^T for covariance `cov`.
+pub fn whitening(cov: &Tensor, ridge: f32) -> Tensor {
+    let (eig, vecs) = jacobi_eigh(cov);
+    let d = cov.cols;
+    let mut w = Tensor::zeros(d, d);
+    for k in 0..d {
+        let s = (eig[k].max(0.0) + ridge).sqrt().recip();
+        for i in 0..d {
+            for j in 0..d {
+                w.data[i * d + j] += vecs.data[i * d + k] * s * vecs.data[j * d + k];
+            }
+        }
+    }
+    w
+}
+
+#[derive(Debug)]
+pub struct Spectrum {
+    pub rho: Vec<f32>,
+    pub rank_deficient: bool,
+    pub spectral_gap: f32,
+    pub spectral_efficiency: f32,
+}
+
+/// Canonical correlations between two Nxd batches, descending, clamped [0,1].
+/// SJ-1: with both sides whitened, singular values of the cross-covariance
+/// ARE the canonical correlations; we compute those via Jacobi on S^T S.
+pub fn canonical_correlations(x: &Tensor, y: &Tensor, ridge: f32) -> Spectrum {
+    assert_eq!(x.rows, y.rows, "CCA requires equal batch sizes");
+    let d = x.cols.min(y.cols);
+    if x.rows < 2 {
+        return Spectrum { rho: vec![0.0; d], rank_deficient: true, spectral_gap: 0.0, spectral_efficiency: 0.0 };
+    }
+    let xc = x.centered();
+    let yc = y.centered();
+    let n = x.rows as f32;
+    let cxx = xc.transpose().matmul(&xc).scale(1.0 / n);
+    let cyy = yc.transpose().matmul(&yc).scale(1.0 / n);
+    let cxy = xc.transpose().matmul(&yc).scale(1.0 / n);
+    let wx = whitening(&cxx, ridge);
+    let wy = whitening(&cyy, ridge);
+    // K = Wx^T Cxy Wy   (dxd; use leading d dims)
+    let k = wx.transpose().matmul(&cxy).matmul(&wy);
+    // singular values of K via eigh of K^T K (d <= 64 here)
+    let ktk = k.transpose().matmul(&k);
+    let (eig, _) = jacobi_eigh(&ktk);
+    let mut rho: Vec<f32> = eig[..d].iter().map(|v| v.max(0.0).sqrt().min(1.0)).collect();
+    rho.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal));
+    let rank_deficient = cxx.data.iter().chain(cyy.data.iter()).any(|v| v.is_nan() || !v.is_finite());
+    let gap = if rho.len() >= 2 { rho[0] - rho[1] } else { 0.0 };
+    let eff = rho.iter().map(|v| v * v).sum::<f32>() / d as f32;
+    Spectrum { rho, rank_deficient, spectral_gap: gap, spectral_efficiency: eff }
+}
+
+/// Principal angles between two subspaces spanned by columns of A and B
+/// (small samples). Returns angles in [0, pi/2], sorted ascending.
+pub fn principal_angles(a: &Tensor, b: &Tensor, ridge: f32) -> Vec<f32> {
+    assert_eq!(a.rows, b.rows);
+    let k = a.cols.min(b.cols);
+    let qa = orthonormal_basis(a);
+    let qb = orthonormal_basis(b);
+    let m = qa.transpose().matmul(&qb);
+    let mtm = m.transpose().matmul(&m);
+    let (eig, _) = jacobi_eigh(&mtm);
+    let mut angles: Vec<f32> = (0..k)
+        .map(|i| {
+            let e = eig[i].clamp(0.0, 1.0);
+            (1.0 - e).max(0.0).sqrt().asin()
+        })
+        .collect();
+    angles.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
+    let _ = ridge;
+    angles
+}
+
+fn orthonormal_basis(a: &Tensor) -> Tensor {
+    let n = a.rows;
+    let k = a.cols.min(n);
+    let mut q = Tensor::zeros(n, k);
+    for col in 0..k {
+        let mut v: Vec<f32> = (0..n).map(|i| a.get(i, col)).collect();
+        for prev in 0..col {
+            let dot: f32 = (0..n).map(|i| v[i] * q.get(i, prev)).sum();
+            for i in 0..n { v[i] -= dot * q.get(i, prev); }
+        }
+        let norm: f32 = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+        if norm > 1e-8 { for i in 0..n { q.data[i * k + col] = v[i] / norm; } }
+    }
+    q
+}

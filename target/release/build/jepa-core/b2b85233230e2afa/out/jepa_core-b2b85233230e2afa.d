@@ -1,0 +1,14 @@
+/data/user/0/ai.antigem/files/home/projects/jepa-neuralese/target/release/build/jepa-core/b2b85233230e2afa/out/jepa_core-b2b85233230e2afa.d: crates/jepa-core/src/lib.rs crates/jepa-core/src/autodiff.rs crates/jepa-core/src/diagnostics.rs crates/jepa-core/src/layers.rs crates/jepa-core/src/masks.rs crates/jepa-core/src/objectives.rs crates/jepa-core/src/optim.rs crates/jepa-core/src/rng.rs crates/jepa-core/src/spectral.rs crates/jepa-core/src/tensor.rs
+
+/data/user/0/ai.antigem/files/home/projects/jepa-neuralese/target/release/build/jepa-core/b2b85233230e2afa/out/jepa_core-b2b85233230e2afa: crates/jepa-core/src/lib.rs crates/jepa-core/src/autodiff.rs crates/jepa-core/src/diagnostics.rs crates/jepa-core/src/layers.rs crates/jepa-core/src/masks.rs crates/jepa-core/src/objectives.rs crates/jepa-core/src/optim.rs crates/jepa-core/src/rng.rs crates/jepa-core/src/spectral.rs crates/jepa-core/src/tensor.rs
+
+crates/jepa-core/src/lib.rs:
+crates/jepa-core/src/autodiff.rs:
+crates/jepa-core/src/diagnostics.rs:
+crates/jepa-core/src/layers.rs:
+crates/jepa-core/src/masks.rs:
+crates/jepa-core/src/objectives.rs:
+crates/jepa-core/src/optim.rs:
+crates/jepa-core/src/rng.rs:
+crates/jepa-core/src/spectral.rs:
+crates/jepa-core/src/tensor.rs:

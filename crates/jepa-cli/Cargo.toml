@@ -1,0 +1,15 @@
+[package]
+name = "jepa-cli"
+version = "1.0.0"
+edition = "2021"
+description = "JEPA-Neuralese CLI: verify-all telemetry, bench, export weights for studio"
+license = "MIT"
+
+[dependencies]
+jepa-core = { path = "../jepa-core" }
+jepa-world = { path = "../jepa-world" }
+jepa-bench = { path = "../jepa-bench" }
+
+[[bin]]
+name = "jepa-cli"
+path = "src/main.rs"
