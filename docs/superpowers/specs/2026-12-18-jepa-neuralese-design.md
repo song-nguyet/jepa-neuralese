@@ -310,6 +310,17 @@ Tổng: **16–20 buổi**. `v1.1` (sau đó): T3 video, EB-JEPA đầy đủ v�
 
 ---
 
+## 18. Addendum v1.1.0 (2026-12-19)
+
+Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 được triển khai:
+
+- **T3 Video Sprites**: `data::gen_video` (sprite di chuyển tất định), `masks::sample_tube` (che một vùng không gian qua mọi khung), `training::train_video_jepa` (dự đoán biểu diễn khung tương lai). Kết quả: future latent MSE `6.873 ± 1.199`, linear probe `0.488 ± 0.039`.
+- **EB-JEPA đầy đủ cho SJ-4**: `eb::infer_z` inference `z` bằng 16 bước reverse-mode GD trên `E = Σ‖P([s_x|z]) − s_y‖² + λ‖z‖²`; predictor được fit ridge với cột `z` khởi tạo tất định (nếu không, gradient bằng 0). `T4b.z_norm_mean = 0.102`, góc principal `0.571 ± 0.475` rad → **exploratory/inconclusive**, không nâng thành mệnh đề.
+- **Studio tab 5**: tube masking từ kernel WASM `tube_sample`.
+- Schema telemetry nâng lên `1.1.0`; 6 task; 23 test Rust + 4 test Python.
+
+Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
+
 ## 17. Các quyết định đã chốt sau builder check (2026-12-18)
 
 | Câu hỏi của reviewer | Quyết định |

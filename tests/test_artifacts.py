@@ -15,8 +15,8 @@ class TestTelemetry(unittest.TestCase):
         self.d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "1.0.0")
-        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T4", "T4b", "T5"})
+        self.assertEqual(self.d["schema_version"], "1.1.0")
+        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5"})
 
     def test_all_finite(self):
         for name, task in self.d["tasks"].items():
@@ -30,7 +30,7 @@ class TestTelemetry(unittest.TestCase):
 
     def test_studio_static(self):
         html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-        for tab in ["v-mask", "v-train", "v-spectrum", "v-planner"]:
+        for tab in ["v-mask", "v-train", "v-spectrum", "v-planner", "v-video"]:
             self.assertIn(tab, html)
         self.assertIn("telemetry.json", html)
         self.assertNotIn("cdn.", html.lower())

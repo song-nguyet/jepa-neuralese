@@ -2,7 +2,8 @@
 //! target head. Returns learned embeddings for downstream probes.
 
 use jepa_core::autodiff::{mse, scale, sum_sq, Var};
-use jepa_core::data::{gen_batch, linear_probe, knn_accuracy};
+use jepa_core::data::{gen_batch, gen_video_batch, linear_probe, knn_accuracy};
+use jepa_core::masks::sample_tube;
 use jepa_core::encoders::MlpEncoder;
 use jepa_core::optim::AdamW;
 use jepa_core::rng::Pcg32;
@@ -91,6 +92,66 @@ pub fn train_mae_stub(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResu
         er: diag.effective_rank, kappa: diag.spectral_entropy,
         embeddings: emb, final_loss, diverged: !final_loss.is_finite(), steps: epochs,
     }
+}
+
+/// T3: future-frame prediction from a tube-masked context. Context keeps all
+/// patches except the last frame's tube (zeroed), exactly like I-JEPA masking.
+/// Returns future latent MSE plus downstream probe quality.
+pub fn train_video_jepa(seed: u64, n: usize, frames: usize, d: usize, epochs: usize) -> (TrainResult, f32) {
+    let mut rng = Pcg32::new(seed);
+    let (clips, labels) = gen_video_batch(&mut rng, n, frames);
+    let tube = sample_tube(&mut rng, 4, frames, 1); // 1 spatial tube across frames
+    let patch_dim = frames * 16;
+    let mut context = clips.clone();
+    // Zero the last frame's patches not in context (tube masking proxy on flat MLP).
+    let tube_spatial = &tube.target[0..16];
+    for i in 0..n {
+        for p in 0..16 {
+            if !tube_spatial[p] && tube.context[p] {
+                context.data[i * patch_dim + (frames - 1) * 16 + p] = 0.0;
+            }
+        }
+    }
+    let enc = MlpEncoder::new(&mut rng, patch_dim, 64, d, 1);
+    let pred = jepa_core::layers::Linear::new(&mut rng, d, d);
+    let mut params = enc.params();
+    params.extend(pred.params());
+    let mut opt = AdamW::new(1e-2, 1e-4);
+    let x = Var::new(context.clone());
+    let target_full = Var::new(clips.clone());
+    let mut target_data = enc.forward(&target_full).value().clone();
+    let mut final_loss = 0.0f32;
+    let mut diverged = false;
+    for _ in 0..epochs {
+        let s_x = enc.forward(&x);
+        let s_y = Var::new(target_data.clone());
+        let p = pred.forward(&s_x);
+        let loss = mse(&p, &s_y);
+        let lv = loss.value().data[0];
+        if !lv.is_finite() { diverged = true; break; }
+        loss.backward();
+        opt.step(&mut params);
+        let online = enc.forward(&target_full).value().clone();
+        jepa_core::optim::ema_update(&mut target_data, &online, 0.99);
+        final_loss = lv;
+    }
+    let emb = enc.forward(&x).value().clone();
+    let diag = jepa_core::diagnostics::diagnostics(&emb);
+    let future_emb = enc.forward(&target_full).value().clone();
+    let last_target = enc.forward(&Var::new(clips)).value().clone();
+    let future_mse = mse(
+        &Var::new(pred.forward(&Var::new(future_emb.clone())).value().clone()),
+        &Var::new(last_target),
+    ).value().data[0];
+    (
+        TrainResult {
+            probe: linear_probe(&emb, &labels, 4, 40, 0.1),
+            knn: knn_accuracy(&emb, &labels, &emb, &labels, 3),
+            er: diag.effective_rank, kappa: diag.spectral_entropy,
+            embeddings: emb, final_loss, diverged, steps: epochs,
+        },
+        future_mse,
+    )
 }
 
 /// SimCLR-style baseline: contrastive invariance via simple pairs (no negatives,

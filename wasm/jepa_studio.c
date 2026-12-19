@@ -94,6 +94,26 @@ void mlp_forward(u32 x, u32 w, u32 b, u32 out, u32 n, u32 in, u32 d) {
 
 /* CEM step: sample action sequences, score by the true pendulum dynamics,
    return the best action. Values are passed directly (no pointers). */
+/* Tube masking for video: pick `tubes` spatial patches and mask them in every
+   frame. out = target[frames*grid*grid] then context[same]. Returns 0. */
+u32 tube_sample(u32 grid, u32 frames, u32 tubes) {
+    u32 total = grid * grid * frames;
+    u32 tptr = alloc(total), cptr = alloc(total);
+    u32 spatial_ptr = alloc(grid * grid);
+    for (u32 i = 0; i < grid * grid; i++) mem[spatial_ptr + i] = 0;
+    u32 chosen = 0;
+    while (chosen < tubes) {
+        u32 p = (u32)(pcg_f32_() * (float)(grid * grid));
+        if (!mem[spatial_ptr + p]) { mem[spatial_ptr + p] = 1; chosen++; }
+    }
+    for (u32 f = 0; f < frames; f++) for (u32 i = 0; i < grid * grid; i++) {
+        u32 v = mem[spatial_ptr + i];
+        mem[tptr + f * grid * grid + i] = v;
+        mem[cptr + f * grid * grid + i] = v ? 0 : 1;
+    }
+    return tptr;
+}
+
 float cem_step(float th0, float om0, u32 horizon, u32 samples) {
     float best = 1e30f, best_action = 0.0f;
     for (u32 s = 0; s < samples; s++) {

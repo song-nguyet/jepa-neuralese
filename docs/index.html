@@ -16,7 +16,7 @@
   .top h1{font-size:15.5px;font-weight:800}
   .top p{font-size:11.5px;color:var(--muted)}
   .pill{font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,.16);color:var(--cyan);border:1px solid rgba(56,189,248,.45)}
-  .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+  .nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
   .nav button{padding:8px 6px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer}
   .nav button.active{background:#1a2849;color:var(--text);border-color:var(--cyan);box-shadow:0 0 12px rgba(56,189,248,.22)}
   .view{display:none;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px}
@@ -53,7 +53,8 @@
   <button class="active" data-v="mask">1 · Mask Painter</button>
   <button data-v="train">2 · Train Replay</button>
   <button data-v="spectrum">3 · Canonical Spectrum</button>
-  <button data-v="planner">4 · Planner Playground</button>
+  <button data-v="planner">4 · Planner</button>
+  <button data-v="video">5 · Video Tube</button>
 </div>
 
 <div class="view active" id="v-mask">
@@ -108,6 +109,22 @@
     <div class="card"><div class="card-hdr"><span>Bản đồ năng lượng latent (heatmap)</span></div><canvas id="heat-canvas" width="300" height="240"></canvas></div>
   </div>
   <div class="note">Năm planner: oracle (động lực học thật), random, pixel-MPC, MLP-MPC, spectral-MPC. Cùng ngân sách CEM 24 mẫu × 3 vòng. Kết quả T5 trong telemetry cho thấy oracle thắng, spectral ≈ MLP — SJ-5 <b>không được ủng hộ</b> trên task đồ chơi này.</div>
+</div>
+
+<div class="view" id="v-video">
+  <div class="toolbar">
+    <button class="btn cyan" id="tube-gen">Tube masking (WASM)</button>
+    <label style="font-size:11.5px;color:var(--muted)">Frames <input id="tframes" type="number" value="4" min="2" max="8" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <span class="pill" id="tube-count">chưa chạy</span>
+  </div>
+  <div class="split">
+    <div class="card"><div class="card-hdr"><span>Tube mask · mỗi khung 4×4</span></div><canvas id="tube-canvas" width="320" height="160"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>T3 (v1.1)</span></div><div class="note" id="tube-note">
+      V-JEPA-lite che một vùng không gian ở <b>mọi</b> khung hình (tube), rồi dự đoán biểu diễn của nó từ các khung khác.
+      Khác I-JEPA (khối ngẫu nhiên trên ảnh tĩnh), tube buộc mô hình hiểu chuyển động, không chỉ nội suy không gian.
+      Trong T3, sprite di chuyển tất định; predictor được huấn luyện với ngữ cảnh đã che và đo MSE trên biểu diễn khung tương lai.
+    </div></div>
+  </div>
 </div>
 
 <script>
@@ -252,6 +269,31 @@ document.getElementById('plan-run').onclick=()=>{
   document.getElementById('plan-out').textContent='final cost '+d.toFixed(3)+(d<0.2?' · success':'');
 };
 drawPlanner(null);drawHeat();
+
+// --- video tube tab ---
+const tc=document.getElementById('tube-canvas'),tx=tc.getContext('2d');
+document.getElementById('tube-gen').onclick=()=>{
+  if(!wasm){document.getElementById('tube-count').textContent='wasm chưa sẵn sàng';return;}
+  const grid=4, frames=+document.getElementById('tframes').value, tubes=2;
+  wasm.seed(BigInt(rngSeed()));
+  const p=wasm.tube_sample(grid,frames,tubes), base=wasm.mem_base();
+  const m=new Uint8Array(wasm.memory.buffer), plane=grid*grid;
+  const fw=tc.width/frames, fh=tc.height/grid;
+  let tcount=0,ccount=0;
+  tx.clearRect(0,0,tc.width,tc.height);tx.fillStyle='#0b1220';tx.fillRect(0,0,tc.width,tc.height);
+  for(let f=0;f<frames;f++) for(let i=0;i<grid;i++) for(let j=0;j<grid;j++){
+    const k=f*plane+i*grid+j;
+    const t=m[base+p+k], c=m[base+p+plane*frames+k];
+    tcount+=t;ccount+=c;
+    tx.fillStyle=t?'rgba(248,113,113,.85)':(c?'rgba(52,211,153,.4)':'rgba(20,30,50,.6)');
+    tx.fillRect(f*fw+j*fw/grid+1,i*fh+1,fw/grid-2,fh-2);
+  }
+  document.getElementById('tube-count').textContent=`target ${tcount} · context ${ccount} · ${frames} frames`;
+  if(telemetry){
+    const v=telemetry.tasks.T3.metrics;
+    document.getElementById('tube-note').innerHTML+=`<br/><br/>T3 future latent MSE = <b>${v.future_latent_mse_mean.toFixed(3)} ± ${v.future_latent_mse_std.toFixed(3)}</b>; linear probe = <b>${v.linear_probe_mean.toFixed(3)}</b>.`;
+  }
+};
 </script>
 </body>
 </html>

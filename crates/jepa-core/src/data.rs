@@ -58,6 +58,46 @@ pub fn gen_batch(rng: &mut Pcg32, n: usize, nuisance_strength: f32) -> (Tensor, 
     )
 }
 
+/// Generate a video clip of a moving sprite: `frames` rows of 16 floats each,
+/// returned as a flat (frames*16) row. `vx`,`vy` are deterministic per seed.
+pub fn gen_video(rng: &mut Pcg32, frames: usize) -> (Tensor, usize) {
+    let (base, label) = gen_sprite(rng);
+    let vx = if rng.below(2) == 0 { 1 } else { -1 };
+    let vy = if rng.below(2) == 0 { 1 } else { -1 };
+    let mut xoff = rng.below(3) as i32;
+    let mut yoff = rng.below(3) as i32;
+    let mut data = Vec::with_capacity(frames * 16);
+    for _ in 0..frames {
+        let mut f = vec![0.0f32; 16];
+        for (idx, v) in base.iter().enumerate() {
+            if *v > 0.0 {
+                let gx = (idx % 4) as i32 + xoff;
+                let gy = (idx / 4) as i32 + yoff;
+                if gx >= 0 && gx < 4 && gy >= 0 && gy < 4 { f[(gy * 4 + gx) as usize] = 1.0; }
+            }
+        }
+        data.extend(f);
+        xoff += vx; yoff += vy;
+        if xoff < -1 || xoff > 3 { /* bounce by flipping next step */ }
+        // simple reflect within [-1,3]
+        if xoff < -1 { xoff = 0; } if xoff > 3 { xoff = 2; }
+        if yoff < -1 { yoff = 0; } if yoff > 3 { yoff = 2; }
+    }
+    (Tensor::from_vec(1, frames * 16, data), label)
+}
+
+/// Build a batch of video clips. Returns flat rows and labels.
+pub fn gen_video_batch(rng: &mut Pcg32, n: usize, frames: usize) -> (Tensor, Vec<usize>) {
+    let mut data = Vec::with_capacity(n * frames * 16);
+    let mut labels = Vec::with_capacity(n);
+    for _ in 0..n {
+        let (clip, lab) = gen_video(rng, frames);
+        data.extend(clip.data);
+        labels.push(lab);
+    }
+    (Tensor::from_vec(n, frames * 16, data), labels)
+}
+
 /// Logistic-regression style linear probe accuracy via batch gradient ascent.
 /// `feats`: N x d, `labels`: N. Returns top-1 accuracy in [0,1].
 pub fn linear_probe(feats: &Tensor, labels: &[usize], classes: usize, steps: usize, lr: f32) -> f32 {

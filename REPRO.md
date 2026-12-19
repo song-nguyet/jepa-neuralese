@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v1.0.0
+# REPRO — jepa-neuralese v1.1.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -19,10 +19,13 @@ cargo run --release --bin jepa-cli -- verify-all artifacts
 # hoặc viết tắt: ./target/release/jepa-cli verify-all artifacts
 ```
 Seeds `0..4`, 200 ảnh/seed, d=16, 12 epochs, 400 transitions, CEM 24×3.
+v1.1 bổ sung T3 (64 clips × 3 khung, 10 epochs) và T4b dùng `z` inference
+16 bước GD thật (xem `crates/jepa-core/src/eb.rs`).
+
 Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smoke, không dùng cho paper.
 
-Kết quả: `artifacts/telemetry.json` (schema 1.0.0). Mọi mệnh đề trong `CLAIMS.md`
-trỏ vào field trong file này.
+Kết quả: `artifacts/telemetry.json` (schema 1.1.0, 6 task T1/T2/T3/T4/T4b/T5).
+Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio
 ```bash

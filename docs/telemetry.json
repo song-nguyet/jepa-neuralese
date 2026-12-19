@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -14,7 +14,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 567.374
+      "wall_clock_ms": 668.532
     },
     "T2": {
       "metrics": {
@@ -30,7 +30,20 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 228.008
+      "wall_clock_ms": 244.947
+    },
+    "T3": {
+      "metrics": {
+        "future_latent_mse_mean": 6.8733473,
+        "future_latent_mse_std": 1.1986574,
+        "linear_probe_mean": 0.4875,
+        "linear_probe_std": 0.03878023
+      },
+      "metadata": {
+        "frames": "3",
+        "mask": "tube (1 spatial patch across all frames)"
+      },
+      "wall_clock_ms": 72.362
     },
     "T4": {
       "metrics": {
@@ -45,18 +58,21 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.838
+      "wall_clock_ms": 0.640
     },
     "T4b": {
       "metrics": {
-        "principal_angle_mean": 0,
-        "principal_angle_std": 0,
-        "sj4_exploratory": 1
+        "principal_angle_mean": 0.57072854,
+        "principal_angle_std": 0.47495368,
+        "sj4_exploratory": 1,
+        "z_norm_mean": 0.10191487,
+        "z_norm_std": 0.010624355
       },
       "metadata": {
-        "d": "16"
+        "d": "16",
+        "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 1.042
+      "wall_clock_ms": 3.759
     },
     "T5": {
       "metrics": {
@@ -105,7 +121,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 13.024
+      "wall_clock_ms": 9.560
     }
   }
 }

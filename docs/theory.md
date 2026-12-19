@@ -1,6 +1,6 @@
 # Field Guide — JEPA từ A tới Spectral
 
-Mười chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
+Mười một chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
 
 ## Chương 1 — Tại sao không dự đoán pixel?
 Encoder dự đoán embedding của phần bị che. Lõi: `objectives::jepa_l2`. Chạy: `cargo test --release -p jepa-core`.
@@ -27,9 +27,12 @@ Khi `Σxx=Σyy=I`, singular values của predictor = `ρ_k`. `spectral::canonica
 Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectral::{jacobi_eigh,whitening}`, `jepa-bench::task_t4`.
 
 ## Chương 9 — SJ-4 & SJ-5: Residual latent và planning
-`principal_angles` đo sự căn chỉnh của `z` với không gian con `ρ` thấp. CEM planner trong `jepa-world`. Kết quả: SJ-4 exploratory, SJ-5 không được ủng hộ.
+`eb::infer_z` inference z bằng 16 bước reverse-mode trên E(s_x,s_y,z); `principal_angles` đo sự căn chỉnh của z với không gian con ρ thấp — kết quả 0.571 ± 0.475 rad (không kết luận). CEM planner trong `jepa-world`. SJ-5 không được ủng hộ.
 
-## Chương 10 — Tự tay kiểm chứng
+## Chương 10 — T3 video (v1.1)
+`masks::sample_tube` che cùng một vùng không gian qua mọi khung; `data::gen_video` sinh sprite di chuyển tất định; `training::train_video_jepa` dự đoán biểu diễn khung tương lai. Studio tab 5 hiển thị tube mask từ WASM.
+
+## Chương 11 — Tự tay kiểm chứng
 ```bash
 cargo test --release
 cargo run --release --bin jepa-cli -- verify-all artifacts

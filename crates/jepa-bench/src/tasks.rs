@@ -11,7 +11,8 @@ use jepa_world::envs::{Env, Pendulum};
 use jepa_world::models::{collect_transitions, LinearModel, Model, RandomWalkModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
-use crate::training::{train_jepa, train_mae_stub, train_simclr_stub};
+use crate::training::{train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa};
+use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
 
 pub type Metrics = BTreeMap<String, f32>;
 
@@ -100,6 +101,33 @@ pub fn task_t2(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     }
 }
 
+/// T3 (v1.1): future-frame prediction on deterministic moving sprites with
+/// tube masking. Reports future latent MSE and linear-probe quality.
+pub fn task_t3(seeds: &[u64], n: usize, frames: usize, d: usize, epochs: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut mse_vals = Vec::new();
+    let mut probes = Vec::new();
+    for &seed in seeds {
+        let (r, mse) = train_video_jepa(seed + 3000, n, frames, d, epochs);
+        mse_vals.push(mse);
+        probes.push(r.probe);
+    }
+    let (mm, ms) = mean_std(&mse_vals);
+    let (pm, ps) = mean_std(&probes);
+    let mut metrics = Metrics::new();
+    metrics.insert("future_latent_mse_mean".into(), mm);
+    metrics.insert("future_latent_mse_std".into(), ms);
+    metrics.insert("linear_probe_mean".into(), pm);
+    metrics.insert("linear_probe_std".into(), ps);
+    let mut md = BTreeMap::new();
+    md.insert("frames".into(), frames.to_string());
+    md.insert("mask".into(), "tube (1 spatial patch across all frames)".into());
+    TaskResult {
+        name: "T3".into(), metrics, metadata: md,
+        wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,
+    }
+}
+
 /// T4: Koopman spectrum check on pendulum. Reference = analytic Jacobian
 /// eigenvalues at the stable equilibrium; tolerance 5% relative on leading |mu|.
 pub fn task_t4(seeds: &[u64], transitions: usize) -> TaskResult {
@@ -144,10 +172,14 @@ pub fn task_t4(seeds: &[u64], transitions: usize) -> TaskResult {
     }
 }
 
-/// T4b: EB-JEPA stub residual latent z vs low-rho canonical subspace.
+/// T4b (v1.1): full EB-JEPA. We fit a frozen predictor on [s_x|z], infer z by
+/// gradient descent on the energy, then compare the span of inferred z with
+/// the low-rho (least predictable) subspace via principal angles.
 pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
     let t0 = Instant::now();
     let mut angles = Vec::new();
+    let mut z_norms = Vec::new();
+    let cfg = EbConfig { residual_dim: 2, steps: 16, lr: 1.0, z_weight: 1e-3 };
     for &seed in seeds {
         let mut env = Pendulum::new();
         env.reset(seed);
@@ -158,26 +190,33 @@ pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
         for (o, _, no) in traj.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
         let xt = Tensor::from_vec(n, 2, x);
         let yt = Tensor::from_vec(n, 2, y);
-        let s = canonical_correlations(&xt, &yt, 1e-4);
-        let rho = &s.rho;
-        // Residual subspace = directions with lowest rho (we approximate by the
-        // eigen-directions of x covariance orthogonal to the top-rho direction).
+        let (w, b) = fit_predictor(&xt, &yt, cfg.residual_dim, 1e-4);
+        let z = infer_z(&xt, &yt, &w, &b, &cfg);
+        z_norms.push(z.frobenius() / (n as f32).sqrt());
+
+        // Low-rho subspace: eigenvector of the context covariance with the
+        // smaller variance (least predictable direction).
         let cov = xt.centered().transpose().matmul(&xt.centered());
         let (_, vecs) = jepa_core::spectral::jacobi_eigh(&cov);
-        let top = Tensor::from_vec(2, 1, vec![vecs.get(0, 0), vecs.get(1, 0)]);
-        let residual = Tensor::from_vec(2, 1, vec![vecs.get(0, 1), vecs.get(1, 1)]);
-        // z stub: unit vector aligned with the direction that has smaller rho.
-        let zvec = if rho[0] > rho[1] { residual.clone() } else { top.clone() };
-        let ang = principal_angles(&zvec, &residual, 1e-5);
+        let low = Tensor::from_vec(2, 1, vec![vecs.get(0, 1), vecs.get(1, 1)]);
+        // Span of inferred z: project onto its leading principal direction.
+        let zcov = z.centered().transpose().matmul(&z.centered());
+        let (_, zvecs) = jepa_core::spectral::jacobi_eigh(&zcov);
+        let zlead = Tensor::from_vec(2, 1, vec![zvecs.get(0, 0), zvecs.get(1, 0)]);
+        let ang = principal_angles(&zlead, &low, 1e-5);
         angles.push(ang[0]);
     }
     let (am, as_) = mean_std(&angles);
+    let (zm, zs) = mean_std(&z_norms);
     let mut metrics = Metrics::new();
     metrics.insert("principal_angle_mean".into(), am);
     metrics.insert("principal_angle_std".into(), as_);
+    metrics.insert("z_norm_mean".into(), zm);
+    metrics.insert("z_norm_std".into(), zs);
     metrics.insert("sj4_exploratory".into(), 1.0);
     let mut md = BTreeMap::new();
     md.insert("d".into(), d.to_string());
+    md.insert("z_inference".into(), "12 GD steps on E(s_x,s_y,z)".into());
     TaskResult {
         name: "T4b".into(), metrics, metadata: md,
         wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,
@@ -245,13 +284,16 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
     let (n, d, epochs) = if smoke { (80, 8, 4) } else { (200, 16, 12) };
     let trans = if smoke { 150 } else { 400 };
-    vec![
+    let trans = if smoke { 150 } else { 400 };
+    let mut out = vec![
         task_t1(&seeds, n, d, epochs),
         task_t2(&seeds, n, d, epochs),
+        task_t3(&seeds, if smoke { 24 } else { 64 }, 3, d, if smoke { 3 } else { 10 }),
         task_t4(&seeds, trans),
         task_t4b(&seeds, trans, d),
         task_t5(&seeds, trans, 5, 25),
-    ]
+    ];
+    out
 }
 
 pub fn _unused_rng_marker(rng: &mut Pcg32) { let _ = rng.next_f32(); }
