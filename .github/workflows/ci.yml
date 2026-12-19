@@ -1,0 +1,27 @@
+name: JEPA-Neuralese CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-core-and-telemetry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run zero-dependency Rust tests
+        run: cargo test --release
+      - name: Generate and verify telemetry
+        run: |
+          cargo build --release
+          ./target/release/jepa-cli verify-all ./artifacts
+          python3 -c "import json; d=json.load(open('artifacts/telemetry.json')); print(d['schema_version'], list(d['tasks']))"
+      - name: Python wrapper tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build forward-only WASM studio kernel
+        run: |
+          clang --target=wasm32 -nostdlib -O3 -Wl,--no-entry -Wl,--export-all \
+            -o docs/jepa_studio.wasm wasm/jepa_studio.c
+          ls -l docs/jepa_studio.wasm

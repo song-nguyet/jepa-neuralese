@@ -1,0 +1,52 @@
+# REPRO — jepa-neuralese v1.0.0
+
+Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
+
+## 1. Yêu cầu
+- Rust 1.100+ (`cargo 1.100.0`), Python ≥3.10, clang (cho wasm32 target).
+- Không cần `rustup`; wasm build dùng `clang --target=wasm32 -nostdlib`.
+
+## 2. Test
+```bash
+cd jepa-neuralese
+cargo test --release                         # 24 tests (AD, spectral, world, bench)
+python3 -m unittest discover -s tests -v     # 4 tests (telemetry + studio static)
+```
+
+## 3. Sinh lại telemetry (quyết định mọi con số)
+```bash
+cargo run --release --bin jepa-cli -- verify-all artifacts
+# hoặc viết tắt: ./target/release/jepa-cli verify-all artifacts
+```
+Seeds `0..4`, 200 ảnh/seed, d=16, 12 epochs, 400 transitions, CEM 24×3.
+Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smoke, không dùng cho paper.
+
+Kết quả: `artifacts/telemetry.json` (schema 1.0.0). Mọi mệnh đề trong `CLAIMS.md`
+trỏ vào field trong file này.
+
+## 4. Studio
+```bash
+clang --target=wasm32 -nostdlib -O3 -Wl,--no-entry -Wl,--export-all \
+  -o docs/jepa_studio.wasm wasm/jepa_studio.c
+cp artifacts/telemetry.json docs/telemetry.json
+# mở docs/index.html (GitHub Pages hoặc file://)
+```
+Kiểm tra wasm nhanh bằng node:
+```bash
+node -e "const fs=require('fs');WebAssembly.instantiate(fs.readFileSync('docs/jepa_studio.wasm')).then(({instance})=>{const e=instance.exports;e.seed(123n);const p=e.mask_sample(6,4),b=e.mem_base(),m=new Uint8Array(e.memory.buffer);let t=0,c=0;for(let i=0;i<36;i++){t+=m[b+p+i];c+=m[b+p+36+i]}console.log('target',t,'context',c,'cem',e.cem_step(-2,.5,25,64))})"
+```
+
+## 5. Paper
+```bash
+tectonic -X compile paper/main_jepa_neuralese.tex   # hoặc CI dùng Tectonic
+```
+
+## 6. Dùng Python wrapper
+```bash
+PYTHONPATH=src python3 -m jepa_neuralese.cli verify
+```
+
+## 7. Băm artifact (đối chiếu)
+```bash
+sha256sum artifacts/telemetry.json
+```

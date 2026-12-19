@@ -1,0 +1,38 @@
+# Field Guide — JEPA từ A tới Spectral
+
+Mười chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
+
+## Chương 1 — Tại sao không dự đoán pixel?
+Encoder dự đoán embedding của phần bị che. Lõi: `objectives::jepa_l2`. Chạy: `cargo test --release -p jepa-core`.
+
+## Chương 2 — Năng lượng và biến tiềm ẩn
+`E(x,y,z) = ‖P(E_x(x),z) − sg(E_y(y))‖²`. `objectives::energy_with_latent`. `z` hấp thụ phần không dự đoán được.
+
+## Chương 3 — Mặt nạ I-JEPA
+4 target block 15–20%, AR 0.75–1.5; context 85–100% trừ target. `masks::sample_multiblock`. Test 200 lần disjoint/non-empty trong `tests/objectives.rs`.
+
+## Chương 4 — Bất đối xứng và EMA
+Target encoder = EMA của online (`m=0.996`), stop-gradient; predictor chỉ ở nhánh ngữ cảnh. `optim::ema_update`.
+
+## Chương 5 — VICReg & SIGReg
+VICReg = invariance + variance + covariance. SIGReg kéo ECF về Gauss đẳng hướng. `objectives::{vicreg,sigreg}`. Test: Gauss < collapsed.
+
+## Chương 6 — Chống collapse về mặt kỹ thuật
+ER, PR, entropy phổ, alignment/uniformity. `diagnostics::diagnostics`. Constant batch → ER=1, degenerate=true.
+
+## Chương 7 — SJ-1: Predictor tuyến tính = CCA
+Khi `Σxx=Σyy=I`, singular values của predictor = `ρ_k`. `spectral::canonical_correlations`. Test `spectral.rs::sj1_...`.
+
+## Chương 8 — SJ-2 & SJ-3: Collapse spectrum và Koopman
+Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectral::{jacobi_eigh,whitening}`, `jepa-bench::task_t4`.
+
+## Chương 9 — SJ-4 & SJ-5: Residual latent và planning
+`principal_angles` đo sự căn chỉnh của `z` với không gian con `ρ` thấp. CEM planner trong `jepa-world`. Kết quả: SJ-4 exploratory, SJ-5 không được ủng hộ.
+
+## Chương 10 — Tự tay kiểm chứng
+```bash
+cargo test --release
+cargo run --release --bin jepa-cli -- verify-all artifacts
+python3 -m unittest discover -s tests
+```
+Mọi số trong paper truy về `artifacts/telemetry.json` qua `CLAIMS.md`.

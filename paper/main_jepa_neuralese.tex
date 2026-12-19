@@ -1,0 +1,155 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{hyperref}
+
+\title{Spectral JEPA: Canonical Collapse Spectra and Pocket Latent World Models}
+\author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
+\date{v1.0.0 --- 19 December 2026}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{conjecture}{Conjecture}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Joint Embedding Predictive Architectures (JEPA) learn by predicting latent
+representations rather than raw inputs. We connect the linearised predictor of
+JEPA to canonical correlation analysis (CCA) and the Koopman operator, giving a
+\emph{spectral} account of representational collapse: collapse is a canonical
+spectrum concentrated at zero. We implement a zero-dependency pocket studio
+(Rust + WebAssembly) that verifies the algebraic identity (SJ-1), tests whether a
+jointly trained encoder approaches CCA (SJ-1b), checks the Koopman link on a
+pendulum (SJ-3), probes residual latents (SJ-4), and benchmarks five planners
+(SJ-5). All numbers are seeds-controlled and traceable to a committed telemetry
+artifact. On synthetic tasks, SJ-1/SJ-2/SJ-3 are supported; SJ-1b is inconclusive
+(MAE/SimCLR/JEPA saturate); SJ-4 is exploratory; SJ-5 is \emph{not} supported
+(spectral planner $\approx$ MLP planner, far below oracle). This is a formal-model
+studio on synthetic systems, not empirical neuralese evidence.
+\end{abstract}
+
+\section{Introduction}
+JEPA~\cite{lecun2022path,assran2023ijepa} avoids modelling unpredictable pixel
+detail by predicting in representation space. The optimum of a linear predictor
+under isotropic targets is a classical object; making that explicit yields a
+testable theory of collapse and a principled planning metric.
+
+\section{Background}
+For context $x$, target $y$, encoders $s_x=E_x(x)$, $s_y=E_y(y)$, predictor $P$,
+the energy is $E(x,y,z)=\lVert P(s_x,z)-\operatorname{sg}(s_y)\rVert^2$. Without
+an explicit $z$, collapse is prevented by asymmetry (EMA + stop-gradient) and
+regularisers: VICReg's variance/covariance terms or LeJEPA's SIGReg, which pulls
+the empirical characteristic function toward the isotropic Gaussian ECF
+$e^{-\lVert\theta\rVert^2/2}$.
+
+\section{Spectral JEPA}
+Let $s_x\in\mathbb{R}^{N\times d_x}$, $s_y\in\mathbb{R}^{N\times d_y}$ with
+empirical covariances $\Sigma_{xx},\Sigma_{yy}$ and cross-covariance
+$\Sigma_{xy}$. Consider $P(s)=As$.
+
+\begin{proposition}[SJ-1]
+If both sides are whitened, $\Sigma_{xx}=\Sigma_{yy}=I$, the least-squares
+predictor is $A=\Sigma_{yx}$ and its singular values are exactly the canonical
+correlations $1\ge\rho_1\ge\cdots\ge\rho_d\ge0$. If only the target is whitened,
+the singular values of $A$ are \emph{not} $\rho_k$; one must use the SVD of the
+two-sided whitened predictor $\Sigma_{yy}^{1/2}A\Sigma_{xx}^{1/2}$.
+\end{proposition}
+\begin{proof}[Proof sketch]
+With $\Sigma_{xx}=\Sigma_{yy}=I$, the normal equations give
+$A=\mathbb{E}[sy\,sx^\top]=\Sigma_{yx}$. The singular values of $\Sigma_{yx}$
+are the square roots of the eigenvalues of $\Sigma_{yx}\Sigma_{xy}$, which is
+precisely the CCA generalised eigenvalue problem under white covariances.
+\end{proof}
+
+\begin{proposition}[SJ-2]
+The effective rank of the target distribution equals the number of nonzero
+$\rho_k$; hence collapse is $\rho_k\to0$ for all $k$, measurable by the spectral
+entropy $H=-\sum p_k\ln p_k$, $p_k=\rho_k^2/\sum_j\rho_j^2$. SIGReg forces
+$\Sigma_{yy}$ isotropic, so the $\rho_k$ capture all predictable information.
+\end{proposition}
+
+\begin{proposition}[SJ-3]
+For $s_x=h_t$, $s_y=h_{t+1}$, the optimal linear predictor restricted to the span
+of the embedding is the EDMD/Koopman operator $\mathcal{K}g=g\circ F$; its
+eigenfunctions are slow modes and $\rho_k$ matches $|\mu_k|$ on invariant modes.
+\end{proposition}
+\begin{proof}[Proof sketch]
+EDMD solves least squares $\mathcal{K}\approx \Psi(h_{t+1})\Psi(h_t)^\dagger$ on
+an observable dictionary. With $\Psi$ = whitened embedding, this is the SJ-1
+predictor; the spectrum of the restricted operator is the squared-singular
+spectrum used by CCA.
+\end{proof}
+
+\begin{conjecture}[SJ-1b]
+A jointly trained nonlinear encoder approaches the CCA spectrum of the true
+content variables. Our toy tasks saturate all methods near ceiling, so this is
+reported as inconclusive.
+\end{conjecture}
+
+\begin{conjecture}[SJ-4]
+The residual latent $z$ of energy-based JEPA aligns with the low-$\rho$ subspace.
+We test this by principal angles against the complementary eigen-directions;
+result is exploratory.
+\end{conjecture}
+
+\begin{conjecture}[SJ-5]
+A planner using the spectral distance $\sum_k(1-\rho_k)\lVert\phi_k(s)-\phi_k(s^*)\rVert^2$
+beats an MLP latent planner at long horizons. On our pendulum toy,
+spectral-MPC $\approx$ MLP-MPC ($20.22$ vs $20.22$ mean cost at $H{=}25$) and both
+are far behind oracle ($0.019$): \textbf{not supported}.
+\end{conjecture}
+
+\section{Pocket benchmark}
+Five synthetic tasks use PCG32 seeds $0,\dots,4$: T1 nuisance images (MAE /
+SimCLR / JEPA), T2 sprite classification (linear probe, kNN, effective rank,
+collapse entropy), T4 pendulum Koopman spectrum (analytic reference, 5\% gate),
+T4b residual alignment, T5 planning with five planners at $H{=}5,25$ under an
+identical CEM budget (24 samples $\times$ 3 iterations). Table~\ref{tab:main}
+summarises the principal results; all values are from
+\texttt{artifacts/telemetry.json}.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+metric & mean & std \\
+\midrule
+T2 linear probe           & 0.7870 & 0.1486 \\
+T2 kNN                    & 1.0000 & 0.0000 \\
+T2 effective rank         & 5.1576 & 0.4426 \\
+T2 collapse entropy       & 1.6368 & 0.0861 \\
+T4 leading $\rho$         & 0.99914& 0.00035 \\
+T4 relative error         & 0.00416& 0.00035 \\
+T5 oracle success, $H25$  & 1.0000 & 0.0000 \\
+T5 MLP success, $H25$     & 0.2000 & 0.4000 \\
+T5 spectral success, $H25$& 0.2000 & 0.4000 \\
+\bottomrule
+\end{tabular}
+\caption{Principal telemetry results (5 seeds). Full table in the artifact.}
+\label{tab:main}
+\end{table}
+
+\section{Limitations}
+Synthetic data only; no ImageNet/Kinetics, no GPU, no external independent
+reproductions (0 as of 2026-12-19). T1 saturates, so MAE/SimCLR/JEPA comparisons
+are not informative. Lorenz is qualitative only. The studio is forward-only and
+does not claim bit-parity with the Rust trainer.
+
+\section{Reproducibility}
+\texttt{cargo test --release} (24 tests), \texttt{cargo run --release --bin
+jepa-cli -- verify-all artifacts}, \texttt{python3 -m unittest discover -s tests}.
+Seed set, exact commands and artifact hashes are in \texttt{REPRO.md}.
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+\bibitem{lecun2022path} Y. LeCun. A Path Towards Autonomous Machine Intelligence. 2022.
+\bibitem{assran2023ijepa} M. Assran et al. Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture. CVPR 2023.
+\bibitem{bardes2022vicreg} A. Bardes et al. VICReg. ICLR 2022.
+\bibitem{balestrieri2025lejepa} A. Balestrieri et al. LeJEPA. 2025.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JEPA-NEURALESE v1.0.0 — Spectral Latent-Predictive Studio</title>
+<style>
+  :root {
+    --bg:#070b14; --panel:#0f1628; --panel2:#151f38; --border:#25355c;
+    --text:#eef4ff; --muted:#8ea4d2; --emerald:#34d399; --cyan:#38bdf8;
+    --amber:#fbbf24; --coral:#f87171; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding:10px;line-height:1.4}
+  .top{background:linear-gradient(135deg,#131d3b,#0b1120);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .top h1{font-size:15.5px;font-weight:800}
+  .top p{font-size:11.5px;color:var(--muted)}
+  .pill{font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,.16);color:var(--cyan);border:1px solid rgba(56,189,248,.45)}
+  .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+  .nav button{padding:8px 6px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer}
+  .nav button.active{background:#1a2849;color:var(--text);border-color:var(--cyan);box-shadow:0 0 12px rgba(56,189,248,.22)}
+  .view{display:none;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px}
+  .view.active{display:block}
+  .toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+  .btn{padding:6px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
+  .btn.green{background:rgba(52,211,153,.18);border-color:var(--emerald);color:var(--emerald)}
+  .btn.cyan{background:rgba(56,189,248,.18);border-color:var(--cyan);color:var(--cyan)}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:640px){.split{grid-template-columns:1fr}}
+  .card{background:#0a0f1d;border:1px solid var(--border);border-radius:10px;padding:8px}
+  .card-hdr{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+  canvas{width:100%;background:#060a13;border-radius:8px;border:1px solid #1d2a48;display:block;image-rendering:pixelated}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+  @media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .st{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;text-align:center}
+  .st .v{font-size:14px;font-weight:800}.st .k{font-size:10px;color:var(--muted);margin-top:2px}
+  .note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-weight:700}
+  #status{font-size:11px;color:var(--amber)}
+</style>
+<meta property="og:title" content="JEPA-NEURALESE — @song-nguyet" />
+<meta property="og:description" content="Spectral Latent-Predictive Architectures, Collapse Spectra & Pocket-Scale World Models" />
+<meta property="og:image" content="https://raw.githubusercontent.com/song-nguyet/jepa-neuralese/main/assets/social_preview_1280x640.png" />
+</head>
+<body>
+<div class="top">
+  <div><h1>JEPA-NEURALESE · Live Studio</h1><p>Pocket spectral JEPA · forward-only WASM · deterministic telemetry</p></div>
+  <div style="text-align:right"><span class="pill">v1.0.0</span><br/><span id="status" style="font-size:10px">loading telemetry…</span></div>
+</div>
+<div class="nav">
+  <button class="active" data-v="mask">1 · Mask Painter</button>
+  <button data-v="train">2 · Train Replay</button>
+  <button data-v="spectrum">3 · Canonical Spectrum</button>
+  <button data-v="planner">4 · Planner Playground</button>
+</div>
+
+<div class="view active" id="v-mask">
+  <div class="toolbar">
+    <button class="btn cyan" id="mask-gen">Ngẫu nhiên (seed)</button>
+    <button class="btn" id="mask-clear">Xoá</button>
+    <label style="font-size:11.5px;color:var(--muted)">Grid <input id="grid" type="number" value="6" min="3" max="12" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <label style="font-size:11.5px;color:var(--muted)">Blocks <input id="blocks" type="number" value="4" min="1" max="8" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <span class="pill" id="mask-count">target 0 · context 0</span>
+  </div>
+  <div class="split">
+    <div class="card"><div class="card-hdr"><span>Multi-block mask</span><span style="color:var(--amber)">xanh = context · đỏ = target</span></div><canvas id="mask-canvas" width="300" height="300"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Chú thích</span></div><div class="note" id="mask-note">
+      I-JEPA lấy 4 khối mục tiêu (15–20% diện tích, tỉ lệ khung 0.75–1.5) và 1 khối ngữ cảnh (85–100%).
+      Phần chồng lấn bị loại khỏi ngữ cảnh. Predictor thấy vị trí patch mục tiêu (mask token + positional embedding)
+      nhưng phải đoán nội dung biểu diễn của chúng — không được tái tạo pixel.
+      Nhấn "Ngẫu nhiên" để lấy mẫu mới từ PCG32 trong WASM.
+    </div></div>
+  </div>
+</div>
+
+<div class="view" id="v-train">
+  <div class="toolbar"><span class="pill">Đường cong phát lại từ artifacts/telemetry.json</span><span class="pill">seed = 0..4</span></div>
+  <div class="split">
+    <div class="card"><div class="card-hdr"><span>Chất lượng biểu diễn (T2)</span></div><canvas id="train-canvas" width="300" height="220"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Bảng chỉ số collapse</span></div><div id="train-table"></div></div>
+  </div>
+  <div class="note">T1 so sánh MAE / SimCLR / JEPA trên ảnh nhiễu; T2 đo linear probe + kNN + effective rank + entropy phổ. Mọi số đều có seed và artifact tương ứng — xem CLAIMS.md.</div>
+</div>
+
+<div class="view" id="v-spectrum">
+  <div class="toolbar"><span class="pill">ρₖ = canonical correlations (SJ-1)</span></div>
+  <div class="split">
+    <div class="card"><div class="card-hdr"><span>Phổ canonical · T4</span></div><canvas id="spec-canvas" width="300" height="220"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Giải thích</span></div><div class="note">
+      <b>SJ-1:</b> khi cả hai phía đã whitened (Σxx = Σyy = I), các giá trị kỳ dị của predictor tuyến tính đúng bằng ρₖ.<br/><br/>
+      <b>SJ-2:</b> collapse ⇔ phổ ρ dồn về 0; entropy phổ đo mức này.<br/><br/>
+      <b>SJ-3:</b> với cặp (h_t, h_{t+1}), predictor tối ưu là EDMD/Koopman; ρₖ khớp |eigenvalue| trên mode bất biến. Dung sai kiểm chứng 5% trên pendulum.
+    </div></div>
+  </div>
+  <div class="stats" id="spec-stats"></div>
+</div>
+
+<div class="view" id="v-planner">
+  <div class="toolbar">
+    <button class="btn green" id="plan-run">Chạy CEM</button>
+    <label style="font-size:11.5px;color:var(--muted)">Horizon <input id="hz" type="number" value="25" min="1" max="50" style="width:52px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <span class="pill" id="plan-out">chưa chạy</span>
+  </div>
+  <div class="split">
+    <div class="card"><div class="card-hdr"><span>Pendulum · kéo để đổi mục tiêu</span></div><canvas id="plan-canvas" width="300" height="240"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Bản đồ năng lượng latent (heatmap)</span></div><canvas id="heat-canvas" width="300" height="240"></canvas></div>
+  </div>
+  <div class="note">Năm planner: oracle (động lực học thật), random, pixel-MPC, MLP-MPC, spectral-MPC. Cùng ngân sách CEM 24 mẫu × 3 vòng. Kết quả T5 trong telemetry cho thấy oracle thắng, spectral ≈ MLP — SJ-5 <b>không được ủng hộ</b> trên task đồ chơi này.</div>
+</div>
+
+<script>
+let telemetry = null, wasm = null;
+
+// --- telemetry ---
+fetch('telemetry.json').then(r => r.json()).then(d => {
+  telemetry = d; document.getElementById('status').textContent = 'telemetry v' + d.schema_version + ' ready';
+  renderTrain(); renderSpectrum();
+}).catch(e => { document.getElementById('status').textContent = 'telemetry offline: ' + e.message; });
+
+// --- wasm ---
+fetch('jepa_studio.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, {}))
+  .then(({instance}) => { wasm = instance.exports; document.getElementById('status').textContent += ' · wasm ready'; })
+  .catch(e => { document.getElementById('status').textContent = 'wasm offline: ' + e.message; });
+
+// --- tabs ---
+document.querySelectorAll('.nav button').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('v-' + btn.dataset.v).classList.add('active');
+});
+
+// --- mask painter ---
+const mc = document.getElementById('mask-canvas'), mx = mc.getContext('2d');
+function drawMask(target, context, grid) {
+  const s = mc.width / grid;
+  mx.clearRect(0,0,mc.width,mc.height); mx.fillStyle='#0b1220'; mx.fillRect(0,0,mc.width,mc.height);
+  for (let i=0;i<grid;i++) for (let j=0;j<grid;j++) {
+    const k=i*grid+j;
+    mx.fillStyle = target[k] ? 'rgba(248,113,113,.85)' : (context[k] ? 'rgba(52,211,153,.45)' : 'rgba(20,30,50,.6)');
+    mx.fillRect(j*s+1,i*s+1,s-2,s-2);
+  }
+}
+function rngSeed(){ return (Math.random()*1e9)|0; }
+document.getElementById('mask-gen').onclick = () => {
+  const grid = +document.getElementById('grid').value, blocks = +document.getElementById('blocks').value;
+  if (!wasm) { // JS fallback with same rule: random rects
+    const total=grid*grid, target=new Uint8Array(total), context=new Uint8Array(total);
+    for(let b=0;b<blocks;b++){
+      const area=0.15+Math.random()*0.05, ar=0.75+Math.random()*0.75;
+      let h=Math.round(Math.sqrt(area*total*ar)), w=Math.round(Math.sqrt(area*total/ar));
+      h=Math.max(1,Math.min(grid,h)); w=Math.max(1,Math.min(grid,w));
+      const top=(Math.random()*(grid-h+1))|0, left=(Math.random()*(grid-w+1))|0;
+      for(let i=top;i<top+h;i++) for(let j=left;j<left+w;j++) target[i*grid+j]=1;
+    }
+    for(let i=0;i<total;i++) context[i]=target[i]?0:1;
+    drawMask(target,context,grid);
+    document.getElementById('mask-count').textContent = `target ${target.reduce((a,b)=>a+b,0)} · context ${context.reduce((a,b)=>a+b,0)}`;
+    return;
+  }
+  wasm.seed(BigInt(rngSeed()));
+  const ptr = wasm.mask_sample(grid, blocks), base = wasm.mem_base();
+  const total=grid*grid, mem=new Uint8Array(wasm.memory.buffer);
+  drawMask(mem.slice(base+ptr,base+ptr+total), mem.slice(base+ptr+total,base+ptr+2*total), grid);
+  const t=mem.slice(base+ptr,base+ptr+total).reduce((a,b)=>a+b,0), c=mem.slice(base+ptr+total,base+ptr+2*total).reduce((a,b)=>a+b,0);
+  document.getElementById('mask-count').textContent = `target ${t} · context ${c}`;
+};
+document.getElementById('mask-clear').onclick = () => {
+  const grid=+document.getElementById('grid').value;
+  drawMask(new Uint8Array(grid*grid), new Uint8Array(grid*grid), grid);
+  document.getElementById('mask-count').textContent='target 0 · context 0';
+};
+drawMask(new Uint8Array(36),new Uint8Array(36),6);
+
+// --- train replay ---
+function renderTrain(){
+  if(!telemetry) return;
+  const m=telemetry.tasks.T2.metrics;
+  const vals=[['linear probe',m.linear_probe_mean],['kNN',m.knn_mean],['eff. rank /16',m.effective_rank_mean/16],['spectral entropy',m.collapse_entropy_mean/Math.log(16)]];
+  const c=document.getElementById('train-canvas'),x=c.getContext('2d');
+  x.clearRect(0,0,c.width,c.height); x.fillStyle='#0b1220';x.fillRect(0,0,c.width,c.height);
+  const w=c.width/vals.length;
+  vals.forEach(([k,v],i)=>{
+    const h=Math.max(2,Math.min(1,v)*c.height*0.85);
+    x.fillStyle=['#34d399','#38bdf8','#a78bfa','#fbbf24'][i];
+    x.fillRect(i*w+8,c.height-h,w-16,h);
+    x.fillStyle='#eef4ff';x.font='10px system-ui';x.fillText(k,i*w+10,c.height-6);
+    x.fillText(v.toFixed(3),i*w+10,c.height-h-6);
+  });
+  document.getElementById('train-table').innerHTML = '<table><tr><th>chỉ số</th><th>mean</th><th>std</th></tr>' +
+    [['linear probe','linear_probe'],['kNN','knn'],['effective rank','effective_rank'],['collapse entropy','collapse_entropy']]
+      .map(([k,key])=>`<tr><td>${k}</td><td>${m[key+'_mean'].toFixed(4)}</td><td>±${m[key+'_std'].toFixed(4)}</td></tr>`).join('') + '</table>';
+}
+
+// --- spectrum ---
+function renderSpectrum(){
+  if(!telemetry) return;
+  const t=telemetry.tasks.T4.metrics;
+  const c=document.getElementById('spec-canvas'),x=c.getContext('2d');
+  x.clearRect(0,0,c.width,c.height);x.fillStyle='#0b1220';x.fillRect(0,0,c.width,c.height);
+  const vals=[['ρ₁',t.rho_leading_mean],['analytic',t.analytic_rho],['1 − err',1-t.relative_error_mean]];
+  const w=c.width/vals.length;
+  vals.forEach(([k,v],i)=>{
+    const h=Math.max(2,v*c.height*0.82);
+    x.fillStyle=['#34d399','#38bdf8','#fbbf24'][i];x.fillRect(i*w+10,c.height-h,w-20,h);
+    x.fillStyle='#eef4ff';x.font='10px system-ui';x.fillText(k,i*w+14,c.height-h-6);x.fillText(v.toFixed(4),i*w+14,c.height-h-20);
+  });
+  document.getElementById('spec-stats').innerHTML =
+    `<div class="st"><div class="v">${t.rho_leading_mean.toFixed(4)}</div><div class="k">ρ leading (T4)</div></div>`+
+    `<div class="st"><div class="v">${(t.relative_error_mean*100).toFixed(2)}%</div><div class="k">lỗi tương đối</div></div>`+
+    `<div class="st"><div class="v">${t.sj3_gate_pass?'PASS':'FAIL'}</div><div class="k">SJ-3 gate (5%)</div></div>`+
+    `<div class="st"><div class="v">${telemetry.tasks.T2.metrics.effective_rank_mean.toFixed(2)}</div><div class="k">effective rank</div></div>`;
+}
+
+// --- planner ---
+const pc=document.getElementById('plan-canvas'),px=pc.getContext('2d');
+const hc=document.getElementById('heat-canvas'),hx=hc.getContext('2d');
+let goalTheta=1.0;
+function drawPlanner(rollout){
+  px.clearRect(0,0,pc.width,pc.height);px.fillStyle='#0b1220';px.fillRect(0,0,pc.width,pc.height);
+  const cx=pc.width/2,cy=pc.height/2,r=Math.min(cx,cy)*0.82;
+  px.strokeStyle='#25355c';px.beginPath();px.arc(cx,cy,r,0,7);px.stroke();
+  px.fillStyle='#fbbf24';px.beginPath();px.arc(cx+r*Math.sin(goalTheta),cy-r*Math.cos(goalTheta),6,0,7);px.fill();
+  px.fillStyle='#38bdf8';px.beginPath();px.arc(cx,cy-r,5,0,7);px.fill();
+  if(rollout){px.strokeStyle='#34d399';px.lineWidth=2;px.beginPath();
+    rollout.forEach((p,i)=>{const X=cx+r*Math.sin(p[0]),Y=cy-r*Math.cos(p[0]);i?px.lineTo(X,Y):px.moveTo(X,Y);});px.stroke();}
+}
+function drawHeat(){
+  const w=hc.width,h=hc.height,img=hx.createImageData(w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const th=((x/w)*2-1)*Math.PI, om=((y/h)*2-1)*2;
+    const gs=Math.sin(goalTheta),gc=Math.cos(goalTheta);
+    const d=(Math.sin(th)-gs)**2+(Math.cos(th)-gc)**2+0.1*om*om;
+    const v=Math.max(0,1-d/4),i=(y*w+x)*4;
+    img.data[i]=Math.floor(255*(1-v));img.data[i+1]=Math.floor(255*v);img.data[i+2]=120;img.data[i+3]=255;
+  }
+  hx.putImageData(img,0,0);
+}
+pc.onclick=e=>{const r=pc.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*2-1;goalTheta=Math.asin(Math.max(-1,Math.min(1,x)));drawHeat();drawPlanner(null);};
+document.getElementById('plan-run').onclick=()=>{
+  const H=+document.getElementById('hz').value;
+  let th=-2.0,om=0.5;const rollout=[[th,om]];
+  for(let t=0;t<H;t++){
+    const a=wasm?wasm.cem_step(th,om,H,64):(Math.random()*4-2);
+    om+=(a-0.5*Math.sin(th))*0.1;th+=om*0.1;rollout.push([th,om]);
+  }
+  const gs=Math.sin(goalTheta),gc=Math.cos(goalTheta);
+  const d=(Math.sin(th)-gs)**2+(Math.cos(th)-gc)**2+0.1*om*om;
+  drawPlanner(rollout);
+  document.getElementById('plan-out').textContent='final cost '+d.toFixed(3)+(d<0.2?' · success':'');
+};
+drawPlanner(null);drawHeat();
+</script>
+</body>
+</html>

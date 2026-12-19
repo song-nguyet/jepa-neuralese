@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "tasks": {
+    "T1": {
+      "metrics": {
+        "jepa_invariance_mean": 1,
+        "jepa_invariance_std": 0,
+        "jepa_probe_mean": 0.88500005,
+        "jepa_probe_std": 0.10917877,
+        "mae_probe_mean": 0.88500005,
+        "mae_probe_std": 0.10917877,
+        "simclr_probe_mean": 0.88500005,
+        "simclr_probe_std": 0.10917877
+      },
+      "metadata": {
+      },
+      "wall_clock_ms": 567.374
+    },
+    "T2": {
+      "metrics": {
+        "collapse_entropy_mean": 1.6367754,
+        "collapse_entropy_std": 0.08613267,
+        "diverged_count": 0,
+        "effective_rank_mean": 5.157611,
+        "effective_rank_std": 0.44260654,
+        "knn_mean": 1,
+        "knn_std": 0,
+        "linear_probe_mean": 0.787,
+        "linear_probe_std": 0.1486136
+      },
+      "metadata": {
+      },
+      "wall_clock_ms": 228.008
+    },
+    "T4": {
+      "metrics": {
+        "analytic_rho": 0.995,
+        "relative_error_mean": 0.0041625006,
+        "relative_error_std": 0.00034954114,
+        "rho_leading_mean": 0.9991417,
+        "rho_leading_std": 0.00034779342,
+        "sj3_gate_pass": 1
+      },
+      "metadata": {
+        "lorenz": "qualitative only; no numeric claim in v1.0.0",
+        "reference": "analytic linearization at stable equilibrium"
+      },
+      "wall_clock_ms": 0.838
+    },
+    "T4b": {
+      "metrics": {
+        "principal_angle_mean": 0,
+        "principal_angle_std": 0,
+        "sj4_exploratory": 1
+      },
+      "metadata": {
+        "d": "16"
+      },
+      "wall_clock_ms": 1.042
+    },
+    "T5": {
+      "metrics": {
+        "MlpMpc_H25_cost_mean": 20.22032,
+        "MlpMpc_H25_cost_std": 18.51591,
+        "MlpMpc_H25_success_mean": 0.2,
+        "MlpMpc_H25_success_std": 0.4,
+        "MlpMpc_H5_cost_mean": 4.407861,
+        "MlpMpc_H5_cost_std": 4.128599,
+        "MlpMpc_H5_success_mean": 0.4,
+        "MlpMpc_H5_success_std": 0.48989797,
+        "Oracle_H25_cost_mean": 0.018698353,
+        "Oracle_H25_cost_std": 0.023029517,
+        "Oracle_H25_success_mean": 1,
+        "Oracle_H25_success_std": 0,
+        "Oracle_H5_cost_mean": 0.49583372,
+        "Oracle_H5_cost_std": 0.41548285,
+        "Oracle_H5_success_mean": 0.4,
+        "Oracle_H5_success_std": 0.48989797,
+        "PixelMpc_H25_cost_mean": 20.22032,
+        "PixelMpc_H25_cost_std": 18.51591,
+        "PixelMpc_H25_success_mean": 0.2,
+        "PixelMpc_H25_success_std": 0.4,
+        "PixelMpc_H5_cost_mean": 4.407861,
+        "PixelMpc_H5_cost_std": 4.128599,
+        "PixelMpc_H5_success_mean": 0.4,
+        "PixelMpc_H5_success_std": 0.48989797,
+        "Random_H25_cost_mean": 22.845024,
+        "Random_H25_cost_std": 21.577274,
+        "Random_H25_success_mean": 0.2,
+        "Random_H25_success_std": 0.4,
+        "Random_H5_cost_mean": 4.5690055,
+        "Random_H5_cost_std": 4.3154554,
+        "Random_H5_success_mean": 0.4,
+        "Random_H5_success_std": 0.48989797,
+        "SpectralMpc_H25_cost_mean": 20.222363,
+        "SpectralMpc_H25_cost_std": 18.519314,
+        "SpectralMpc_H25_success_mean": 0.2,
+        "SpectralMpc_H25_success_std": 0.4,
+        "SpectralMpc_H5_cost_mean": 4.408003,
+        "SpectralMpc_H5_cost_std": 4.1288257,
+        "SpectralMpc_H5_success_mean": 0.4,
+        "SpectralMpc_H5_success_std": 0.48989797
+      },
+      "metadata": {
+        "sample_budget": "24 samples x 3 CEM iterations, identical for all",
+        "seeds": "0,1,2,3,4"
+      },
+      "wall_clock_ms": 13.024
+    }
+  }
+}

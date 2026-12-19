@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jepa-neuralese"
+version = "1.0.0"
+description = "Spectral JEPA field guide: collapse spectra, CCA/Koopman predictors, pocket world models and reproducible telemetry"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+keywords = ["jepa", "self-supervised-learning", "cca", "koopman", "world-model", "reproducibility"]
+dependencies = ["numpy>=1.24"]
+
+[project.scripts]
+jepa-verify = "jepa_neuralese.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
