@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v1.3.0
+# Claims Ledger — jepa-neuralese v1.4.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -11,7 +11,9 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T4b.principal_angle_mean=0.571±0.475`, `T4b.z_norm_mean=0.102` | **Exploratory / inconclusive**: z thật được inference bằng 16 bước GD; góc ~33° nhưng độ lệch lớn — không khẳng định được căn chỉnh |
 | SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T5.{MlpMpc,SpectralMpc,EigenMpc,Oracle}_H25_success_mean` | **Không được ủng hộ**: cả ba learned planner = 0.2, oracle = 1.0. EigenMpc (trọng số ρ trên eigenbasis) cũng không thắng |
 | T3 | V-JEPA-lite dự đoán khung tương lai dưới tube mask | `T3.future_latent_mse_mean=6.873±1.199`, `T3.linear_probe_mean=0.488` | Sprite 4×4 chuyển động tất định, 3 khung; probe trên chance 0.25 |
-| T1 | JEPA giữ nội dung dưới nhiễu | `T1.jepa_invariance_mean=0.713±0.016`, `T1.mae_invariance_mean=0.717`, `T1.simclr_invariance_mean=0.725` | **v1.3**: encoder học thật; SimCLR = InfoNCE thật. Ba phương pháp cuối cùng cũng khác nhau — **SimCLR cao nhất**,JEPA không vượt MAE về invariance; probe JEPA 0.890 > SimCLR 0.885 > MAE 0.821 |
+| T3 | V-JEPA-lite dự đoán khung tương lai dưới tube mask | `T3.future_latent_mse_mean=2.250`, `T3.linear_probe_mean=0.391` | Sprite 4×4 chuyển động tất định, 3 khung; số sau khi sửa optimizer |
+| T1-ViT | I-JEPA-lite với ViT + multi-block mask | `T1.vit_invariance_mean=0.410`, `T1.vit_probe_mean=0.296`, `T1.vit_er_mean=1.067` | **Kết quả tiêu cực thật**: ViT-lite trên lưới 4×4 học kém hơn MLP-JEPA, probe ~chance và effective rank ≈1.07 (gần collapse) — không giấu |
+| T1 | JEPA giữ nội dung dưới nhiễu | `T1.jepa_invariance_mean=0.713±0.016`, `T1.mae_invariance_mean=0.717`, `T1.simclr_invariance_mean=0.725` | **v1.3**: encoder học thật; SimCLR = InfoNCE thật. SimCLR cao nhất về invariance; probe JEPA 0.890 > SimCLR 0.885 > MAE 0.821 |
 | T2 | Biểu diễn học được dùng cho probe/kNN | `T2.linear_probe_mean=0.698`, `T2.knn_mean=1.0` | 4 lớp sprite 4×4, sinh tất định; số v1.3 sau khi sửa optimizer |
 | T4 | Dự báo k-step trên pendulum | `T4.rho_leading_mean=0.999±0.0004` | 1-step CCA proxy; không phải rollout 25 bước |
 | T4b | Residual alignment đo bằng principal angles | `T4b.principal_angle_mean`, `T4b.z_norm_mean` | **v1.1**: z inference thật (16 bước GD), không còn stub |
@@ -35,5 +37,6 @@ them depended on trained encoder weights.
 
 - **v1.1.0** bổ sung T3 (video tube) và EB-JEPA đầy đủ cho SJ-4; schema telemetry `1.1.0`.
 - **v1.2.0** sửa metric T1 và thêm EigenMpc — số liệu cũ bị ảnh hưởng bởi lỗi optimizer (xem cảnh báo).
-- **v1.3.0** sửa lỗi optimizer; schema `1.3.0`; artifact SHA `f9b64d307642e93c…`.
+- **v1.4.0** huấn luyện thật `VitLite` + multi-block mask I-JEPA; schema `1.4.0`, artifact SHA `9c5a7bef57b53e7b…`.
+- **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.

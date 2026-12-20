@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 21. Addendum v1.4.0 (2026-12-20)
+
+Lấp khoảng trống `VitLite`: giờ được huấn luyện thật với multi-block mask thay vì chỉ có trong studio. Trên sprite 4×4, I-JEPA-ViT **underperforms**: probe 0.296 ≈ chance, ER 1.067 ≈ collapse, invariance 0.410.negative result được báo cáo trung thực. Schema `1.4.0`, artifact SHA `9c5a7bef57b53e7b…`.
+
 ## 20. Addendum v1.3.0 (2026-12-20) — correction
 
 **Lỗi thật được phát hiện:** `AdamW::step` thay thế `Var` trong params `Vec`, trong khi layer vẫn giữ Rc node cũ → encoder **không hề cập nhật**. Mọi số học tập của v1.0.0–v1.2.0 bị thu hồi (SJ-1/SJ-2/SJ-3 và env/planner không ảnh hưởng). Sửa: leaf value nằm trong `RefCell`, optimizer gọi `Var::set_value` qua Rc; regression `layers.rs::adamw_updates_through_rc_clone`.

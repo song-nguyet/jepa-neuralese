@@ -8,7 +8,7 @@
 
 \title{Spectral JEPA: Canonical Collapse Spectra and Pocket Latent World Models}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v1.3.0 --- 20 December 2026}
+\date{v1.4.0 --- 20 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{conjecture}{Conjecture}
@@ -125,11 +125,12 @@ metric & mean & std \\
 T1 invariance JEPA   & 0.7128 & 0.0159 \\
 T1 invariance SimCLR & 0.7251 & 0.0156 \\
 T1 probe JEPA        & 0.8900 & 0.1356 \\
+T1 ViT probe         & 0.2960 & 0.0521 \\
 T2 linear probe           & 0.6980 & 0.1648 \\
 T2 kNN                    & 1.0000 & 0.0000 \\
 T2 effective rank         & 5.1576 & 0.4426 \\
 T2 collapse entropy       & 1.6368 & 0.0861 \\
-T3 future latent MSE      & 6.8734 & 1.1987 \\
+T3 future latent MSE      & 2.2504 & 0.5554 \\
 T4 leading $\rho$         & 0.99914& 0.00035 \\
 T4 relative error         & 0.00416& 0.00035 \\
 T5 oracle success, $H25$  & 1.0000 & 0.0000 \\
@@ -147,7 +148,9 @@ Synthetic data only; no ImageNet/Kinetics, no GPU, no external independent
 reproductions (0 as of 2026-12-20). Version v1.3 fixed an optimizer bug that
 had left pre-v1.3 encoders untrained; their learning-derived numbers are
 withdrawn. In the corrected T1, SimCLR is most invariant (0.725) while JEPA has
-the best linear probe (0.890): JEPA does not win on invariance. T3 is a 3-frame toy, not real video. T4b's inferred latent
+the best linear probe (0.890): JEPA does not win on invariance. The genuine
+ViT-lite + multi-block I-JEPA variant collapses on this tiny toy (probe 0.296,
+effective rank 1.067) and is reported as a negative result. T3 is a 3-frame toy, not real video. T4b's inferred latent
 has high variance across seeds. Lorenz is qualitative only. The studio is
 forward-only and does not claim bit-parity with the Rust trainer.
 

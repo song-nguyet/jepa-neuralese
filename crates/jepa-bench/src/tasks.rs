@@ -11,7 +11,7 @@ use jepa_world::envs::{Env, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, RandomWalkModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
-use crate::training::{invariance_score, train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa};
+use crate::training::{invariance_score, train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
 use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
 
 pub type Metrics = BTreeMap<String, f32>;
@@ -39,6 +39,9 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     let mut jepa_inv = Vec::new();
     let mut mae_inv = Vec::new();
     let mut simclr_inv = Vec::new();
+    let mut vit_probe = Vec::new();
+    let mut vit_inv = Vec::new();
+    let mut vit_er = Vec::new();
     for &seed in seeds {
         let j = train_jepa(seed, n, d, epochs);
         let m = train_mae_stub(seed, n, d, epochs);
@@ -49,6 +52,10 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
         jepa_inv.push(invariance_score(&j.embeddings, &j.embeddings_b));
         mae_inv.push(invariance_score(&m.embeddings, &m.embeddings_b));
         simclr_inv.push(invariance_score(&s.embeddings, &s.embeddings_b));
+        let v = train_vit_jepa(seed + 7000, n, d, epochs * 2);
+        vit_probe.push(v.probe);
+        vit_inv.push(invariance_score(&v.embeddings, &v.embeddings_b));
+        vit_er.push(v.er);
     }
     let (jm, js) = mean_std(&jepa_probe);
     let (mm, ms) = mean_std(&mae_probe);
@@ -56,6 +63,9 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     let (im, is_) = mean_std(&jepa_inv);
     let (mim, mis) = mean_std(&mae_inv);
     let (sim, sis) = mean_std(&simclr_inv);
+    let (vp, vs) = mean_std(&vit_probe);
+    let (vim, vis) = mean_std(&vit_inv);
+    let (vem, ves) = mean_std(&vit_er);
     let mut metrics = Metrics::new();
     metrics.insert("jepa_probe_mean".into(), jm);
     metrics.insert("jepa_probe_std".into(), js);
@@ -69,6 +79,12 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     metrics.insert("mae_invariance_std".into(), mis);
     metrics.insert("simclr_invariance_mean".into(), sim);
     metrics.insert("simclr_invariance_std".into(), sis);
+    metrics.insert("vit_probe_mean".into(), vp);
+    metrics.insert("vit_probe_std".into(), vs);
+    metrics.insert("vit_invariance_mean".into(), vim);
+    metrics.insert("vit_invariance_std".into(), vis);
+    metrics.insert("vit_er_mean".into(), vem);
+    metrics.insert("vit_er_std".into(), ves);
     TaskResult {
         name: "T1".into(), metrics, metadata: BTreeMap::new(),
         wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,

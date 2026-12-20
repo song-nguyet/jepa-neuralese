@@ -35,6 +35,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
 
+## Chương 14 — I-JEPA với ViT thật (v1.4)
+`train_vit_jepa` dùng `VitLite` trên patch 2×2 của ảnh 8×8, `sample_multiblock` 4→1 block, EMA target và stochastic updates. Trên lưới 4×4 này ViT **thua MLP-JEPA**: probe 0.296 (~chance), ER 1.067 (gần collapse), invariance 0.410. Đây là negative result thật, liên quan trực tiếp SJ-2.
+
 ## Chương 13 — Sửa lỗi optimizer và SimCLR thật (v1.3)
 **Bài học quan trọng:** `Var` là Rc handle. Nếu optimizer thay thế phần tử trong `Vec<Var>` params, layer vẫn giữ Rc cũ → **mô hình không học**. v1.3 đưa giá trị leaf vào `RefCell` và dùng `Var::set_value`; regression test `adamw_updates_through_rc_clone`. SimCLR giờ là InfoNCE thật với negative in-batch. Mọi số v1.0–v1.2 về học bị thu hồi.
 

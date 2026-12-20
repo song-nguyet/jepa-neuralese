@@ -177,6 +177,118 @@ pub fn train_video_jepa(seed: u64, n: usize, frames: usize, d: usize, epochs: us
     )
 }
 
+/// Upscale a 4×4 sprite to 8×8 then split into 4×4 patches of 2×2 (4 floats).
+fn sprite_patches(flat16: &[f32]) -> Tensor {
+    let mut up = vec![0.0f32; 64];
+    for y in 0..4 {
+        for x in 0..4 {
+            let v = flat16[y * 4 + x];
+            for dy in 0..2 {
+                for dx in 0..2 {
+                    up[(y * 2 + dy) * 8 + (x * 2 + dx)] = v;
+                }
+            }
+        }
+    }
+    let mut patches = vec![0.0f32; 16 * 4];
+    for py in 0..4 {
+        for px in 0..4 {
+            for dy in 0..2 {
+                for dx in 0..2 {
+                    patches[(py * 4 + px) * 4 + dy * 2 + dx] = up[(py * 2 + dy) * 8 + (px * 2 + dx)];
+                }
+            }
+        }
+    }
+    Tensor::from_vec(16, 4, patches)
+}
+
+/// Genuine I-JEPA-lite: ViT-lite context/target encoders with 4-block mask,
+/// EMA target, and latent prediction. Per-sample stochastic updates.
+pub fn train_vit_jepa(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResult {
+    use jepa_core::encoders::VitLite;
+    use jepa_core::masks::sample_multiblock;
+    use jepa_core::optim::ema_update;
+
+    let mut rng = Pcg32::new(seed);
+    let (clean, nuisance, labels) = gen_batch(&mut rng, n, 0.15);
+    let ctx_enc = VitLite::new(&mut rng, 4, d, 16);
+    let tgt_enc = VitLite::new(&mut rng, 4, d, 16);
+    let pred = jepa_core::layers::Linear::new(&mut rng, d, d);
+    let mut params = ctx_enc.params();
+    params.extend(pred.params());
+    let mut opt = AdamW::new(5e-3, 1e-4);
+    let mut target_params = tgt_enc.params();
+
+    let mut ctx_rows = Vec::with_capacity(n * d);
+    let mut tgt_rows = Vec::with_capacity(n * d);
+    let mut emb_rows = Vec::with_capacity(n * d);
+    let mut emb_b_rows = Vec::with_capacity(n * d);
+    let mut final_loss = 0.0f32;
+    let mut diverged = false;
+
+    for _ in 0..epochs {
+        for i in 0..n {
+            let mask = sample_multiblock(&mut rng, 4, 1);
+            let ctx_p = sprite_patches(clean.row(i));
+            let tgt_p = sprite_patches(nuisance.row(i));
+            let mut cdata = ctx_p.data.clone();
+            let mut tdata = tgt_p.data.clone();
+            for p in 0..16 {
+                if mask.target[p] { cdata[p * 4..p * 4 + 4].fill(0.0); }
+                if !mask.target[p] { tdata[p * 4..p * 4 + 4].fill(0.0); }
+            }
+            let sx = ctx_enc.forward_patches(&Var::new(Tensor::from_vec(16, 4, cdata)), &mask.context);
+            let sy = tgt_enc.forward_patches(&Var::new(Tensor::from_vec(16, 4, tdata)), &mask.target);
+            let target = Var::new(sy.value());
+            let p = pred.forward(&sx);
+            let loss = mse(&p, &target);
+            let lv = loss.value().data[0];
+            if !lv.is_finite() { diverged = true; break; }
+            loss.backward();
+            opt.step(&mut params);
+            // EMA target on its own parameters (functional, through Rc).
+            for (tp, pp) in target_params.iter().zip(ctx_enc.params()) {
+                let mut t = tp.value();
+                ema_update(&mut t, &pp.value(), 0.99);
+                tp.set_value(t);
+            }
+            final_loss = lv;
+        }
+        if diverged { break; }
+    }
+
+    // Evaluate: deterministic fresh masks, collect embeddings for both views.
+    let mut eval_rng = Pcg32::new(seed + 77);
+    for i in 0..n {
+        let mask = sample_multiblock(&mut eval_rng, 4, 1);
+        let cp = sprite_patches(clean.row(i));
+        let np = sprite_patches(nuisance.row(i));
+        let mut cdata = cp.data.clone();
+        let mut ndata = np.data.clone();
+        for p in 0..16 {
+            if mask.target[p] { cdata[p * 4..p * 4 + 4].fill(0.0); ndata[p * 4..p * 4 + 4].fill(0.0); }
+        }
+        // Same encoder + same context mask for both views: this is what
+        // invariance actually means (a nuisance transform must not change E).
+        let e1 = ctx_enc.forward_patches(&Var::new(Tensor::from_vec(16, 4, cdata)), &mask.context).value();
+        let e2 = ctx_enc.forward_patches(&Var::new(Tensor::from_vec(16, 4, ndata)), &mask.context).value();
+        emb_rows.extend(e1.data.iter().copied());
+        emb_b_rows.extend(e2.data.iter().copied());
+        ctx_rows.extend(e1.data.iter().copied());
+        tgt_rows.extend(e2.data.iter().copied());
+    }
+    let emb = Tensor::from_vec(n, d, emb_rows);
+    let emb_b = Tensor::from_vec(n, d, emb_b_rows);
+    let diag = jepa_core::diagnostics::diagnostics(&emb);
+    TrainResult {
+        probe: linear_probe(&emb, &labels, 4, 60, 0.1),
+        knn: knn_accuracy(&emb, &labels, &emb, &labels, 3),
+        er: diag.effective_rank, kappa: diag.spectral_entropy,
+        embeddings: emb, embeddings_b: emb_b, final_loss, diverged, steps: epochs,
+    }
+}
+
 /// SimCLR-style baseline with real in-batch negatives and InfoNCE loss.
 /// Included only in T1 per spec (§8.1). The two views are the clean sprite and
 /// its nuisance transform; all other samples in the batch are negatives.
