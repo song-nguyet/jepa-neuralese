@@ -52,7 +52,10 @@ impl AdamW {
                     })
                     .collect(),
             );
-            *p = Var::new(old.sub(&update));
+            // Update through the Rc handle so every clone (the layer that owns
+            // this parameter) observes the new value. Replacing the Vec entry
+            // would silently leave the model unchanged.
+            p.set_value(old.sub(&update));
             self.m[i] = Some(m);
             self.v[i] = Some(v);
         }

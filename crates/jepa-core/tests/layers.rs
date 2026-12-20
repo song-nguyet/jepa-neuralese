@@ -43,6 +43,24 @@ fn adamw_descends_quadratic() {
 }
 
 #[test]
+fn adamw_updates_through_rc_clone() {
+    // A layer keeps its own Var handle; stepping a params vector built from
+    // clones must change the value seen through that handle.
+    let mut rng = Pcg32::new(5);
+    let lin = Linear::new(&mut rng, 3, 2);
+    let held = lin.params()[0].clone();
+    let before = held.value().clone();
+    let mut params = lin.params();
+    let mut opt = AdamW::new(0.1, 0.0);
+    for _ in 0..20 {
+        let loss = sum_sq(&lin.forward(&Var::new(Tensor::ones(4, 3))));
+        loss.backward();
+        opt.step(&mut params);
+    }
+    assert!(!held.value().approx_eq(&before, 1e-6), "Rc-held parameter was not updated");
+}
+
+#[test]
 fn ema_moves_toward_online() {
     let mut target = Tensor::from_vec(1, 2, vec![0.0, 10.0]);
     let online = Tensor::from_vec(1, 2, vec![1.0, 8.0]);

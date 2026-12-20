@@ -35,6 +35,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
 
+## Chương 13 — Sửa lỗi optimizer và SimCLR thật (v1.3)
+**Bài học quan trọng:** `Var` là Rc handle. Nếu optimizer thay thế phần tử trong `Vec<Var>` params, layer vẫn giữ Rc cũ → **mô hình không học**. v1.3 đưa giá trị leaf vào `RefCell` và dùng `Var::set_value`; regression test `adamw_updates_through_rc_clone`. SimCLR giờ là InfoNCE thật với negative in-batch. Mọi số v1.0–v1.2 về học bị thu hồi.
+
 ## Chương 12 — Tự tay kiểm chứng
 ```bash
 cargo test --release

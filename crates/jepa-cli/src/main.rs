@@ -14,7 +14,7 @@ fn main() {
             let dir = PathBuf::from(args.get(2).map(|s| s.as_str()).unwrap_or("artifacts"));
             let smoke = env::var("JEPA_SMOKE").map(|v| v == "1").unwrap_or(false);
             let results = jepa_bench::run_all(smoke);
-            let output = json::telemetry_json("1.2.0", &results);
+            let output = json::telemetry_json("1.3.0", &results);
             fs::create_dir_all(&dir).expect("cannot create artifacts dir");
             let path = dir.join("telemetry.json");
             fs::write(&path, &output).expect("cannot write telemetry");

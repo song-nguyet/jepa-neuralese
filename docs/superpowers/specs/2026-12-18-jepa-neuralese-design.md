@@ -321,6 +321,12 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 20. Addendum v1.3.0 (2026-12-20) — correction
+
+**Lỗi thật được phát hiện:** `AdamW::step` thay thế `Var` trong params `Vec`, trong khi layer vẫn giữ Rc node cũ → encoder **không hề cập nhật**. Mọi số học tập của v1.0.0–v1.2.0 bị thu hồi (SJ-1/SJ-2/SJ-3 và env/planner không ảnh hưởng). Sửa: leaf value nằm trong `RefCell`, optimizer gọi `Var::set_value` qua Rc; regression `layers.rs::adamw_updates_through_rc_clone`.
+
+SimCLR chuyển từ stub sang **InfoNCE thật** (negative trong batch, τ=0.5). Sau sửa, T1 phân biệt được: invariance SimCLR 0.725 > MAE 0.717 > JEPA 0.713, nhưng probe JEPA 0.890 > SimCLR 0.885 > MAE 0.821 — JEPA thắng probe, thua invariance. Schema `1.3.0`, artifact SHA `f9b64d307642e93c…`.
+
 ## 19. Addendum v1.2.0 (2026-12-20)
 
 - **T1 không còn bão hoà**: thay kNN (=1.0) bằng `invariance_score = 1 − dist(E(x),E(x'))/dist(E(x_i),E(x_{i+1}))`. Kết quả **0.725 ± 0.016** — nhưng MAE, SimCLR, JEPA **bằng nhau**, nên vẫn không có bằng chứng JEPA vượt baseline.

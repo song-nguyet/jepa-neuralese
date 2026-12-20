@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v1.2.0
+# REPRO — jepa-neuralese v1.3.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -24,9 +24,11 @@ v1.1 bổ sung T3 (64 clips × 3 khung, 10 epochs) và T4b dùng `z` inference
 
 Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smoke, không dùng cho paper.
 
-v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio (`crates/jepa-bench/src/training.rs::invariance_score`).
+- **Correction v1.3.0:** versions ≤1.2 had a no-op optimizer (`Var` replacement through a params vector); all learning-derived numbers before v1.3 are withdrawn. Regression test: `cargo test --release -p jepa-core --test layers adamw_updates_through_rc_clone`.
+- v1.3 thêm SimCLR InfoNCE thật; schema `1.3.0`.
+- v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 1.2.0, 6 task T1/T2/T3/T4/T4b/T5).
+Kết quả: `artifacts/telemetry.json` (schema 1.3.0, 6 task T1/T2/T3/T4/T4b/T5).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

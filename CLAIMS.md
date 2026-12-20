@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v1.2.0
+# Claims Ledger — jepa-neuralese v1.3.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -11,8 +11,8 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T4b.principal_angle_mean=0.571±0.475`, `T4b.z_norm_mean=0.102` | **Exploratory / inconclusive**: z thật được inference bằng 16 bước GD; góc ~33° nhưng độ lệch lớn — không khẳng định được căn chỉnh |
 | SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T5.{MlpMpc,SpectralMpc,EigenMpc,Oracle}_H25_success_mean` | **Không được ủng hộ**: cả ba learned planner = 0.2, oracle = 1.0. EigenMpc (trọng số ρ trên eigenbasis) cũng không thắng |
 | T3 | V-JEPA-lite dự đoán khung tương lai dưới tube mask | `T3.future_latent_mse_mean=6.873±1.199`, `T3.linear_probe_mean=0.488` | Sprite 4×4 chuyển động tất định, 3 khung; probe trên chance 0.25 |
-| T1 | JEPA giữ nội dung dưới nhiễu | `T1.jepa_invariance_mean=0.725±0.016`, `T1.mae_invariance_mean=0.725`, `T1.simclr_invariance_mean=0.725` | **v1.2**: đổimetric từ kNN bão hoà sang tỉ lệ khoảng cách paired/inter-sample. Không còn bão hoà, nhưng **ba phương pháp bằng nhau** — không có bằng chứng JEPA vượt MAE trên task này |
-| T2 | Biểu diễn học được dùng cho probe/kNN | `T2.linear_probe_mean=0.787±0.149`, `T2.knn_mean=1.0` | 4 lớp sprite 4×4, sinh tất định |
+| T1 | JEPA giữ nội dung dưới nhiễu | `T1.jepa_invariance_mean=0.713±0.016`, `T1.mae_invariance_mean=0.717`, `T1.simclr_invariance_mean=0.725` | **v1.3**: encoder học thật; SimCLR = InfoNCE thật. Ba phương pháp cuối cùng cũng khác nhau — **SimCLR cao nhất**,JEPA không vượt MAE về invariance; probe JEPA 0.890 > SimCLR 0.885 > MAE 0.821 |
+| T2 | Biểu diễn học được dùng cho probe/kNN | `T2.linear_probe_mean=0.698`, `T2.knn_mean=1.0` | 4 lớp sprite 4×4, sinh tất định; số v1.3 sau khi sửa optimizer |
 | T4 | Dự báo k-step trên pendulum | `T4.rho_leading_mean=0.999±0.0004` | 1-step CCA proxy; không phải rollout 25 bước |
 | T4b | Residual alignment đo bằng principal angles | `T4b.principal_angle_mean`, `T4b.z_norm_mean` | **v1.1**: z inference thật (16 bước GD), không còn stub |
 | T5 | so sánh 5 planner cùng ngân sách | `T5.*_H{5,25}_*` | CEM 24 mẫu × 3 vòng; Pendulum E1 |
@@ -20,6 +20,20 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 ## Trạng thái bằng chứng
 - Hệ thống tổng hợp, kiểm chứng nội bộ, **formal-model studio** — không phải bằng chứng thực nghiệm về neuralese.
 - External independent reproductions: **0** (2026-12-19).
+## ⚠️ Correction applying to v1.0.0–v1.2.0
+
+Versions `v1.0.0`–`v1.2.0` contained a **real bug**: `AdamW::step` replaced the
+`Var` entries of a params `Vec`, but each layer still held a clone of the old
+`Rc` node. The encoder never changed during training, so the reported T1/T2/T3
+numbers came from *randomly initialised* encoders. T1 methods tied because none
+of them had learned. This is fixed in `v1.3.0` by storing leaf values in a
+`RefCell` and updating through `Var::set_value`; the regression is pinned by
+`crates/jepa-core/tests/layers.rs::adamw_updates_through_rc_clone`. **All
+pre-v1.3.0 learning-curve claims are withdrawn**; the algebraic SJ-1/SJ-2/SJ-3
+tests and the deterministic env/planner results are unaffected because none of
+them depended on trained encoder weights.
+
 - **v1.1.0** bổ sung T3 (video tube) và EB-JEPA đầy đủ cho SJ-4; schema telemetry `1.1.0`.
-- **v1.2.0** sửa metric T1 (invariance thay kNN bão hoà) và thêm planner `EigenMpc` (trọng số ρ trên eigenbasis) cho SJ-4/5; schema `1.2.0`. Cả hai thí nghiệm vẫn cho kết quả tiêu cực/trung tính.
+- **v1.2.0** sửa metric T1 và thêm EigenMpc — số liệu cũ bị ảnh hưởng bởi lỗi optimizer (xem cảnh báo).
+- **v1.3.0** sửa lỗi optimizer; schema `1.3.0`; artifact SHA `f9b64d307642e93c…`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.

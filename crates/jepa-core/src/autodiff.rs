@@ -1,10 +1,9 @@
 //! Minimal reverse-mode automatic differentiation over `Tensor`.
 //!
-//! A `Var` is an `Rc` handle to a node of a dynamic graph. `backward` runs a
-//! topological sort from the root, seeds the root gradient with ones, and
-//! accumulates gradients into every reachable node. Leaf values are immutable;
-//! the optimizer replaces parameters with new leaves (functional update), which
-//! keeps the whole design free of interior mutability except the gradient slot.
+//! A `Var` is an `Rc` handle to a graph node. Leaf values live behind a
+//! `RefCell`, so the optimizer can update a parameter **through every clone**
+//! (`set_value`). This is essential: replacing a `Var` in a params vector would
+//! leave the layer holding the old value and silently disable learning.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -23,6 +22,7 @@ enum Op {
     Relu,
     Cos,
     Sin,
+    Log,
     LayerNormRow { eps: f32 },
     SoftmaxRow,
     SumAll,
@@ -30,7 +30,7 @@ enum Op {
 }
 
 struct NodeData {
-    value: Tensor,
+    value: RefCell<Tensor>,
     grad: RefCell<Option<Tensor>>,
     parents: Vec<Node>,
     op: Op,
@@ -45,22 +45,31 @@ pub struct Var {
 
 impl Var {
     pub fn new(value: Tensor) -> Self {
-        Var { node: Rc::new(NodeData { value, grad: RefCell::new(None), parents: vec![], op: Op::Leaf }) }
+        Var { node: Rc::new(NodeData { value: RefCell::new(value), grad: RefCell::new(None), parents: vec![], op: Op::Leaf }) }
     }
 
     pub fn leaf(rng: &mut crate::rng::Pcg32, rows: usize, cols: usize, scale: f32) -> Self {
-        let t = Tensor::from_vec(rows, cols, rng.gaussian_vec(rows * cols, scale));
-        Var::new(t)
+        Var::new(Tensor::from_vec(rows, cols, rng.gaussian_vec(rows * cols, scale)))
     }
 
-    pub fn value(&self) -> &Tensor { &self.node.value }
+    /// Read the current value (owned clone — safe across all Rc handles).
+    pub fn value(&self) -> Tensor { self.node.value.borrow().clone() }
+
+    /// Update a leaf value in place; all clones observe the change.
+    pub fn set_value(&self, t: Tensor) {
+        assert_eq!((t.rows, t.cols), self.shape(), "set_value shape mismatch");
+        *self.node.value.borrow_mut() = t;
+    }
 
     pub fn grad(&self) -> Option<Tensor> { self.node.grad.borrow().clone() }
 
-    pub fn shape(&self) -> (usize, usize) { (self.node.value.rows, self.node.value.cols) }
+    pub fn shape(&self) -> (usize, usize) {
+        let v = self.node.value.borrow();
+        (v.rows, v.cols)
+    }
 
     fn op(value: Tensor, parents: Vec<Node>, op: Op) -> Var {
-        Var { node: Rc::new(NodeData { value, grad: RefCell::new(None), parents, op }) }
+        Var { node: Rc::new(NodeData { value: RefCell::new(value), grad: RefCell::new(None), parents, op }) }
     }
 
     /// Run backprop from this (scalar) node, clearing stale gradients first.
@@ -70,29 +79,28 @@ impl Var {
         let mut stack: Vec<(Node, bool)> = vec![(self.node.clone(), false)];
         while let Some((n, expanded)) = stack.pop() {
             let key = Rc::as_ptr(&n);
-            if expanded {
-                order.push(n);
-                continue;
-            }
+            if expanded { order.push(n); continue; }
             if seen.contains(&key) { continue; }
             seen.push(key);
             stack.push((n.clone(), true));
             for p in &n.parents { stack.push((p.clone(), false)); }
         }
         for n in &order { *n.grad.borrow_mut() = None; }
-        *self.node.grad.borrow_mut() = Some(Tensor::ones(self.node.value.rows, self.node.value.cols));
+        let root_shape = { let v = self.node.value.borrow(); (v.rows, v.cols) };
+        *self.node.grad.borrow_mut() = Some(Tensor::ones(root_shape.0, root_shape.1));
 
         for n in order.iter().rev() {
             let d = match n.grad.borrow().clone() { Some(d) => d, None => continue };
             let parents = &n.parents;
             let mut parent_grads: Vec<Tensor> = Vec::with_capacity(parents.len());
+            let pval = |i: usize| parents[i].value.borrow().clone();
             match n.op {
                 Op::Leaf => {}
                 Op::Add => parent_grads = vec![d.clone(), d.clone()],
                 Op::Sub => parent_grads = vec![d.clone(), d.scale(-1.0)],
                 Op::MatMul => {
-                    let a = &parents[0].value;
-                    let b = &parents[1].value;
+                    let a = pval(0);
+                    let b = pval(1);
                     parent_grads = vec![d.matmul(&b.transpose()), a.transpose().matmul(&d)];
                 }
                 Op::Transpose => parent_grads = vec![d.transpose()],
@@ -103,35 +111,42 @@ impl Var {
                 }
                 Op::Scale(s) => parent_grads = vec![d.scale(s)],
                 Op::Gelu => {
-                    let x = &parents[0].value;
+                    let x = pval(0);
                     parent_grads = vec![Tensor::from_vec(
                         x.rows, x.cols,
                         d.data.iter().zip(&x.data).map(|(g, v)| g * gelu_grad(*v)).collect(),
                     )];
                 }
                 Op::Relu => {
-                    let x = &parents[0].value;
+                    let x = pval(0);
                     parent_grads = vec![Tensor::from_vec(
                         x.rows, x.cols,
                         d.data.iter().zip(&x.data).map(|(g, v)| if *v > 0.0 { *g } else { 0.0 }).collect(),
                     )];
                 }
                 Op::Cos => {
-                    let x = &parents[0].value;
+                    let x = pval(0);
                     parent_grads = vec![Tensor::from_vec(
                         x.rows, x.cols,
                         d.data.iter().zip(&x.data).map(|(g, v)| -g * v.sin()).collect(),
                     )];
                 }
                 Op::Sin => {
-                    let x = &parents[0].value;
+                    let x = pval(0);
                     parent_grads = vec![Tensor::from_vec(
                         x.rows, x.cols,
                         d.data.iter().zip(&x.data).map(|(g, v)| g * v.cos()).collect(),
                     )];
                 }
+                Op::Log => {
+                    let x = pval(0);
+                    parent_grads = vec![Tensor::from_vec(
+                        x.rows, x.cols,
+                        d.data.iter().zip(&x.data).map(|(g, v)| g / v.max(1e-12)).collect(),
+                    )];
+                }
                 Op::LayerNormRow { eps } => {
-                    let x = &parents[0].value;
+                    let x = pval(0);
                     let mut dx = Tensor::zeros(x.rows, x.cols);
                     for i in 0..x.rows {
                         let row = x.row(i);
@@ -149,7 +164,7 @@ impl Var {
                     parent_grads = vec![dx];
                 }
                 Op::SoftmaxRow => {
-                    let y = &n.value;
+                    let y = n.value.borrow().clone();
                     let mut dx = Tensor::zeros(y.rows, y.cols);
                     for i in 0..y.rows {
                         let yrow = y.row(i);
@@ -160,12 +175,12 @@ impl Var {
                     parent_grads = vec![dx];
                 }
                 Op::SumAll => {
-                    let x = &parents[0].value;
+                    let x = pval(0);
                     let s = d.data[0];
                     parent_grads = vec![Tensor::from_vec(x.rows, x.cols, vec![s; x.rows * x.cols])];
                 }
                 Op::SumSq => {
-                    let x = &parents[0].value;
+                    let x = pval(0);
                     let s = d.data[0];
                     parent_grads = vec![Tensor::from_vec(
                         x.rows, x.cols, x.data.iter().map(|v| 2.0 * v * s).collect(),
@@ -181,45 +196,62 @@ impl Var {
 }
 
 pub fn add(a: &Var, b: &Var) -> Var {
-    assert_eq!(a.shape(), b.shape(), "add shape mismatch");
-    Var::op(a.value().add(b.value()), vec![a.node.clone(), b.node.clone()], Op::Add)
+    let (ra, rb) = (a.shape(), b.shape());
+    assert_eq!(ra, rb, "add shape mismatch");
+    let v = a.value().add(&b.value());
+    Var::op(v, vec![a.node.clone(), b.node.clone()], Op::Add)
 }
 
 pub fn sub(a: &Var, b: &Var) -> Var {
-    assert_eq!(a.shape(), b.shape(), "sub shape mismatch");
-    Var::op(a.value().sub(b.value()), vec![a.node.clone(), b.node.clone()], Op::Sub)
+    let (ra, rb) = (a.shape(), b.shape());
+    assert_eq!(ra, rb, "sub shape mismatch");
+    let v = a.value().sub(&b.value());
+    Var::op(v, vec![a.node.clone(), b.node.clone()], Op::Sub)
 }
 
 pub fn matmul(a: &Var, b: &Var) -> Var {
-    Var::op(a.value().matmul(b.value()), vec![a.node.clone(), b.node.clone()], Op::MatMul)
+    let v = a.value().matmul(&b.value());
+    Var::op(v, vec![a.node.clone(), b.node.clone()], Op::MatMul)
 }
 
 pub fn transpose(a: &Var) -> Var {
-    Var::op(a.value().transpose(), vec![a.node.clone()], Op::Transpose)
+    let v = a.value().transpose();
+    Var::op(v, vec![a.node.clone()], Op::Transpose)
 }
 
 pub fn bias_add(a: &Var, bias: &Var) -> Var {
-    Var::op(a.value().add_bias_row(bias.value()), vec![a.node.clone(), bias.node.clone()], Op::BiasAdd)
+    let v = a.value().add_bias_row(&bias.value());
+    Var::op(v, vec![a.node.clone(), bias.node.clone()], Op::BiasAdd)
 }
 
 pub fn scale(a: &Var, s: f32) -> Var {
-    Var::op(a.value().scale(s), vec![a.node.clone()], Op::Scale(s))
+    let v = a.value().scale(s);
+    Var::op(v, vec![a.node.clone()], Op::Scale(s))
 }
 
 pub fn gelu_var(a: &Var) -> Var {
-    Var::op(a.value().map(gelu), vec![a.node.clone()], Op::Gelu)
+    let v = a.value().map(gelu);
+    Var::op(v, vec![a.node.clone()], Op::Gelu)
 }
 
 pub fn relu(a: &Var) -> Var {
-    Var::op(a.value().map(|v| v.max(0.0)), vec![a.node.clone()], Op::Relu)
+    let v = a.value().map(|x| x.max(0.0));
+    Var::op(v, vec![a.node.clone()], Op::Relu)
 }
 
 pub fn cos_var(a: &Var) -> Var {
-    Var::op(a.value().map(|v| v.cos()), vec![a.node.clone()], Op::Cos)
+    let v = a.value().map(|x| x.cos());
+    Var::op(v, vec![a.node.clone()], Op::Cos)
 }
 
 pub fn sin_var(a: &Var) -> Var {
-    Var::op(a.value().map(|v| v.sin()), vec![a.node.clone()], Op::Sin)
+    let v = a.value().map(|x| x.sin());
+    Var::op(v, vec![a.node.clone()], Op::Sin)
+}
+
+pub fn log_var(a: &Var) -> Var {
+    let v = a.value().map(|x| x.max(1e-12).ln());
+    Var::op(v, vec![a.node.clone()], Op::Log)
 }
 
 pub fn layernorm_row(a: &Var, eps: f32) -> Var {
@@ -249,15 +281,17 @@ pub fn softmax_row(a: &Var) -> Var {
 }
 
 pub fn sum_all(a: &Var) -> Var {
-    Var::op(Tensor::from_vec(1, 1, vec![a.value().sum()]), vec![a.node.clone()], Op::SumAll)
+    let v = Tensor::from_vec(1, 1, vec![a.value().sum()]);
+    Var::op(v, vec![a.node.clone()], Op::SumAll)
 }
 
 pub fn sum_sq(a: &Var) -> Var {
-    Var::op(Tensor::from_vec(1, 1, vec![a.value().sum_sq()]), vec![a.node.clone()], Op::SumSq)
+    let v = Tensor::from_vec(1, 1, vec![a.value().sum_sq()]);
+    Var::op(v, vec![a.node.clone()], Op::SumSq)
 }
 
 pub fn mse(a: &Var, b: &Var) -> Var {
     let diff = sub(a, b);
-    let n = (a.shape().0 * a.shape().1) as f32;
-    scale(&sum_sq(&diff), 1.0 / n)
+    let (r, c) = a.shape();
+    scale(&sum_sq(&diff), 1.0 / (r * c) as f32)
 }
