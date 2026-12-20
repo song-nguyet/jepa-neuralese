@@ -15,7 +15,7 @@ class TestTelemetry(unittest.TestCase):
         self.d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "1.1.0")
+        self.assertEqual(self.d["schema_version"], "1.2.0")
         self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5"})
 
     def test_all_finite(self):

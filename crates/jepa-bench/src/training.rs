@@ -11,6 +11,8 @@ use jepa_core::tensor::Tensor;
 
 pub struct TrainResult {
     pub embeddings: Tensor,
+    /// Embeddings of the second (nuisance) view — needed for a real invariance metric.
+    pub embeddings_b: Tensor,
     pub probe: f32,
     pub knn: f32,
     pub er: f32,
@@ -51,11 +53,12 @@ pub fn train_jepa(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResult {
 
     // embeddings from final encoder
     let emb = enc.forward(&Var::new(view1.clone())).value().clone();
+    let emb_b = enc.forward(&Var::new(view2.clone())).value().clone();
     let diag = jepa_core::diagnostics::diagnostics(&emb);
     let probe = linear_probe(&emb, &labels, 4, 60, 0.1);
     let knn = knn_accuracy(&emb, &labels, &emb, &labels, 3);
     TrainResult {
-        embeddings: emb, probe, knn,
+        embeddings: emb, embeddings_b: emb_b, probe, knn,
         er: diag.effective_rank, kappa: diag.spectral_entropy,
         final_loss, diverged, steps,
     }
@@ -63,6 +66,25 @@ pub fn train_jepa(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResult {
 
 fn add_losses(a: &Var, b: &Var) -> Var {
     jepa_core::autodiff::add(a, b)
+}
+
+/// Invariance score: 1 - (mean paired distance under nuisance) / (mean distance
+/// to a different sample). 1 = perfectly invariant, 0 = nuisance destroys the
+/// representation. Unlike kNN on the training set this does not saturate.
+pub fn invariance_score(a: &Tensor, b: &Tensor) -> f32 {
+    let n = a.rows;
+    if n < 2 || a.cols != b.cols { return 0.0; }
+    let dist = |x: &[f32], y: &[f32]| -> f32 {
+        x.iter().zip(y).map(|(p, q)| (p - q) * (p - q)).sum::<f32>().sqrt()
+    };
+    let mut intra = 0.0f32;
+    let mut inter = 0.0f32;
+    for i in 0..n {
+        intra += dist(a.row(i), b.row(i));
+        inter += dist(a.row(i), b.row((i + 1) % n));
+    }
+    if inter < 1e-8 { return if intra < 1e-8 { 1.0 } else { 0.0 }; }
+    (1.0 - intra / inter).clamp(0.0, 1.0)
 }
 
 /// MAE-style baseline: reconstruct the input from a bottleneck.
@@ -85,12 +107,13 @@ pub fn train_mae_stub(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResu
         final_loss = lv;
     }
     let emb = enc.forward(&Var::new(v1.clone())).value().clone();
+    let emb_b = enc.forward(&Var::new(v2.clone())).value().clone();
     let diag = jepa_core::diagnostics::diagnostics(&emb);
     TrainResult {
         probe: linear_probe(&emb, &labels, 4, 60, 0.1),
         knn: knn_accuracy(&emb, &labels, &emb, &labels, 3),
         er: diag.effective_rank, kappa: diag.spectral_entropy,
-        embeddings: emb, final_loss, diverged: !final_loss.is_finite(), steps: epochs,
+        embeddings: emb, embeddings_b: emb_b, final_loss, diverged: !final_loss.is_finite(), steps: epochs,
     }
 }
 
@@ -148,7 +171,7 @@ pub fn train_video_jepa(seed: u64, n: usize, frames: usize, d: usize, epochs: us
             probe: linear_probe(&emb, &labels, 4, 40, 0.1),
             knn: knn_accuracy(&emb, &labels, &emb, &labels, 3),
             er: diag.effective_rank, kappa: diag.spectral_entropy,
-            embeddings: emb, final_loss, diverged, steps: epochs,
+            embeddings: emb, embeddings_b: context.clone(), final_loss, diverged, steps: epochs,
         },
         future_mse,
     )

@@ -8,7 +8,7 @@
 
 \title{Spectral JEPA: Canonical Collapse Spectra and Pocket Latent World Models}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v1.1.0 --- 19 December 2026}
+\date{v1.2.0 --- 19 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{conjecture}{Conjecture}
@@ -24,7 +24,7 @@ JEPA to canonical correlation analysis (CCA) and the Koopman operator, giving a
 spectrum concentrated at zero. We implement a zero-dependency pocket studio
 (Rust + WebAssembly) that verifies the algebraic identity (SJ-1), tests whether a
 jointly trained encoder approaches CCA (SJ-1b), checks the Koopman link on a
-pendulum (SJ-3), probes residual latents (SJ-4), and benchmarks five planners
+pendulum (SJ-3), probes residual latents (SJ-4), and benchmarks six planners
 (SJ-5). All numbers are seeds-controlled and traceable to a committed telemetry
 artifact. On synthetic tasks, SJ-1/SJ-2/SJ-3 are supported; SJ-1b is inconclusive
 (MAE/SimCLR/JEPA saturate); SJ-4 is exploratory; SJ-5 is \emph{not} supported
@@ -99,9 +99,10 @@ rad ($\approx33^\circ$) with large variance: exploratory, \emph{inconclusive}.
 
 \begin{conjecture}[SJ-5]
 A planner using the spectral distance $\sum_k(1-\rho_k)\lVert\phi_k(s)-\phi_k(s^*)\rVert^2$
-beats an MLP latent planner at long horizons. On our pendulum toy,
-spectral-MPC $\approx$ MLP-MPC ($20.22$ vs $20.22$ mean cost at $H{=}25$) and both
-are far behind oracle ($0.019$): \textbf{not supported}.
+beats an MLP latent planner at long horizons. On our pendulum toy, all three
+spectral variants (spatial spectral, scalar shrinkage, and $\rho$-weighted
+eigenfunction MPC) match MLP-MPC ($20.22$ mean cost at $H{=}25$) and are far
+behind oracle ($0.019$): \textbf{not supported}.
 \end{conjecture}
 
 \section{Pocket benchmark}
@@ -109,7 +110,8 @@ Five synthetic tasks use PCG32 seeds $0,\dots,4$: T1 nuisance images (MAE /
 SimCLR / JEPA), T2 sprite classification, \textbf{T3 moving sprites with tube
 masking (v1.1, future-frame MSE $6.87\pm1.20$)}, T4 pendulum Koopman spectrum
 (analytic reference, 5\% gate), T4b residual alignment with a \emph{trained}
-latent $z$, T5 planning with five planners at $H{=}5,25$ under an identical CEM
+latent $z$, T5 planning with six planners (including an eigenfunction planner with
+$\rho$-weighted modes) at $H{=}5,25$ under an identical CEM
 budget (24 samples $\times$ 3 iterations). Table~\ref{tab:main}
 summarises results; all values are from \texttt{artifacts/telemetry.json}
 (schema 1.1.0).
@@ -120,6 +122,7 @@ summarises results; all values are from \texttt{artifacts/telemetry.json}
 \toprule
 metric & mean & std \\
 \midrule
+T1 invariance           & 0.7251 & 0.0156 \\
 T2 linear probe           & 0.7870 & 0.1486 \\
 T2 kNN                    & 1.0000 & 0.0000 \\
 T2 effective rank         & 5.1576 & 0.4426 \\
@@ -130,6 +133,7 @@ T4 relative error         & 0.00416& 0.00035 \\
 T5 oracle success, $H25$  & 1.0000 & 0.0000 \\
 T5 MLP success, $H25$     & 0.2000 & 0.4000 \\
 T5 spectral success, $H25$& 0.2000 & 0.4000 \\
+T5 eigen success, $H25$   & 0.2000 & 0.4000 \\
 \bottomrule
 \end{tabular}
 \caption{Principal telemetry results (5 seeds). Full table in the artifact.}
@@ -138,8 +142,9 @@ T5 spectral success, $H25$& 0.2000 & 0.4000 \\
 
 \section{Limitations}
 Synthetic data only; no ImageNet/Kinetics, no GPU, no external independent
-reproductions (0 as of 2026-12-19). T1 saturates, so MAE/SimCLR/JEPA comparisons
-are not informative. T3 is a 3-frame toy, not real video. T4b's inferred latent
+reproductions (0 as of 2026-12-20). T1 no longer saturates (invariance
+$0.725$), but MAE, SimCLR and JEPA all tie, so no advantage can be claimed;
+the eigenfunction planner also fails to beat MLP-MPC. T3 is a 3-frame toy, not real video. T4b's inferred latent
 has high variance across seeds. Lorenz is qualitative only. The studio is
 forward-only and does not claim bit-parity with the Rust trainer.
 

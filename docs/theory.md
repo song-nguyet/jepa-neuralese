@@ -32,7 +32,10 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 ## Chương 10 — T3 video (v1.1)
 `masks::sample_tube` che cùng một vùng không gian qua mọi khung; `data::gen_video` sinh sprite di chuyển tất định; `training::train_video_jepa` dự đoán biểu diễn khung tương lai. Studio tab 5 hiển thị tube mask từ WASM.
 
-## Chương 11 — Tự tay kiểm chứng
+## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
+`training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
+
+## Chương 12 — Tự tay kiểm chứng
 ```bash
 cargo test --release
 cargo run --release --bin jepa-cli -- verify-all artifacts

@@ -8,10 +8,10 @@ use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Env, Pendulum};
-use jepa_world::models::{collect_transitions, LinearModel, Model, RandomWalkModel, SpectralModel};
+use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, RandomWalkModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
-use crate::training::{train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa};
+use crate::training::{invariance_score, train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa};
 use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
 
 pub type Metrics = BTreeMap<String, f32>;
@@ -37,6 +37,8 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     let mut mae_probe = Vec::new();
     let mut simclr_probe = Vec::new();
     let mut jepa_inv = Vec::new();
+    let mut mae_inv = Vec::new();
+    let mut simclr_inv = Vec::new();
     for &seed in seeds {
         let j = train_jepa(seed, n, d, epochs);
         let m = train_mae_stub(seed, n, d, epochs);
@@ -44,12 +46,16 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
         jepa_probe.push(j.probe);
         mae_probe.push(m.probe);
         simclr_probe.push(s.probe);
-        jepa_inv.push(j.knn);
+        jepa_inv.push(invariance_score(&j.embeddings, &j.embeddings_b));
+        mae_inv.push(invariance_score(&m.embeddings, &m.embeddings_b));
+        simclr_inv.push(invariance_score(&s.embeddings, &s.embeddings_b));
     }
     let (jm, js) = mean_std(&jepa_probe);
     let (mm, ms) = mean_std(&mae_probe);
     let (sm, ss) = mean_std(&simclr_probe);
     let (im, is_) = mean_std(&jepa_inv);
+    let (mim, mis) = mean_std(&mae_inv);
+    let (sim, sis) = mean_std(&simclr_inv);
     let mut metrics = Metrics::new();
     metrics.insert("jepa_probe_mean".into(), jm);
     metrics.insert("jepa_probe_std".into(), js);
@@ -59,6 +65,10 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     metrics.insert("simclr_probe_std".into(), ss);
     metrics.insert("jepa_invariance_mean".into(), im);
     metrics.insert("jepa_invariance_std".into(), is_);
+    metrics.insert("mae_invariance_mean".into(), mim);
+    metrics.insert("mae_invariance_std".into(), mis);
+    metrics.insert("simclr_invariance_mean".into(), sim);
+    metrics.insert("simclr_invariance_std".into(), sis);
     TaskResult {
         name: "T1".into(), metrics, metadata: BTreeMap::new(),
         wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,
@@ -230,7 +240,7 @@ pub fn task_t5(seeds: &[u64], transitions: usize, horizon_short: usize, horizon_
 
     for &h in &[horizon_short, horizon_long] {
         for &kind in &[PlannerKind::Oracle, PlannerKind::Random, PlannerKind::PixelMpc,
-                       PlannerKind::MlpMpc, PlannerKind::SpectralMpc] {
+                       PlannerKind::MlpMpc, PlannerKind::SpectralMpc, PlannerKind::EigenMpc] {
             let key = format!("{:?}_H{}", kind, h);
             let mut successes = Vec::new();
             let mut costs = Vec::new();
@@ -255,6 +265,11 @@ pub fn task_t5(seeds: &[u64], transitions: usize, horizon_short: usize, horizon_
                     }
                     PlannerKind::SpectralMpc => {
                         let model = SpectralModel::fit(&traj, 2);
+                        let r = cem_plan(&env, &model, h, 24, 3, seed);
+                        (r.success, r.final_cost)
+                    }
+                    PlannerKind::EigenMpc => {
+                        let model = EigenModel::fit(&traj, 2);
                         let r = cem_plan(&env, &model, h, 24, 3, seed);
                         (r.success, r.final_cost)
                     }

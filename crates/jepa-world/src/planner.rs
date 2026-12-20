@@ -6,7 +6,7 @@ use jepa_core::rng::Pcg32;
 use jepa_core::tensor::Tensor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlannerKind { Oracle, Random, PixelMpc, MlpMpc, SpectralMpc }
+pub enum PlannerKind { Oracle, Random, PixelMpc, MlpMpc, SpectralMpc, EigenMpc }
 
 pub struct PlanResult {
     pub actions: Vec<f32>,

@@ -3,7 +3,7 @@
 
 use crate::envs::Env;
 use jepa_core::rng::Pcg32;
-use jepa_core::spectral::{canonical_correlations, whitening};
+use jepa_core::spectral::{canonical_correlations, jacobi_eigh, whitening};
 use jepa_core::tensor::Tensor;
 
 pub trait Model {
@@ -125,6 +125,54 @@ impl Model for SpectralModel {
         let weight = self.rho.first().copied().unwrap_or(0.5).clamp(0.0, 1.0);
         let out = raw.scale(weight).add(&obs.scale(1.0 - weight));
         if !out.is_finite() { obs.clone() } else { out.map(|v| v.clamp(-20.0, 20.0)) }
+    }
+}
+
+/// Eigenfunction model: project the linear prediction onto the eigenbasis of
+/// the context covariance and damp each mode by its canonical correlation ρ_k.
+/// This is the SJ-5 spectral distance `Σ_k (1−ρ_k)||φ_k(s)−φ_k(s*)||²` in
+/// prediction form — genuinely different from the scalar shrinkage model.
+pub struct EigenModel {
+    pub base: LinearModel,
+    pub basis: Option<Tensor>,
+    pub rho: Vec<f32>,
+}
+
+impl EigenModel {
+    pub fn fit(transitions: &[(Vec<f32>, f32, Vec<f32>)], obs_dim: usize) -> Self {
+        let base = LinearModel::fit(transitions, obs_dim);
+        let n = transitions.len().min(500);
+        if n <= obs_dim * 2 {
+            return EigenModel { base, basis: None, rho: vec![0.5; obs_dim] };
+        }
+        let mut x = Vec::with_capacity(n * obs_dim);
+        let mut y = Vec::with_capacity(n * obs_dim);
+        for (o, _, no) in transitions.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
+        let xt = Tensor::from_vec(n, obs_dim, x);
+        let yt = Tensor::from_vec(n, obs_dim, y);
+        let rho = canonical_correlations(&xt, &yt, 1e-4).rho;
+        let cov = xt.centered().transpose().matmul(&xt.centered()).scale(1.0 / n as f32);
+        let (_, vecs) = jacobi_eigh(&cov);
+        EigenModel { base, basis: Some(vecs), rho }
+    }
+}
+
+impl Model for EigenModel {
+    fn predict(&self, obs: &Tensor, action: f32) -> Tensor {
+        let raw = self.base.predict(obs, action);
+        if !raw.is_finite() { return obs.clone(); }
+        let basis = match &self.basis { Some(b) => b, None => return raw };
+        // φ = obs · Φ ; predicted φ' = ρ_k * (raw · Φ) + (1−ρ_k) * φ
+        let phi_obs = obs.matmul(basis);
+        let phi_raw = raw.matmul(basis);
+        let d = basis.cols;
+        let mut phi = Tensor::zeros(1, d);
+        for k in 0..d {
+            let r = self.rho.get(k).copied().unwrap_or(0.5).clamp(0.0, 1.0);
+            phi.data[k] = r * phi_raw.data[k] + (1.0 - r) * phi_obs.data[k];
+        }
+        // back to observation space: φ · Φ^T
+        phi.matmul(&basis.transpose()).map(|v| v.clamp(-20.0, 20.0))
     }
 }
 

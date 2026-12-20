@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v1.1.0
+# REPRO — jepa-neuralese v1.2.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -24,7 +24,9 @@ v1.1 bổ sung T3 (64 clips × 3 khung, 10 epochs) và T4b dùng `z` inference
 
 Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smoke, không dùng cho paper.
 
-Kết quả: `artifacts/telemetry.json` (schema 1.1.0, 6 task T1/T2/T3/T4/T4b/T5).
+v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio (`crates/jepa-bench/src/training.rs::invariance_score`).
+
+Kết quả: `artifacts/telemetry.json` (schema 1.2.0, 6 task T1/T2/T3/T4/T4b/T5).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

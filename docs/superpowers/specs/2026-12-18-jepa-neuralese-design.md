@@ -321,6 +321,12 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 19. Addendum v1.2.0 (2026-12-20)
+
+- **T1 không còn bão hoà**: thay kNN (=1.0) bằng `invariance_score = 1 − dist(E(x),E(x'))/dist(E(x_i),E(x_{i+1}))`. Kết quả **0.725 ± 0.016** — nhưng MAE, SimCLR, JEPA **bằng nhau**, nên vẫn không có bằng chứng JEPA vượt baseline.
+- **SJ-5 thử lại công bằng hơn**: `EigenModel` dùng eigenbasis Koopman với trọng số ρ_k; planner thứ 6 trong T5. Vẫn **0.2** success ở H=25 = MLP-MPC; oracle = 1.0. SJ-5 **không được ủng hộ**.
+- Schema telemetry `1.2.0`; 23 test Rust + 4 test Python xanh.
+
 ## 17. Các quyết định đã chốt sau builder check (2026-12-18)
 
 | Câu hỏi của reviewer | Quyết định |

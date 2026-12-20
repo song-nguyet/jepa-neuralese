@@ -1,20 +1,24 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "tasks": {
     "T1": {
       "metrics": {
-        "jepa_invariance_mean": 1,
-        "jepa_invariance_std": 0,
+        "jepa_invariance_mean": 0.7251393,
+        "jepa_invariance_std": 0.015584842,
         "jepa_probe_mean": 0.88500005,
         "jepa_probe_std": 0.10917877,
+        "mae_invariance_mean": 0.7251393,
+        "mae_invariance_std": 0.015584842,
         "mae_probe_mean": 0.88500005,
         "mae_probe_std": 0.10917877,
+        "simclr_invariance_mean": 0.7251393,
+        "simclr_invariance_std": 0.015584842,
         "simclr_probe_mean": 0.88500005,
         "simclr_probe_std": 0.10917877
       },
       "metadata": {
       },
-      "wall_clock_ms": 668.532
+      "wall_clock_ms": 447.252
     },
     "T2": {
       "metrics": {
@@ -30,7 +34,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 244.947
+      "wall_clock_ms": 178.555
     },
     "T3": {
       "metrics": {
@@ -43,7 +47,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 72.362
+      "wall_clock_ms": 66.296
     },
     "T4": {
       "metrics": {
@@ -58,7 +62,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.640
+      "wall_clock_ms": 0.689
     },
     "T4b": {
       "metrics": {
@@ -72,10 +76,18 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 3.759
+      "wall_clock_ms": 3.965
     },
     "T5": {
       "metrics": {
+        "EigenMpc_H25_cost_mean": 20.225967,
+        "EigenMpc_H25_cost_std": 18.519194,
+        "EigenMpc_H25_success_mean": 0.2,
+        "EigenMpc_H25_success_std": 0.4,
+        "EigenMpc_H5_cost_mean": 4.40821,
+        "EigenMpc_H5_cost_std": 4.1288886,
+        "EigenMpc_H5_success_mean": 0.4,
+        "EigenMpc_H5_success_std": 0.48989797,
         "MlpMpc_H25_cost_mean": 20.22032,
         "MlpMpc_H25_cost_std": 18.51591,
         "MlpMpc_H25_success_mean": 0.2,
@@ -121,7 +133,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 9.560
+      "wall_clock_ms": 14.786
     }
   }
 }
