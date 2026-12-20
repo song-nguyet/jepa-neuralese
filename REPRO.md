@@ -29,7 +29,7 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v1.4 huấn luyện `VitLite` + multi-block mask I-JEPA (negative result); schema `1.4.0`.
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 1.3.0, 6 task T1/T2/T3/T4/T4b/T5).
+Kết quả: `artifacts/telemetry.json` (schema 1.4.0, 6 task T1/T2/T3/T4/T4b/T5).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

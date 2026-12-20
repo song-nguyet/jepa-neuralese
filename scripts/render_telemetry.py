@@ -14,7 +14,7 @@ d = ImageDraw.Draw(img)
 for y in range(H):
     t = y / H
     d.line([(0, y), (W, y)], fill=(int(11 + 10 * t), int(18 + 14 * t), int(36 + 26 * t)))
-d.text((60, 60), "JEPA-NEURALESE  v1.0.0", fill=(56, 189, 248))
+d.text((60, 60), "JEPA-NEURALESE  v1.4.0", fill=(56, 189, 248))
 d.text((60, 110), "Spectral Latent-Predictive Architectures,", fill=(238, 244, 255))
 d.text((60, 150), "Collapse Spectra & Pocket World Models", fill=(238, 244, 255))
 t2 = M["T2"]["metrics"]

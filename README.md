@@ -60,7 +60,7 @@ crates/jepa-core/      tensor, reverse-mode AD, layers, AdamW, masks,
                        encoders, data (sprite + video)
 crates/jepa-world/     pendulum env, linear/spectral models, CEM planners
 crates/jepa-bench/     T1/T2/T3/T4/T4b/T5 + telemetry tasks
-crates/jepa-cli/       verify-all -> artifacts/telemetry.json (schema 1.1.0)
+crates/jepa-cli/       verify-all -> artifacts/telemetry.json (schema 1.4.0)
 wasm/jepa_studio.c     forward-only kernels (PCG mask, tube, MLP, CEM)
 docs/index.html        Live Studio (5 tabs)
 docs/theory.md         10-chapter field guide

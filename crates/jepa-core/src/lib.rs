@@ -16,5 +16,5 @@ pub mod spectral;
 pub mod tensor;
 
 pub fn version() -> &'static str {
-    "1.0.0"
+    "1.4.0"
 }

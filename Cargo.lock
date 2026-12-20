@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "jepa-bench"
-version = "1.0.0"
+version = "1.4.0"
 dependencies = [
  "jepa-core",
  "jepa-world",
@@ -12,7 +12,7 @@ dependencies = [
 
 [[package]]
 name = "jepa-cli"
-version = "1.0.0"
+version = "1.4.0"
 dependencies = [
  "jepa-bench",
  "jepa-core",
@@ -21,11 +21,11 @@ dependencies = [
 
 [[package]]
 name = "jepa-core"
-version = "1.0.0"
+version = "1.4.0"
 
 [[package]]
 name = "jepa-world"
-version = "1.0.0"
+version = "1.4.0"
 dependencies = [
  "jepa-core",
 ]
