@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.4.0",
+  "schema_version": "1.5.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 4330.468
+      "wall_clock_ms": 5052.939
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 186.108
+      "wall_clock_ms": 213.890
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 68.731
+      "wall_clock_ms": 79.259
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.791
+      "wall_clock_ms": 0.746
     },
     "T4b": {
       "metrics": {
@@ -82,7 +82,7 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 4.156
+      "wall_clock_ms": 4.896
     },
     "T5": {
       "metrics": {
@@ -139,7 +139,29 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 15.097
+      "wall_clock_ms": 17.377
+    },
+    "T6": {
+      "metrics": {
+        "EigenMpc_success_mean": 0,
+        "EigenMpc_success_std": 0,
+        "MlpMpc_success_mean": 0,
+        "MlpMpc_success_std": 0,
+        "Oracle_success_mean": 1,
+        "Oracle_success_std": 0,
+        "SpectralMpc_success_mean": 0,
+        "SpectralMpc_success_std": 0,
+        "rho_leading_mean": 0.9987675,
+        "rho_leading_std": 0.00047055617,
+        "rho_second_mean": 0.84982234,
+        "rho_second_std": 0.034886613,
+        "spectral_gap_mean": 0.14894515
+      },
+      "metadata": {
+        "env": "NoisyPendulum (second channel noise 0.4)",
+        "horizon": "25"
+      },
+      "wall_clock_ms": 8.297
     }
   }
 }

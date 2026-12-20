@@ -4,14 +4,14 @@
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
 [![Live Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-38bdf8)](https://song-nguyet.github.io/jepa-neuralese/)
-[![Release](https://img.shields.io/badge/Release-v1.4.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases)
+[![Release](https://img.shields.io/badge/Release-v1.5.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa)](LICENSE)
 
 > **Part of the Post-Language Scientific AI series (`@song-nguyet`).**
 > Siblings: `holoneuralese`, `sheaf-neuralese`, `jko-neuralese`, `koopman-neuralese`.
 > **📋 Evidence status (Baseline 2026):** formal-model studio on synthetic systems — not empirical neuralese evidence. External independent reproductions: **0** (2026-12-19). All claim IDs, seeds, artifacts and limits live in [CLAIMS.md](CLAIMS.md); rerun instructions in [REPRO.md](REPRO.md).
 
-**[🇻🇳 Bản giải thích tiếng Việt](#giải-thích-chi-tiết-bằng-tiếng-việt) · [Field guide 14 chương](docs/theory.md) · [Paper](paper/main_jepa_neuralese.tex) · [Live Studio](https://song-nguyet.github.io/jepa-neuralese/)**
+**[🇻🇳 Bản giải thích tiếng Việt](#giải-thích-chi-tiết-bằng-tiếng-việt) · [Field guide 15 chương](docs/theory.md) · [Paper](paper/main_jepa_neuralese.tex) · [Live Studio](https://song-nguyet.github.io/jepa-neuralese/)**
 
 ---
 
@@ -24,6 +24,8 @@ A **pocket, reproducible JEPA lab** with three layers:
 3. **Latent World Model Studio** — a forward-only WebAssembly playground with five tabs: mask painter, training replay, canonical spectrum, planner playground, and **video tube masking** (new in v1.1).
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
+
+**v1.5 addition:** T6 gives SJ-5 its fairest test yet — `NoisyPendulum` makes the canonical correlations genuinely different (ρ₁ 0.999 vs ρ₂ 0.850, gap 0.149). The ρ-weighted spectral/eigen planners **still fail** (0.0 success at H=25, same as MLP-MPC), while oracle = 1.0. SJ-5 remains unsupported. Schema `1.5.0`.
 
 **v1.4 addition:** genuine I-JEPA-lite training with `VitLite` + multi-block masking (the architecture that previously existed only in the studio). It **underperforms** the MLP-JEPA on this tiny toy: probe 0.296 (≈chance) and effective rank 1.067 (near collapse) — a honest negative result, not hidden. Schema `1.4.0`.
 
@@ -41,7 +43,7 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 | SJ-3 | Predictor on (h_t, h_{t+1}) = Koopman/EDMD | ✅ supported (5% gate, pendulum) |
 | SJ-4 | Residual latent z aligns with low-ρ subspace | 🔬 exploratory/inconclusive (real inferred z, 0.571 ± 0.475 rad) |
 | T1-ViT | I-JEPA patch-mask ViT | ❌ underperforms (probe 0.296 ≈ chance, ER 1.067 near-collapse) |
-| SJ-5 | Spectral planner beats MLP-MPC at long horizon | ❌ **not supported** (MLP = spectral = eigen = 0.2, oracle 1.0) |
+| SJ-5 | Spectral planner beats MLP-MPC at long horizon | ❌ **not supported** — T5: all learned 0.2; T6 (ρ gap 0.149): all learned 0.0, oracle 1.0 |
 
 ## Quick start
 
@@ -71,9 +73,9 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 ## Giải thích chi tiết bằng tiếng Việt
 
-**JEPA-NEURALESE (`v1.4.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
+**JEPA-NEURALESE (`v1.5.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
-- **Học:** field guide 14 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman, mỗi chương có module và test tương ứng.
+- **Học:** field guide 15 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman, mỗi chương có module và test tương ứng.
 - **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, thăm dò SJ-4, và trung thực báo cáo SJ-5 **không được ủng hộ**. v1.3 sửa lỗi optimizer: giờ encoder học thật, T1 phân biệt được ba phương pháp — **JEPA thắng về probe (0.890) nhưng thua SimCLR về invariance (0.713 vs 0.725)**.
 - **Ứng dụng:** studio WASM 5 tab chạy trên điện thoại: vẽ mặt nạ, xem lại đường huấn luyện, phổ canonical, kéo mục tiêu cho planner CEM, và tube masking video (mới ở v1.1).
 

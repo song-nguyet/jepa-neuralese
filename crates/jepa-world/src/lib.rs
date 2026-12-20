@@ -4,6 +4,6 @@ pub mod envs;
 pub mod models;
 pub mod planner;
 
-pub use envs::{Env, Pendulum};
+pub use envs::{Env, NoisyPendulum, Pendulum};
 pub use models::{collect_transitions, EigenModel, LinearModel, Model, RandomWalkModel, SpectralModel};
 pub use planner::{cem_plan, oracle_plan, PlanResult, PlannerKind};

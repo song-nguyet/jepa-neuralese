@@ -1,6 +1,6 @@
 # Field Guide — JEPA từ A tới Spectral
 
-Mười bốn chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
+Mười lăm chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
 
 ## Chương 1 — Tại sao không dự đoán pixel?
 Encoder dự đoán embedding của phần bị che. Lõi: `objectives::jepa_l2`. Chạy: `cargo test --release -p jepa-core`.
@@ -34,6 +34,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
+
+## Chương 15 — T6: ρ phân hoá vẫn không cứu SJ-5 (v1.5)
+`NoisyPendulum` thêm nhiễu tất định vào kênh quan sát thứ hai → ρ₁=0.999, ρ₂=0.850, gap 0.149. Dù trọng số phổ giờ có ý nghĩa, spectral-MPC và EigenMpc vẫn **0.0 success** ở H=25, bằng MLP-MPC; oracle 1.0. SJ-5 bị bác bỏ thêm một lần, không phải do ρ bằng nhau.
 
 ## Chương 14 — I-JEPA với ViT thật (v1.4)
 `train_vit_jepa` dùng `VitLite` trên patch 2×2 của ảnh 8×8, `sample_multiblock` 4→1 block, EMA target và stochastic updates. Trên lưới 4×4 này ViT **thua MLP-JEPA**: probe 0.296 (~chance), ER 1.067 (gần collapse), invariance 0.410. Đây là negative result thật, liên quan trực tiếp SJ-2.

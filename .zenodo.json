@@ -1,7 +1,7 @@
 {
   "title": "JEPA-Neuralese: Spectral Latent-Predictive Architectures, Collapse Spectra & Pocket-Scale World Models",
   "version": "1.4.0",
-  "description": "Reproducible pocket JEPA lab (v1.4.0): CCA/Koopman spectral predictors, collapse spectra, latent world-model planning, video tube masking and VitLite multi-block I-JEPA training on deterministic synthetic tasks. Formal model on synthetic systems, not empirical neuralese evidence; learning numbers from v1.0.0-v1.2.0 are withdrawn (optimizer bug fixed in v1.3.0).",
+  "description": "Reproducible pocket JEPA lab (v1.5.0): CCA/Koopman spectral predictors, collapse spectra, latent world-model planning, video tube masking and VitLite multi-block I-JEPA training on deterministic synthetic tasks. Formal model on synthetic systems, not empirical neuralese evidence; learning numbers from v1.0.0-v1.2.0 are withdrawn (optimizer bug fixed in v1.3.0).",
   "license": "MIT",
   "publication_date": "2026-12-20",
   "upload_type": "software",

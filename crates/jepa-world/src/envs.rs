@@ -68,3 +68,37 @@ impl Env for Pendulum {
     fn obs_dim(&self) -> usize { 2 }
     fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
 }
+
+/// Pendulum whose second observation channel carries deterministic noise.
+/// This makes the two canonical correlations genuinely different (ρ₁ ≫ ρ₂),
+/// the precondition for SJ-5's ρ-weighted planner to mean anything.
+pub struct NoisyPendulum {
+    inner: Pendulum,
+    noise_std: f32,
+    step: u32,
+}
+
+impl NoisyPendulum {
+    pub fn new(noise_std: f32) -> Self {
+        NoisyPendulum { inner: Pendulum::new(), noise_std, step: 0 }
+    }
+    fn noise(&self) -> f32 {
+        let x = (self.step as f32 * 12.9898).sin() * 43758.5453;
+        (x - x.floor()) * 2.0 - 1.0
+    }
+}
+
+impl Env for NoisyPendulum {
+    fn reset(&mut self, seed: u64) { self.inner.reset(seed); self.step = 0; }
+    fn step(&mut self, action: f32) -> f32 { self.step += 1; self.inner.step(action) }
+    fn observe(&self) -> Tensor {
+        let o = self.inner.observe();
+        Tensor::from_vec(1, 2, vec![o.data[0], o.data[1] + self.noise() * self.noise_std])
+    }
+    fn goal(&self) -> Vec<f32> { self.inner.goal() }
+    fn goal_dist(&self) -> f32 { self.inner.goal_dist() }
+    fn simulate(&self, actions: &[f32]) -> f32 { self.inner.simulate(actions) }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 { self.inner.horizon_cost(obs) }
+    fn obs_dim(&self) -> usize { 2 }
+    fn action_range(&self) -> (f32, f32) { self.inner.action_range() }
+}

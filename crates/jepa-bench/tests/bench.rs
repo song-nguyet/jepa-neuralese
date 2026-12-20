@@ -4,9 +4,9 @@ use jepa_bench::run_all;
 fn smoke_tasks_produce_finite_telemetry() {
     // Smoke mode is fast (<1s) and exercises every v1.0.0 task.
     let results = run_all(true);
-    assert_eq!(results.len(), 6);
+    assert_eq!(results.len(), 7);
     assert_eq!(results.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
-               vec!["T1", "T2", "T3", "T4", "T4b", "T5"]);
+               vec!["T1", "T2", "T3", "T4", "T4b", "T5", "T6"]);
     for r in &results {
         assert!(!r.metrics.is_empty(), "{} has no metrics", r.name);
         for (k, v) in &r.metrics {

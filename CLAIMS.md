@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v1.4.0
+# Claims Ledger — jepa-neuralese v1.5.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -9,7 +9,8 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | SJ-2 | Collapse ⇔ ρ dồn về 0; đo bằng entropy phổ | `T2.effective_rank_mean=4.99`, `T2.collapse_entropy_mean=1.60` | Synthetic, d=16; v1.4 thêm by-chứng T1-ViT ER≈1.07 |
 | SJ-3 | Predictor (h_t,h_{t+1}) = EDMD/Koopman | `T4.relative_error_mean=0.00416`, `T4.sj3_gate_pass=1` | Pendulum, chuẩn = tuyến tính hoá giải tích; Lorenz chỉ định tính |
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T4b.principal_angle_mean=0.571±0.475`, `T4b.z_norm_mean=0.102` | **Exploratory / inconclusive**: z thật được inference bằng 16 bước GD; góc ~33° nhưng độ lệch lớn — không khẳng định được căn chỉnh |
-| SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T5.{MlpMpc,SpectralMpc,EigenMpc,Oracle}_H25_success_mean` | **Không được ủng hộ**: cả ba learned planner = 0.2, oracle = 1.0. EigenMpc (trọng số ρ trên eigenbasis) cũng không thắng |
+| SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T5.*_H25_success_mean`, `T6.*_success_mean` | **Không được ủng hộ**: ba learned planner = 0.2 ở T5 và **0.0 ở T6** dù ρ đã phân hoá; oracle = 1.0 ở cả hai |
+| T6 | Thử SJ-5 công bằng hơn với observation nhiễu | `T6.spectral_gap_mean=0.149`, `T6.{MlpMpc,SpectralMpc,EigenMpc}_success_mean=0.0`, `T6.Oracle_success_mean=1.0` | `NoisyPendulum` (nhiễu tất định kênh 2): ρ₁=0.999, ρ₂=0.850 — khác nhau thật nhưng planner phổ **vẫn không thắng** |
 | T3 | V-JEPA-lite dự đoán khung tương lai dưới tube mask | `T3.future_latent_mse_mean=2.250`, `T3.linear_probe_mean=0.391` | Sprite 4×4 chuyển động tất định, 3 khung; số sau khi sửa optimizer |
 | T1-ViT | I-JEPA-lite với ViT + multi-block mask | `T1.vit_invariance_mean=0.410`, `T1.vit_probe_mean=0.296`, `T1.vit_er_mean=1.067` | **Kết quả tiêu cực thật**: ViT-lite trên lưới 4×4 học kém hơn MLP-JEPA, probe ~chance và effective rank ≈1.07 (gần collapse) — không giấu |
 | T1 | JEPA giữ nội dung dưới nhiễu | `T1.jepa_invariance_mean=0.713±0.016`, `T1.mae_invariance_mean=0.717`, `T1.simclr_invariance_mean=0.725` | **v1.3**: encoder học thật; SimCLR = InfoNCE thật. SimCLR cao nhất về invariance; probe JEPA 0.890 > SimCLR 0.885 > MAE 0.821 |
@@ -36,6 +37,7 @@ them depended on trained encoder weights.
 
 - **v1.1.0** bổ sung T3 (video tube) và EB-JEPA đầy đủ cho SJ-4; schema telemetry `1.1.0`.
 - **v1.2.0** sửa metric T1 và thêm EigenMpc — số liệu cũ bị ảnh hưởng bởi lỗi optimizer (xem cảnh báo).
-- **v1.4.0** huấn luyện thật `VitLite` + multi-block mask I-JEPA; schema `1.4.0`, artifact SHA `9c5a7bef57b53e7b…`.
+- **v1.4.0** huấn luyện thật `VitLite` + multi-block mask I-JEPA; schema `1.4.0`.
+- **v1.5.0** thêm T6 (`NoisyPendulum`) thử SJ-5 khi ρ khác nhau; schema `1.5.0`, artifact SHA `ce65852380eb9ea7…`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.

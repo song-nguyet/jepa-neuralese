@@ -7,7 +7,7 @@ use std::time::Instant;
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, principal_angles};
 use jepa_core::tensor::Tensor;
-use jepa_world::envs::{Env, Pendulum};
+use jepa_world::envs::{Env, NoisyPendulum, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, RandomWalkModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
@@ -309,6 +309,71 @@ pub fn task_t5(seeds: &[u64], transitions: usize, horizon_short: usize, horizon_
     }
 }
 
+/// T6 (v1.5): planning with a noisy observation channel so canonical
+/// correlations actually differ. This is the fair test of SJ-5: if ρ weights
+/// matter, the spectral/eigen planner should beat the plain MLP planner here.
+pub fn task_t6(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut rho1 = Vec::new();
+    let mut rho2 = Vec::new();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let mut env = NoisyPendulum::new(0.4);
+        env.reset(seed + 600);
+        let traj = collect_transitions(&mut env, seed, transitions);
+        let n = traj.len().min(500);
+        let mut x = Vec::with_capacity(n * 2);
+        let mut y = Vec::with_capacity(n * 2);
+        for (o, _, no) in traj.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
+        let xt = Tensor::from_vec(n, 2, x);
+        let yt = Tensor::from_vec(n, 2, y);
+        let s = canonical_correlations(&xt, &yt, 1e-4);
+        rho1.push(s.rho[0]);
+        rho2.push(s.rho[1]);
+
+        let mut env2 = NoisyPendulum::new(0.4);
+        env2.reset(seed + 600);
+        let planners = [
+            ("Oracle", oracle_plan(&env2, horizon, 64, seed).success),
+        ];
+        for (k, v) in planners { results.entry(k.to_string()).or_default().push(if v { 1.0 } else { 0.0 }); }
+
+        for (name, kind) in [
+            ("MlpMpc", PlannerKind::MlpMpc),
+            ("SpectralMpc", PlannerKind::SpectralMpc),
+            ("EigenMpc", PlannerKind::EigenMpc),
+        ] {
+            let succ = match kind {
+                PlannerKind::MlpMpc => cem_plan(&env2, &LinearModel::fit(&traj, 2), horizon, 24, 3, seed).success,
+                PlannerKind::SpectralMpc => cem_plan(&env2, &SpectralModel::fit(&traj, 2), horizon, 24, 3, seed).success,
+                PlannerKind::EigenMpc => cem_plan(&env2, &EigenModel::fit(&traj, 2), horizon, 24, 3, seed).success,
+                _ => false,
+            };
+            results.entry(name.to_string()).or_default().push(if succ { 1.0 } else { 0.0 });
+        }
+    }
+    let (r1, r1s) = mean_std(&rho1);
+    let (r2, r2s) = mean_std(&rho2);
+    let mut metrics = Metrics::new();
+    metrics.insert("rho_leading_mean".into(), r1);
+    metrics.insert("rho_leading_std".into(), r1s);
+    metrics.insert("rho_second_mean".into(), r2);
+    metrics.insert("rho_second_std".into(), r2s);
+    metrics.insert("spectral_gap_mean".into(), r1 - r2);
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), "NoisyPendulum (second channel noise 0.4)".into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult {
+        name: "T6".into(), metrics, metadata: md,
+        wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,
+    }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -321,6 +386,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t4(&seeds, trans),
         task_t4b(&seeds, trans, d),
         task_t5(&seeds, trans, 5, 25),
+        task_t6(&seeds, trans, if smoke { 5 } else { 25 }),
     ];
     out
 }
