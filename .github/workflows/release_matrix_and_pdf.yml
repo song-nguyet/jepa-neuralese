@@ -16,15 +16,15 @@ jobs:
         with:
           python-version: '3.12'
       - name: Compile LaTeX paper with Tectonic
-        uses: tectonic-typesetting/tectonic@v4
-        with:
-          working-directory: paper
-          file: main_jepa_neuralese.tex
-          out: JEPA_Neuralese_Paper.pdf
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh
+          sudo mv tectonic /usr/local/bin/tectonic
+          cd paper && tectonic -X compile main_jepa_neuralese.tex
+          cp main_jepa_neuralese.pdf ../JEPA_Neuralese_Paper.pdf
       - uses: actions/upload-artifact@v4
         with:
           name: paper-pdf
-          path: paper/JEPA_Neuralese_Paper.pdf
+          path: JEPA_Neuralese_Paper.pdf
 
   binaries:
     strategy:
