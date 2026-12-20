@@ -9,7 +9,7 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release                         # 24 tests (AD, spectral, world, bench)
+cargo test --release                         # 23 tests (AD, spectral, world, bench)
 python3 -m unittest discover -s tests -v     # 4 tests (telemetry + studio static)
 ```
 

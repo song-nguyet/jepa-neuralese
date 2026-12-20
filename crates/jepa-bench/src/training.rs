@@ -218,7 +218,7 @@ pub fn train_vit_jepa(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResu
     let mut params = ctx_enc.params();
     params.extend(pred.params());
     let mut opt = AdamW::new(5e-3, 1e-4);
-    let mut target_params = tgt_enc.params();
+    let target_params = tgt_enc.params();
 
     let mut ctx_rows = Vec::with_capacity(n * d);
     let mut tgt_rows = Vec::with_capacity(n * d);

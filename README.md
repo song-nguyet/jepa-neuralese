@@ -11,7 +11,7 @@
 > Siblings: `holoneuralese`, `sheaf-neuralese`, `jko-neuralese`, `koopman-neuralese`.
 > **📋 Evidence status (Baseline 2026):** formal-model studio on synthetic systems — not empirical neuralese evidence. External independent reproductions: **0** (2026-12-19). All claim IDs, seeds, artifacts and limits live in [CLAIMS.md](CLAIMS.md); rerun instructions in [REPRO.md](REPRO.md).
 
-**[🇻🇳 Bản giải thích tiếng Việt](#giải-thích-chi-tiết-bằng-tiếng-việt) · [Field guide 11 chương](docs/theory.md) · [Paper](paper/main_jepa_neuralese.tex) · [Live Studio](https://song-nguyet.github.io/jepa-neuralese/)**
+**[🇻🇳 Bản giải thích tiếng Việt](#giải-thích-chi-tiết-bằng-tiếng-việt) · [Field guide 14 chương](docs/theory.md) · [Paper](paper/main_jepa_neuralese.tex) · [Live Studio](https://song-nguyet.github.io/jepa-neuralese/)**
 
 ---
 
@@ -23,7 +23,7 @@ A **pocket, reproducible JEPA lab** with three layers:
 2. **Spectral JEPA** — the main idea: the linearised JEPA predictor *is* CCA under two-sided whitening (SJ-1), collapse is a canonical spectrum concentrated at zero (SJ-2), and on time-adjacent states the predictor is the EDMD/Koopman operator (SJ-3).
 3. **Latent World Model Studio** — a forward-only WebAssembly playground with five tabs: mask painter, training replay, canonical spectrum, planner playground, and **video tube masking** (new in v1.1).
 
-> **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.4.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
+> **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
 
 **v1.4 addition:** genuine I-JEPA-lite training with `VitLite` + multi-block masking (the architecture that previously existed only in the studio). It **underperforms** the MLP-JEPA on this tiny toy: probe 0.296 (≈chance) and effective rank 1.067 (near collapse) — a honest negative result, not hidden. Schema `1.4.0`.
 
@@ -46,7 +46,7 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 ## Quick start
 
 ```bash
-cargo test --release                          # 24 tests
+cargo test --release                          # 23 tests
 python3 -m unittest discover -s tests -v      # 4 tests
 cargo run --release --bin jepa-cli -- verify-all artifacts
 ```
@@ -73,7 +73,7 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 **JEPA-NEURALESE (`v1.4.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
-- **Học:** field guide 10 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman, mỗi chương có module và test tương ứng.
+- **Học:** field guide 14 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman, mỗi chương có module và test tương ứng.
 - **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, thăm dò SJ-4, và trung thực báo cáo SJ-5 **không được ủng hộ**. v1.3 sửa lỗi optimizer: giờ encoder học thật, T1 phân biệt được ba phương pháp — **JEPA thắng về probe (0.890) nhưng thua SimCLR về invariance (0.713 vs 0.725)**.
 - **Ứng dụng:** studio WASM 5 tab chạy trên điện thoại: vẽ mặt nạ, xem lại đường huấn luyện, phổ canonical, kéo mục tiêu cho planner CEM, và tube masking video (mới ở v1.1).
 

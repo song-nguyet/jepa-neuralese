@@ -6,7 +6,7 @@
 //! reverse-mode gradient steps on the energy with the predictor weights frozen.
 //! This is the standard EB-JEPA inner loop and uses the same AD tape as training.
 
-use crate::autodiff::{add, bias_add, matmul, mse, scale, sub, sum_sq, Var};
+use crate::autodiff::{add, bias_add, matmul, scale, sub, sum_sq, Var};
 use crate::tensor::Tensor;
 
 #[derive(Clone, Debug)]
@@ -21,18 +21,6 @@ impl Default for EbConfig {
     fn default() -> Self {
         EbConfig { residual_dim: 2, steps: 12, lr: 0.05, z_weight: 1e-3 }
     }
-}
-
-/// Concatenate two tensors row-wise: [a | b].
-fn concat_cols(a: &Tensor, b: &Tensor) -> Tensor {
-    assert_eq!(a.rows, b.rows);
-    let (n, ac, bc) = (a.rows, a.cols, b.cols);
-    let mut out = Tensor::zeros(n, ac + bc);
-    for i in 0..n {
-        for j in 0..ac { out.data[i * (ac + bc) + j] = a.data[i * ac + j]; }
-        for j in 0..bc { out.data[i * (ac + bc) + ac + j] = b.data[i * bc + j]; }
-    }
-    out
 }
 
 /// Infer the residual latent for a batch.

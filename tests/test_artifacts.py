@@ -28,6 +28,17 @@ class TestTelemetry(unittest.TestCase):
         self.assertTrue(all(checks.values()), checks)
         self.assertGreater(task_metrics("T2", ROOT / "artifacts" / "telemetry.json")["linear_probe_mean"], 0.25)
 
+    def test_claims_ledger_numbers_match(self):
+        text = (ROOT / "CLAIMS.md").read_text(encoding="utf-8")
+        t3 = task_metrics("T3", ROOT / "artifacts" / "telemetry.json")
+        t1 = task_metrics("T1", ROOT / "artifacts" / "telemetry.json")
+        t2 = task_metrics("T2", ROOT / "artifacts" / "telemetry.json")
+        self.assertIn(f"{t3['future_latent_mse_mean']:.3f}", text)
+        self.assertIn(f"{t1['vit_probe_mean']:.3f}", text)
+        self.assertIn(f"{t2['effective_rank_mean']:.2f}", text)
+        for stale in ["6.873", "0.488", "5.16", "0.885 / 0.885 / 0.885", "0.787"]:
+            self.assertNotIn(stale, text, f"stale number {stale} still in CLAIMS.md")
+
     def test_studio_static(self):
         html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
         for tab in ["v-mask", "v-train", "v-spectrum", "v-planner", "v-video"]:

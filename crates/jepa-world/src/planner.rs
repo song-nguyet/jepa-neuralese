@@ -3,7 +3,6 @@
 use crate::envs::Env;
 use crate::models::Model;
 use jepa_core::rng::Pcg32;
-use jepa_core::tensor::Tensor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlannerKind { Oracle, Random, PixelMpc, MlpMpc, SpectralMpc, EigenMpc }

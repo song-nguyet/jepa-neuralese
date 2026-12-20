@@ -8,7 +8,7 @@ use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Env, Pendulum};
-use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, RandomWalkModel, SpectralModel};
+use jepa_world::models::{collect_transitions, EigenModel, LinearModel, RandomWalkModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
 use crate::training::{invariance_score, train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
@@ -164,7 +164,6 @@ pub fn task_t4(seeds: &[u64], transitions: usize) -> TaskResult {
         let mut env = Pendulum::new();
         env.reset(seed);
         let traj = collect_transitions(&mut env, seed, transitions);
-        let model = LinearModel::fit(&traj, 2);
         let n = traj.len().min(500);
         let mut x = Vec::with_capacity(n * 2);
         let mut y = Vec::with_capacity(n * 2);
@@ -315,8 +314,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
     let (n, d, epochs) = if smoke { (80, 8, 4) } else { (200, 16, 12) };
     let trans = if smoke { 150 } else { 400 };
-    let trans = if smoke { 150 } else { 400 };
-    let mut out = vec![
+    let out = vec![
         task_t1(&seeds, n, d, epochs),
         task_t2(&seeds, n, d, epochs),
         task_t3(&seeds, if smoke { 24 } else { 64 }, 3, d, if smoke { 3 } else { 10 }),

@@ -1,6 +1,6 @@
 # Field Guide — JEPA từ A tới Spectral
 
-Mười một chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
+Mười bốn chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
 
 ## Chương 1 — Tại sao không dự đoán pixel?
 Encoder dự đoán embedding của phần bị che. Lõi: `objectives::jepa_l2`. Chạy: `cargo test --release -p jepa-core`.

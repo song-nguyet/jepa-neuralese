@@ -16,7 +16,7 @@ pub struct MlpEncoder {
 impl MlpEncoder {
     pub fn new(rng: &mut Pcg32, in_dim: usize, hidden: usize, out_dim: usize, depth: usize) -> Self {
         let mut blocks = Vec::new();
-        let mut dim = in_dim;
+        let dim = in_dim;
         for _ in 0..depth {
             blocks.push(MlpBlock::new(rng, dim, hidden, dim));
         }
