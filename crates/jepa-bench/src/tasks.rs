@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
+use jepa_core::data::gen_content_batch;
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, principal_angles};
 use jepa_core::tensor::Tensor;
@@ -11,7 +12,7 @@ use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
-use crate::training::{invariance_score, train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
+use crate::training::{invariance_score, train_jepa, train_jepa_data, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
 use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
 
 pub type Metrics = BTreeMap<String, f32>;
@@ -464,6 +465,52 @@ pub fn task_t8(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
     TaskResult { name: "T8".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T9 (v1.9): direct test of SJ-1b. Generate sprites with known content
+/// variables (one-hot class + position), train JEPA on that exact batch, then
+/// compare canonical correlations against content with the oracle CCA of raw
+/// pixels. If the learned encoder approaches the oracle, SJ-1b is supported.
+pub fn task_t9(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut jepa_sum = Vec::new();
+    let mut oracle_sum = Vec::new();
+    let mut gap = Vec::new();
+    for &seed in seeds {
+        let mut rng = Pcg32::new(seed + 2200);
+        let (images, content) = gen_content_batch(&mut rng, n);
+        let mut view2 = Tensor::zeros(n, 16);
+        let mut rng2 = Pcg32::new(seed + 3300);
+        for i in 0..n {
+            let v = jepa_core::data::nuisance(&mut rng2, images.row(i), 0.15);
+            for j in 0..16 { view2.data[i * 16 + j] = v[j]; }
+        }
+        let labels: Vec<usize> = (0..n).map(|i| {
+            (0..4).max_by_key(|c| content.get(i, *c) as usize).unwrap()
+        }).collect();
+        let trained = train_jepa_data(seed + 4400, &images, &view2, &labels, d, epochs);
+        let learned = canonical_correlations(&trained.embeddings, &content, 1e-4);
+        let oracle = canonical_correlations(&images, &content, 1e-4);
+        let k = 4usize.min(learned.rho.len());
+        let lsum: f32 = learned.rho[..k].iter().sum();
+        let osum: f32 = oracle.rho[..k].iter().sum();
+        jepa_sum.push(lsum);
+        oracle_sum.push(osum);
+        gap.push((osum - lsum).abs());
+    }
+    let (jm, js) = mean_std(&jepa_sum);
+    let (om, os) = mean_std(&oracle_sum);
+    let (gm, gs) = mean_std(&gap);
+    let mut metrics = Metrics::new();
+    metrics.insert("learned_rho_sum_top4_mean".into(), jm);
+    metrics.insert("learned_rho_sum_top4_std".into(), js);
+    metrics.insert("oracle_rho_sum_top4_mean".into(), om);
+    metrics.insert("oracle_rho_sum_top4_std".into(), os);
+    metrics.insert("rho_gap_mean".into(), gm);
+    metrics.insert("rho_gap_std".into(), gs);
+    let mut md = BTreeMap::new();
+    md.insert("content".into(), "one-hot class(4) + normalized position(2)".into());
+    TaskResult { name: "T9".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -479,6 +526,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t6(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t7(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t8(&seeds, trans, if smoke { 5 } else { 25 }),
+        task_t9(&seeds, if smoke { 80 } else { 200 }, d, if smoke { 4 } else { 12 }),
     ];
     out
 }

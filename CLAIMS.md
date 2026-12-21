@@ -1,11 +1,12 @@
-# Claims Ledger — jepa-neuralese v1.8.0
+# Claims Ledger — jepa-neuralese v1.9.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
 | ID | Tuyên bố | Artifact field | Giới hạn / verdict |
 |----|----------|----------------|--------------------|
 | SJ-1 | Với whitened hai phía, singular values của predictor = canonical correlations | `tests/spectral.rs::sj1_*` (test, không phải telemetry) | Mệnh đề đại số, kiểm chứng số học f32 ±5e-3 |
-| SJ-1b | Encoder phi tuyến hội tụ về CCA nội dung | `T1.{jepa,mae,simclr}_probe_mean` | **Inconclusive**: 0.890 / 0.821 / 0.885 —JEPA cao nhất nhưng SimCLR gần như bằng, không chứng minh hội tụ CCA |
+| SJ-1b | Encoder phi tuyến hội tụ về CCA nội dung | `T9.learned_rho_sum_top4_mean=3.954`, `T9.oracle_rho_sum_top4_mean=3.988`, `T9.rho_gap_mean=0.035` | **Ủng hộ yếu trên toy**: encoder học được tiến gần CCA của biến nội dung thật (one-hot class + vị trí), cách oracle 0.035/4 (~0.9%). Không khẳng định trên dữ liệu thực |
+| T9 | SJ-1b đo trực tiếp bằng CCA trên content variables | `T9.{learned,oracle}_rho_sum_top4_mean`, `T9.rho_gap_mean=0.035` | `gen_content_batch` sinh nhãn + vị trí thật; encoder huấn luyện trên chính batch đó |
 | SJ-2 | Collapse ⇔ ρ dồn về 0; đo bằng entropy phổ | `T2.effective_rank_mean=4.99`, `T2.collapse_entropy_mean=1.60` | Synthetic, d=16; v1.4 thêm by-chứng T1-ViT ER≈1.07 |
 | SJ-3 | Predictor (h_t,h_{t+1}) = EDMD/Koopman | `T4.relative_error_mean=0.00416`, `T4.sj3_gate_pass=1` | Pendulum, chuẩn = tuyến tính hoá giải tích; Lorenz chỉ định tính |
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T4b.lowrho_angle_mean=0.526±0.343`, `T4b.principal_angle_mean=0.571±0.475`, `T4b.z_norm_mean=0.102` | **Inconclusive** — v1.7 so z với đúng hướng canonical ρ thấp trong target space thay vì hướng phương sai nhỏ của context; góc ~30° nhưng phương sai lớn, không khẳng định được |
@@ -45,6 +46,7 @@ them depended on trained encoder weights.
 - **v1.5.0** thêm T6 (`NoisyPendulum`) thử SJ-5 khi ρ phân hoá; schema `1.5.0`.
 - **v1.6.0** thêm T7 (`ObservablePendulum` [sin,cos,ω]) loại confound thiếu vận tốc; schema `1.6.0`.
 - **v1.7.0** SJ-4 đo lại với `canonical_directions` đúng; schema `1.7.0`.
-- **v1.8.0** thêm T8 (EDMD lifted-space) — SJ-5 bác bỏ lần 4; schema `1.8.0`, SHA `d09ca1a4459f64b3…`.
+- **v1.8.0** thêm T8 (EDMD lifted-space) — SJ-5 bác bỏ lần 4; schema `1.8.0`.
+- **v1.9.0** thêm T9 đo trực tiếp SJ-1b bằng CCA trên content variables; schema `1.9.0`, SHA `141b0b64989c9828…`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.

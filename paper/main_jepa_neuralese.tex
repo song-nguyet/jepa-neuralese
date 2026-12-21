@@ -8,7 +8,7 @@
 
 \title{Spectral JEPA: Canonical Collapse Spectra and Pocket Latent World Models}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v1.8.0 --- 20 December 2026}
+\date{v1.9.0 --- 20 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{conjecture}{Conjecture}
@@ -111,6 +111,9 @@ to both equal-$\rho$ confounds and partial observability. T8 further replaces
 the one-step model with EDMD in a 10-dimensional lifted basis (the world model
 SJ-3 predicts); spectral-EDMD still ties plain lifted and linear planners at
 $0.2$ vs oracle $1.0$, so the rejection is robust to the model class too.
+T9 gives SJ-1b a direct test: a jointly trained encoder reaches a canonical
+correlation sum of $3.954$ against true content variables versus $3.988$ for the
+raw-pixel oracle (gap $0.035$ of $4$) — weak support on this synthetic toy only.
 \end{conjecture}
 
 \section{Pocket benchmark}
@@ -151,6 +154,8 @@ T6 learned planner success & 0.0000 & 0.0000 \\
 T7 learned planner success & 0.2000 & 0.4000 \\
 T7 oracle success        & 1.0000 & 0.0000 \\
 T8 lifted planner success & 0.2000 & 0.4000 \\
+T9 learned CCA top-4 sum & 3.9537 & 0.0205 \\
+T9 oracle CCA top-4 sum & 3.9883 & 0.0003 \\
 \bottomrule
 \end{tabular}
 \caption{Principal telemetry results (5 seeds). Full table in the artifact.}

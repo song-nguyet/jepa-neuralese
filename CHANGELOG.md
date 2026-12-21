@@ -3,6 +3,11 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v1.9.0] — 2026-12-21
+
+### Added
+- `gen_content_batch` with true content variables and T9. SJ-1b weakly supported (learned CCA 3.954 vs oracle 3.988).
+
 ## [v1.8.0] — 2026-12-21
 
 ### Added

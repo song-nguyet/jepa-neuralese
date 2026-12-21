@@ -10,7 +10,7 @@ authors:
     orcid: "https://orcid.org/0009-0000-0000-0000"
 repository-code: "https://github.com/song-nguyet/jepa-neuralese"
 url: "https://song-nguyet.github.io/jepa-neuralese/"
-abstract: "A reproducible pocket JEPA lab: CCA/Koopman spectral predictors, collapse spectra, five-planner latent world models, and VitLite multi-block I-JEPA training on deterministic synthetic tasks (v1.8.0; formal model on synthetic systems, not empirical neuralese evidence)."
+abstract: "A reproducible pocket JEPA lab: CCA/Koopman spectral predictors, collapse spectra, five-planner latent world models, and VitLite multi-block I-JEPA training on deterministic synthetic tasks (v1.9.0; formal model on synthetic systems, not empirical neuralese evidence)."
 keywords:
   - jepa
   - self-supervised-learning

@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 26. Addendum v1.9.0 (2026-12-21)
+
+`gen_content_batch` exposes true content variables (one-hot class + position); T9 trains JEPA on that exact batch and compares CCA with raw-pixel oracle. Learned top-4 ρ sum **3.9537** vs oracle **3.9883**, gap **0.0346** — SJ-1b weakly supported on this synthetic toy. Refactor preserved RNG continuity so all pre-v1.9 telemetry (e.g. T2 ER 4.99) is unchanged. Schema `1.9.0`, SHA `141b0b64989c9828…`.
+
 ## 25. Addendum v1.8.0 (2026-12-21)
 
 Future work từ `NEGATIVE_RESULTS.md` đã được thực hiện: `LiftedModel` (EDMD trên 10 observables) và `SpectralLiftedModel` (ρ-weighted), task T8. Kết quả H=25: LinearMpc = LiftedMpc = SpectralLiftedMpc = **0.2**, Oracle = **1.0**. SJ-5 bị bác bỏ lần thứ tư, kể cả với world model mà SJ-3 dự đoán là đúng. Schema `1.8.0`, SHA `d09ca1a4459f64b3…`.

@@ -6,7 +6,9 @@ use crate::tensor::Tensor;
 
 /// A 4x4 binary sprite of one of 4 classes, placed at a random offset.
 /// Returns a flat 16-length row (values 0/1) and its class label.
-pub fn gen_sprite(rng: &mut Pcg32) -> (Vec<f32>, usize) {
+/// Full sprite generator exposing the hidden content variables:
+/// returns (image, class, x-offset, y-offset).
+pub fn gen_sprite_full(rng: &mut Pcg32) -> (Vec<f32>, usize, usize, usize) {
     let class = rng.below(4);
     let ox = rng.below(2);
     let oy = rng.below(2);
@@ -31,7 +33,28 @@ pub fn gen_sprite(rng: &mut Pcg32) -> (Vec<f32>, usize) {
             put(&mut grid, ox + 1, oy + 2); put(&mut grid, ox + 2, oy + 2);
         }
     }
-    (grid, class)
+    (grid, class, ox, oy)
+}
+
+/// Back-compatible wrapper returning only (image, class).
+pub fn gen_sprite(rng: &mut Pcg32) -> (Vec<f32>, usize) {
+    let (img, class, _, _) = gen_sprite_full(rng);
+    (img, class)
+}
+
+/// Build a batch with explicit 6-D content variables:
+/// one-hot class (4) + normalized x/y offset (2).
+pub fn gen_content_batch(rng: &mut Pcg32, n: usize) -> (Tensor, Tensor) {
+    let mut images = Vec::with_capacity(n * 16);
+    let mut content = Vec::with_capacity(n * 6);
+    for _ in 0..n {
+        let (img, class, ox, oy) = gen_sprite_full(rng);
+        images.extend(img);
+        for c in 0..4 { content.push(if c == class { 1.0 } else { 0.0 }); }
+        content.push(ox as f32 / 3.0);
+        content.push(oy as f32 / 3.0);
+    }
+    (Tensor::from_vec(n, 16, images), Tensor::from_vec(n, 6, content))
 }
 
 /// Nuisance view: random brightness and Gaussian pixel noise, label preserved.
