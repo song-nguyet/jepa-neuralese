@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use jepa_core::rng::Pcg32;
-use jepa_core::spectral::{canonical_correlations, principal_angles};
+use jepa_core::spectral::{canonical_correlations, canonical_directions, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, RandomWalkModel, SpectralModel};
@@ -203,6 +203,7 @@ pub fn task_t4(seeds: &[u64], transitions: usize) -> TaskResult {
 pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
     let t0 = Instant::now();
     let mut angles = Vec::new();
+    let mut angles_rho = Vec::new();
     let mut z_norms = Vec::new();
     let cfg = EbConfig { residual_dim: 2, steps: 16, lr: 1.0, z_weight: 1e-3 };
     for &seed in seeds {
@@ -230,12 +231,21 @@ pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
         let zlead = Tensor::from_vec(2, 1, vec![zvecs.get(0, 0), zvecs.get(1, 0)]);
         let ang = principal_angles(&zlead, &low, 1e-5);
         angles.push(ang[0]);
+        // Proper SJ-4 reference: the target canonical direction with lowest ρ.
+        let (rho_c, vy) = canonical_directions(&xt, &yt, 1e-4);
+        let kmin = rho_c.iter().enumerate().min_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+            .map(|(i, _)| i).unwrap_or(0);
+        let low_rho = Tensor::from_vec(2, 1, vec![vy.get(0, kmin), vy.get(1, kmin)]);
+        angles_rho.push(principal_angles(&zlead, &low_rho, 1e-5)[0]);
     }
     let (am, as_) = mean_std(&angles);
+    let (arm, ars) = mean_std(&angles_rho);
     let (zm, zs) = mean_std(&z_norms);
     let mut metrics = Metrics::new();
     metrics.insert("principal_angle_mean".into(), am);
     metrics.insert("principal_angle_std".into(), as_);
+    metrics.insert("lowrho_angle_mean".into(), arm);
+    metrics.insert("lowrho_angle_std".into(), ars);
     metrics.insert("z_norm_mean".into(), zm);
     metrics.insert("z_norm_std".into(), zs);
     metrics.insert("sj4_exploratory".into(), 1.0);

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.6.0",
+  "schema_version": "1.7.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 4262.903
+      "wall_clock_ms": 4354.040
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 180.365
+      "wall_clock_ms": 188.589
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 67.650
+      "wall_clock_ms": 69.455
     },
     "T4": {
       "metrics": {
@@ -68,10 +68,12 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.615
+      "wall_clock_ms": 0.744
     },
     "T4b": {
       "metrics": {
+        "lowrho_angle_mean": 0.5255612,
+        "lowrho_angle_std": 0.34292415,
         "principal_angle_mean": 0.57072854,
         "principal_angle_std": 0.47495368,
         "sj4_exploratory": 1,
@@ -82,7 +84,7 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 4.136
+      "wall_clock_ms": 4.484
     },
     "T5": {
       "metrics": {
@@ -139,7 +141,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 14.603
+      "wall_clock_ms": 15.184
     },
     "T6": {
       "metrics": {
@@ -161,7 +163,7 @@
         "env": "NoisyPendulum (second channel noise 0.4)",
         "horizon": "25"
       },
-      "wall_clock_ms": 7.136
+      "wall_clock_ms": 7.266
     },
     "T7": {
       "metrics": {
@@ -184,7 +186,7 @@
         "env": "ObservablePendulum [sin,cos,omega]",
         "horizon": "25"
       },
-      "wall_clock_ms": 8.606
+      "wall_clock_ms": 8.787
     }
   }
 }

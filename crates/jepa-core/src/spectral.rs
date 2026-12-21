@@ -115,6 +115,36 @@ pub fn canonical_correlations(x: &Tensor, y: &Tensor, ridge: f32) -> Spectrum {
     Spectrum { rho, rank_deficient, spectral_gap: gap, spectral_efficiency: eff }
 }
 
+/// Directions in the **target** space ordered by decreasing canonical
+/// correlation. Column k is the target canonical direction for ρ_k.
+/// Uses the right singular vectors of K = Wx^T Cxy Wy, mapped back via Wy.
+pub fn canonical_directions(x: &Tensor, y: &Tensor, ridge: f32) -> (Vec<f32>, Tensor) {
+    assert_eq!(x.rows, y.rows);
+    let d = x.cols.min(y.cols);
+    if x.rows < 2 { return (vec![0.0; d], Tensor::zeros(y.cols, d)); }
+    let xc = x.centered();
+    let yc = y.centered();
+    let n = x.rows as f32;
+    let cxx = xc.transpose().matmul(&xc).scale(1.0 / n);
+    let cyy = yc.transpose().matmul(&yc).scale(1.0 / n);
+    let cxy = xc.transpose().matmul(&yc).scale(1.0 / n);
+    let wx = whitening(&cxx, ridge);
+    let wy = whitening(&cyy, ridge);
+    let k = wx.transpose().matmul(&cxy).matmul(&wy);
+    let (eig, vecs) = jacobi_eigh(&k.transpose().matmul(&k));
+    // jacobi_eigh returns eigenvalues DESCENDING; vecs columns match.
+    let rho: Vec<f32> = eig[..d].iter().map(|v| v.max(0.0).sqrt().min(1.0)).collect();
+    // vy_white = vecs[:, i] (dy x 1); map back: vy = Wy @ vy_white.
+    let mut vy = Tensor::zeros(y.cols, d);
+    for i in 0..d {
+        let mut vw = Tensor::zeros(y.cols, 1);
+        for r in 0..y.cols { vw.set(r, 0, vecs.get(r, i)); }
+        let column = wy.matmul(&vw);
+        for r in 0..y.cols { vy.set(r, i, column.get(r, 0)); }
+    }
+    (rho, vy)
+}
+
 /// Principal angles between two subspaces spanned by columns of A and B
 /// (small samples). Returns angles in [0, pi/2], sorted ascending.
 pub fn principal_angles(a: &Tensor, b: &Tensor, ridge: f32) -> Vec<f32> {

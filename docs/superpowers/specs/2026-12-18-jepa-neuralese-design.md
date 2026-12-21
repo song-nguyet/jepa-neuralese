@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 24. Addendum v1.7.0 (2026-12-21)
+
+`canonical_directions` trả về hướng canonical trong target space theo thứ tự ρ giảm. SJ-4 được đo với reference đúng: góc giữa `z` và hướng low-ρ là **0.526 ± 0.343** rad (~30°), tốt hơn nhưng vẫn inconclusive. Schema `1.7.0`, SHA `1412ea4fb9929443…`.
+
 ## 23. Addendum v1.6.0 (2026-12-21)
 
 `ObservablePendulum` bổ sung ω vào observation `[sin θ, cos θ, ω]` — loại confound "thiếu vận tốc" của T5/T6. SJ-5 được thử lần thứ ba: learned planner nhích 0.0 → 0.2 nhưng spectral/eigen vẫn **bằng MLP-MPC**, oracle 1.0. Kết luận: SJ-5 không được ủng hộ, và không phải do quan sát thiếu. Schema `1.6.0`, SHA `3eed29674b4fd967…`.
