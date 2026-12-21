@@ -7,7 +7,7 @@ use std::time::Instant;
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, principal_angles};
 use jepa_core::tensor::Tensor;
-use jepa_world::envs::{Env, NoisyPendulum, Pendulum};
+use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, RandomWalkModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
@@ -374,6 +374,56 @@ pub fn task_t6(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
     }
 }
 
+/// T7 (v1.6): SJ-5 on a fully observable pendulum [sin θ, cos θ, ω].
+/// Tests whether the earlier failures were caused by hidden velocity.
+pub fn task_t7(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    let mut rho1 = Vec::new();
+    let mut rho2 = Vec::new();
+    for &seed in seeds {
+        let mut env = ObservablePendulum::new();
+        env.reset(seed + 900);
+        let traj = collect_transitions(&mut env, seed, transitions);
+        let n = traj.len().min(500);
+        let mut x = Vec::with_capacity(n * 3);
+        let mut y = Vec::with_capacity(n * 3);
+        for (o, _, no) in traj.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
+        let xt = Tensor::from_vec(n, 3, x);
+        let yt = Tensor::from_vec(n, 3, y);
+        let s = canonical_correlations(&xt, &yt, 1e-4);
+        rho1.push(s.rho[0]);
+        rho2.push(s.rho[2]);
+
+        let succ_oracle = oracle_plan(&env, horizon, 64, seed).success;
+        results.entry("Oracle".into()).or_default().push(if succ_oracle { 1.0 } else { 0.0 });
+        for (name, succ) in [
+            ("Random", cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).success),
+            ("MlpMpc", cem_plan(&env, &LinearModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+            ("SpectralMpc", cem_plan(&env, &SpectralModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+            ("EigenMpc", cem_plan(&env, &EigenModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+        ] {
+            results.entry(name.to_string()).or_default().push(if succ { 1.0 } else { 0.0 });
+        }
+    }
+    let (r1, r1s) = mean_std(&rho1);
+    let (r2, r2s) = mean_std(&rho2);
+    let mut metrics = Metrics::new();
+    metrics.insert("rho_leading_mean".into(), r1);
+    metrics.insert("rho_leading_std".into(), r1s);
+    metrics.insert("rho_last_mean".into(), r2);
+    metrics.insert("rho_last_std".into(), r2s);
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), "ObservablePendulum [sin,cos,omega]".into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T7".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -387,6 +437,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t4b(&seeds, trans, d),
         task_t5(&seeds, trans, 5, 25),
         task_t6(&seeds, trans, if smoke { 5 } else { 25 }),
+        task_t7(&seeds, trans, if smoke { 5 } else { 25 }),
     ];
     out
 }

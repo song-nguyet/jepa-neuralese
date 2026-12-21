@@ -8,7 +8,7 @@
 
 \title{Spectral JEPA: Canonical Collapse Spectra and Pocket Latent World Models}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v1.5.0 --- 20 December 2026}
+\date{v1.6.0 --- 20 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{conjecture}{Conjecture}
@@ -104,6 +104,10 @@ spectral variants match MLP-MPC and are far behind oracle ($0.019$): \textbf{not
 T6 adds deterministic observation noise so the canonical correlations differ
 ($\rho_1=0.999$, $\rho_2=0.850$); the $\rho$-weighted planners still achieve zero
 success against oracle $1.0$, so the failure is not an artifact of equal $\rho$.
+T7 further removes hidden velocity by observing $[\sin\theta,\cos\theta,\omega]$:
+learned planners rise from $0.0$ to $0.2$, yet spectral/eigen still tie MLP-MPC
+and remain far below oracle $1.0$. The rejection of SJ-5 is therefore robust
+to both equal-$\rho$ confounds and partial observability.
 \end{conjecture}
 
 \section{Pocket benchmark}
@@ -140,6 +144,8 @@ T5 spectral success, $H25$& 0.2000 & 0.4000 \\
 T5 eigen success, $H25$   & 0.2000 & 0.4000 \\
 T6 spectral gap $\rho_1-\rho_2$ & 0.1489 & 0.0349 \\
 T6 learned planner success & 0.0000 & 0.0000 \\
+T7 learned planner success & 0.2000 & 0.4000 \\
+T7 oracle success        & 1.0000 & 0.0000 \\
 \bottomrule
 \end{tabular}
 \caption{Principal telemetry results (5 seeds). Full table in the artifact.}

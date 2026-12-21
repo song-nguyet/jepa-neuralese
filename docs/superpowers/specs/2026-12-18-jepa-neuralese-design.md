@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 23. Addendum v1.6.0 (2026-12-21)
+
+`ObservablePendulum` bổ sung ω vào observation `[sin θ, cos θ, ω]` — loại confound "thiếu vận tốc" của T5/T6. SJ-5 được thử lần thứ ba: learned planner nhích 0.0 → 0.2 nhưng spectral/eigen vẫn **bằng MLP-MPC**, oracle 1.0. Kết luận: SJ-5 không được ủng hộ, và không phải do quan sát thiếu. Schema `1.6.0`, SHA `3eed29674b4fd967…`.
+
 ## 22. Addendum v1.5.0 (2026-12-20)
 
 `NoisyPendulum` (nhiễu tất định ở kênh 2) cho ρ₁=0.999, ρ₂=0.850, gap 0.149 — SJ-5 được thử lại trong điều kiện trọng số phổ thực sự khác nhau. Kết quả: spectral-MPC / EigenMpc / MLP-MPC đều **0.0** success ở H=25; oracle 1.0. SJ-5 **vẫn không được ủng hộ**, và lần này không phải do ρ bằng nhau. Schema `1.5.0`, SHA `ce65852380eb9ea7…`.

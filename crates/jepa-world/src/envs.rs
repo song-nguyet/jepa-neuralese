@@ -102,3 +102,52 @@ impl Env for NoisyPendulum {
     fn obs_dim(&self) -> usize { 2 }
     fn action_range(&self) -> (f32, f32) { self.inner.action_range() }
 }
+
+/// Pendulum with a **fully observable** state: [sin θ, cos θ, ω].
+/// The original 2-D observation hid velocity, making one-step prediction
+/// underdetermined — a likely confound in the earlier SJ-5 tests.
+pub struct ObservablePendulum {
+    theta: f32,
+    omega: f32,
+    dt: f32,
+    goal_theta: f32,
+}
+
+impl ObservablePendulum {
+    pub fn new() -> Self { ObservablePendulum { theta: 0.0, omega: 0.0, dt: 0.1, goal_theta: 1.0 } }
+}
+
+impl Env for ObservablePendulum {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.theta = -2.5 + 5.0 * rng.next_f32();
+        self.omega = -1.0 + 2.0 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-2.0, 2.0);
+        self.omega += (a - 0.5 * self.omega.sin()) * self.dt;
+        self.theta += self.omega * self.dt;
+        while self.theta > std::f32::consts::PI { self.theta -= 2.0 * std::f32::consts::PI; }
+        while self.theta < -std::f32::consts::PI { self.theta += 2.0 * std::f32::consts::PI; }
+        -((self.theta - self.goal_theta).sin().powi(2) + 0.1 * self.omega * self.omega)
+    }
+    fn observe(&self) -> Tensor {
+        Tensor::from_vec(1, 3, vec![self.theta.sin(), self.theta.cos(), self.omega])
+    }
+    fn goal(&self) -> Vec<f32> { vec![self.goal_theta.sin(), self.goal_theta.cos(), 0.0] }
+    fn goal_dist(&self) -> f32 {
+        (self.theta - self.goal_theta).sin().powi(2) + 0.1 * self.omega * self.omega
+    }
+    fn simulate(&self, actions: &[f32]) -> f32 {
+        let mut e = ObservablePendulum { theta: self.theta, omega: self.omega, dt: self.dt, goal_theta: self.goal_theta };
+        for &a in actions { e.step(a); }
+        e.goal_dist()
+    }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        let g = self.goal();
+        (0..3).map(|i| (r[i] - g[i]) * (r[i] - g[i])).sum()
+    }
+    fn obs_dim(&self) -> usize { 3 }
+    fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
+}
