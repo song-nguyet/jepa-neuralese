@@ -1,0 +1,59 @@
+# Changelog — jepa-neuralese
+
+All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow semantic-ish tagging (`vX.Y.Z`).
+
+## [v1.7.0] — 2026-12-21
+
+### Added
+- `spectral::canonical_directions` — target-space canonical directions ordered by ρ.
+- T4b measures SJ-4 against the proper low-ρ direction: `T4b.lowrho_angle_mean=0.526±0.343` (inconclusive).
+
+## [v1.6.0] — 2026-12-21
+
+### Added
+- `ObservablePendulum` with full state `[sin θ, cos θ, ω]`; T7 tests SJ-5 without hidden-velocity confound. Learned planners 0.2 vs oracle 1.0 — SJ-5 still unsupported.
+
+## [v1.5.0] — 2026-12-20
+
+### Added
+- `NoisyPendulum` and T6: canonical correlations genuinely differ (ρ₁ 0.999, ρ₂ 0.850, gap 0.149); spectral/eigen planners still fail (0.0 vs oracle 1.0).
+
+## [v1.4.1] — 2026-12-20
+
+### Changed
+- Zero build warnings; fixed stale numbers in docs; added `test_claims_ledger_numbers_match` to block stale figures.
+
+## [v1.4.0] — 2026-12-20
+
+### Added
+- Real `train_vit_jepa` with `VitLite` + multi-block masking. Negative result: probe 0.296 ≈ chance, ER 1.067.
+
+## [v1.3.0] — 2026-12-20
+
+### Fixed
+- **Critical optimizer bug**: `AdamW` replaced `Var` handles in a params vector while layers held old `Rc`, so encoders never updated. Leaf values now live in `RefCell`, optimizer calls `Var::set_value`; regression test `adamw_updates_through_rc_clone`.
+
+### Changed
+- SimCLR stub replaced by real in-batch InfoNCE (τ=0.5).
+
+### Removed
+- Withdrawn: all learning-derived numbers from v1.0.0–v1.2.0.
+
+## [v1.2.0] — 2026-12-20
+
+### Added
+- Non-saturating T1 `invariance_score`; `EigenModel` (ρ-weighted Koopman eigenbasis) as 6th planner.
+
+## [v1.1.0] — 2026-12-19
+
+### Added
+- T3 video sprites with tube masking; full EB-JEPA with inferred residual `z`; studio tab 5 (`tube_sample` WASM kernel).
+
+## [v1.0.0] — 2026-12-19
+
+### Added
+- Initial release: zero-dep Rust core (tensor, reverse-mode AD, layers, AdamW, masks, VICReg/SIGReg, diagnostics, Jacobi/CCA/Koopman), world envs + CEM planners, T1/T2/T4/T4b/T5, CLI `verify-all`, forward-only WASM studio (4 tabs), LaTeX paper, bilingual README, CLAIMS/REPRO, CI/CD.
+
+### Note
+- Learning-derived numbers from this tag are withdrawn (see v1.3.0). Algebraic SJ-1/SJ-2/SJ-3 tests and env/planner results remain valid.

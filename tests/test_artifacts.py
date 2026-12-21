@@ -39,6 +39,13 @@ class TestTelemetry(unittest.TestCase):
         for stale in ["6.873", "0.488", "5.16", "0.885 / 0.885 / 0.885", "0.787"]:
             self.assertNotIn(stale, text, f"stale number {stale} still in CLAIMS.md")
 
+    def test_negative_results_numbers_match(self):
+        text = (ROOT / "NEGATIVE_RESULTS.md").read_text(encoding="utf-8")
+        t = load_telemetry(ROOT / "artifacts" / "telemetry.json")["tasks"]
+        self.assertIn(f"{t['T4b']['metrics']['lowrho_angle_mean']:.3f}", text)
+        self.assertIn(f"{t['T1']['metrics']['vit_probe_mean']:.3f}", text)
+        self.assertIn(f"{t['T6']['metrics']['spectral_gap_mean']:.3f}", text)
+
     def test_studio_static(self):
         html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
         for tab in ["v-mask", "v-train", "v-spectrum", "v-planner", "v-video"]:
