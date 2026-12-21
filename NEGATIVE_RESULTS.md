@@ -2,8 +2,8 @@
 
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
-> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 1.7.0, SHA
-> `1412ea4fb9929443…`) qua `CLAIMS.md`.
+> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 1.8.0, SHA
+> `d09ca1a4459f64b3…`) qua `CLAIMS.md`.
 
 ---
 
@@ -12,23 +12,22 @@
 **Tuyên bố bị bác bỏ:** dùng khoảng cách có trọng số phổ
 `Σ_k (1−ρ_k)‖φ_k(s)−φ_k(s*)‖²` sẽ lập kế hoạch tốt hơn predictor MLP ở horizon dài.
 
-Ba lần thử, ba lần thất bại:
+Bốn lần thử, bốn lần thất bại:
 
-| Task | Điều kiện | MLP-MPC | Spectral-MPC | EigenMpc | Oracle |
-|---|---|---|---|---|---|
-| T5 | pendulum, ρ₁≈ρ₂≈1 | 0.2 | 0.2 | 0.2 | **1.0** |
-| T6 | `NoisyPendulum`, ρ₁=0.999, ρ₂=0.850, gap 0.149 | 0.0 | 0.0 | 0.0 | **1.0** |
-| T7 | `ObservablePendulum` `[sin,cos,ω]` — quan sát đầy đủ | 0.2 | 0.2 | 0.2 | **1.0** |
+| Task | Điều kiện | MLP / learned | Spectral / Eigen | Oracle |
+|---|---|---|---|---|
+| T5 | pendulum, ρ₁≈ρ₂≈1 | 0.2 | 0.2 | **1.0** |
+| T6 | `NoisyPendulum`, ρ gap 0.149 | 0.0 | 0.0 | **1.0** |
+| T7 | `ObservablePendulum` `[sin,cos,ω]` | 0.2 | 0.2 | **1.0** |
+| T8 | EDMD lifted-space (10 observables) | 0.2 | 0.2 | **1.0** |
 
-**Kết luận:** không có bằng chứng ủng hộ SJ-5. Việc ρ bằng nhau không phải là lý do
-(T6 đã phân hoá ρ), và việc thiếu vận tốc trong quan sát chỉ là confound làm kết quả
-tệ hơn (T6→T7: 0.0→0.2), không giải thích được khoảng cách tới oracle.
+**Kết luận:** không có bằng chứng ủng hộ SJ-5. Không phải do ρ bằng nhau (T6),
+không phải do thiếu vận tốc (T7), không phải do world model quá đơn giản (T8 dùng
+đúng mô hình SJ-3 dự đoán).
 
-**Bài học thiết kế:** world model tuyến tính được fit trên quỹ đạo ngắn không đủ để
-đóng vai trò planner cho động lực học quay ở H=25. Oracle dùng đúng `simulate()`
-của môi trường, nên cạnh tranh ở mức công bằng hơn so với learned model là rất khó.
-Một thử nghiệm tương lai nên dùng Koopman lifted-space với basis chứa `sin/cos/ω`
-và huấn luyện trên rollout dài, thay vì CEM trên one-step linear model.
+**Bài học thiết kế:** planner CEM trên latent model không đủ cho swing-up H=25 dù
+model có đúng cấu trúc Koopman; lỗi nằm ở chính thiết kế objective/khoảng cách,
+không phải ở capacity của world model. Đây là hướng mở cho nghiên cứu sau.
 
 ---
 

@@ -3,6 +3,16 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v1.8.0] — 2026-12-21
+
+### Added
+- EDMD lifted-space world models (`LiftedModel`, `SpectralLiftedModel`) and T8. SJ-5 refuted a fourth time (learned 0.2 vs oracle 1.0), now with the world model SJ-3 predicts.
+
+## [v1.7.1] — 2026-12-21
+
+### Added
+- `NEGATIVE_RESULTS.md`, `CHANGELOG.md`, and a consistency test for their numbers.
+
 ## [v1.7.0] — 2026-12-21
 
 ### Added

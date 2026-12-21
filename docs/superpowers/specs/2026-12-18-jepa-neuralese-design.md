@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 25. Addendum v1.8.0 (2026-12-21)
+
+Future work từ `NEGATIVE_RESULTS.md` đã được thực hiện: `LiftedModel` (EDMD trên 10 observables) và `SpectralLiftedModel` (ρ-weighted), task T8. Kết quả H=25: LinearMpc = LiftedMpc = SpectralLiftedMpc = **0.2**, Oracle = **1.0**. SJ-5 bị bác bỏ lần thứ tư, kể cả với world model mà SJ-3 dự đoán là đúng. Schema `1.8.0`, SHA `d09ca1a4459f64b3…`.
+
 ## 24. Addendum v1.7.0 (2026-12-21)
 
 `canonical_directions` trả về hướng canonical trong target space theo thứ tự ρ giảm. SJ-4 được đo với reference đúng: góc giữa `z` và hướng low-ρ là **0.526 ± 0.343** rad (~30°), tốt hơn nhưng vẫn inconclusive. Schema `1.7.0`, SHA `1412ea4fb9929443…`.

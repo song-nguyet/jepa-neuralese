@@ -1,6 +1,6 @@
 # Field Guide — JEPA từ A tới Spectral
 
-Mười bảy chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
+Mười tám chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
 
 ## Chương 1 — Tại sao không dự đoán pixel?
 Encoder dự đoán embedding của phần bị che. Lõi: `objectives::jepa_l2`. Chạy: `cargo test --release -p jepa-core`.
@@ -34,6 +34,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
+
+## Chương 18 — T8: EDMD lifted-space, future work đã làm (v1.8)
+`LiftedModel` nâng observation lên 10 observables rồi fit dynamics tuyến tính (đúng SJ-3); `SpectralLiftedModel` thêm trọng số ρ. Kết quả H=25: LinearMpc = LiftedMpc = SpectralLiftedMpc = 0.2, Oracle = 1.0. SJ-5 bị bác bỏ lần thứ tư — ngay cả với world model mà lý thuyết dự đoán là đúng.
 
 ## Chương 17 — SJ-4 đo lại đúng cách (v1.7)
 `canonical_directions` trả về hướng trong không gian **target** ứng với ρ_k thấp nhất. Góc giữa `z` và hướng này là 0.526 ± 0.343 rad (~30°) — tốt hơn một chút so với 0.571 ± 0.475 khi so với hướng phương sai nhỏ của context, nhưng độ lệch vẫn lớn → SJ-4 vẫn inconclusive.

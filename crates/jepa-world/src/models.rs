@@ -176,6 +176,103 @@ impl Model for EigenModel {
     }
 }
 
+/// EDMD lifted model: observables φ(s) from [sin θ, cos θ, ω], linear dynamics
+/// in lifted space. This is the world model SJ-3 actually predicts, unlike
+/// the one-step linear model used in T5–T7.
+pub struct LiftedModel {
+    pub w: Tensor, // (n_obs+1) x n_obs
+    pub dim: usize,
+}
+
+/// φ = [sin, cos, ω, sin·cos, sin², cos², ω², sin·ω, cos·ω, 1]
+pub fn lift(obs: &Tensor) -> Tensor {
+    let r = obs.row(0);
+    let (s, c, w) = (r[0], r[1], r[2]);
+    Tensor::from_vec(1, 10, vec![s, c, w, s * c, s * s, c * c, w * w, s * w, c * w, 1.0])
+}
+
+impl LiftedModel {
+    pub fn fit(transitions: &[(Vec<f32>, f32, Vec<f32>)], obs_dim: usize) -> Self {
+        assert_eq!(obs_dim, 3, "lift expects [sin,cos,omega]");
+        let n = transitions.len();
+        if n == 0 { return LiftedModel { w: Tensor::zeros(11, 10), dim: 10 }; }
+        let mut x = vec![0.0f32; n * 11];
+        let mut y = vec![0.0f32; n * 10];
+        for (i, (o, a, no)) in transitions.iter().enumerate() {
+            let phi = lift(&Tensor::from_vec(1, 3, o.clone()));
+            for j in 0..10 { x[i * 11 + j] = phi.data[j]; }
+            x[i * 11 + 10] = *a;
+            let next = lift(&Tensor::from_vec(1, 3, no.clone()));
+            for j in 0..10 { y[i * 10 + j] = next.data[j]; }
+        }
+        let xt = Tensor::from_vec(n, 11, x);
+        let yt = Tensor::from_vec(n, 10, y);
+        let mut gram = xt.transpose().matmul(&xt);
+        for i in 0..11 { gram.data[i * 11 + i] += 1e-4; }
+        let rhs = xt.transpose().matmul(&yt);
+        LiftedModel { w: solve_linear(&gram, &rhs), dim: 10 }
+    }
+
+    /// Predict the next lifted state, optionally damped by canonical ρ.
+    pub fn predict_phi(&self, obs: &Tensor, action: f32, rho: Option<&[f32]>) -> Tensor {
+        let phi = lift(obs);
+        let mut u = Tensor::from_vec(1, 11, [phi.data.as_slice(), &[action]].concat());
+        if !u.is_finite() { u = Tensor::zeros(1, 11); }
+        let next = u.matmul(&self.w);
+        match rho {
+            Some(r) => Tensor::from_vec(1, self.dim,
+                (0..self.dim).map(|i| {
+                    let k = r.get(i).copied().unwrap_or(0.5).clamp(0.0, 1.0);
+                    k * next.data[i] + (1.0 - k) * phi.data[i]
+                }).collect()),
+            None => next,
+        }
+    }
+
+    /// Project the lifted prediction back to observation space (first 3 dims).
+    pub fn predict_obs(&self, obs: &Tensor, action: f32, rho: Option<&[f32]>) -> Tensor {
+        let phi = self.predict_phi(obs, action, rho);
+        let mut out = Tensor::from_vec(1, 3, phi.data[..3].to_vec());
+        if !out.is_finite() { out = obs.clone(); }
+        out.map(|v| v.clamp(-20.0, 20.0))
+    }
+}
+
+impl Model for LiftedModel {
+    fn predict(&self, obs: &Tensor, action: f32) -> Tensor { self.predict_obs(obs, action, None) }
+}
+
+/// Spectral EDMD model: ρ weights the lifted dynamics (SJ-5 in lifted space).
+pub struct SpectralLiftedModel {
+    pub base: LiftedModel,
+    pub rho: Vec<f32>,
+}
+
+impl SpectralLiftedModel {
+    pub fn fit(transitions: &[(Vec<f32>, f32, Vec<f32>)], obs_dim: usize) -> Self {
+        let base = LiftedModel::fit(transitions, obs_dim);
+        let n = transitions.len().min(500);
+        let rho = if n > 20 {
+            let mut x = Vec::new();
+            let mut y = Vec::new();
+            for (o, _, no) in transitions.iter().take(n) {
+                x.extend(lift(&Tensor::from_vec(1, 3, o.clone())).data);
+                y.extend(lift(&Tensor::from_vec(1, 3, no.clone())).data);
+            }
+            let xt = Tensor::from_vec(n, 10, x);
+            let yt = Tensor::from_vec(n, 10, y);
+            canonical_correlations(&xt, &yt, 1e-4).rho
+        } else { vec![0.5; 10] };
+        SpectralLiftedModel { base, rho }
+    }
+}
+
+impl Model for SpectralLiftedModel {
+    fn predict(&self, obs: &Tensor, action: f32) -> Tensor {
+        self.base.predict_obs(obs, action, Some(&self.rho))
+    }
+}
+
 pub fn collect_transitions<E: Env>(env: &mut E, seed: u64, n: usize) -> Vec<(Vec<f32>, f32, Vec<f32>)> {
     let mut rng = Pcg32::new(seed);
     let mut out = Vec::with_capacity(n);

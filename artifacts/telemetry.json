@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.7.0",
+  "schema_version": "1.8.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 4354.040
+      "wall_clock_ms": 4213.873
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 188.589
+      "wall_clock_ms": 181.977
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 69.455
+      "wall_clock_ms": 64.987
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.744
+      "wall_clock_ms": 0.580
     },
     "T4b": {
       "metrics": {
@@ -84,7 +84,7 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 4.484
+      "wall_clock_ms": 4.085
     },
     "T5": {
       "metrics": {
@@ -141,7 +141,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 15.184
+      "wall_clock_ms": 14.222
     },
     "T6": {
       "metrics": {
@@ -163,7 +163,7 @@
         "env": "NoisyPendulum (second channel noise 0.4)",
         "horizon": "25"
       },
-      "wall_clock_ms": 7.266
+      "wall_clock_ms": 6.816
     },
     "T7": {
       "metrics": {
@@ -186,7 +186,26 @@
         "env": "ObservablePendulum [sin,cos,omega]",
         "horizon": "25"
       },
-      "wall_clock_ms": 8.787
+      "wall_clock_ms": 8.157
+    },
+    "T8": {
+      "metrics": {
+        "LiftedMpc_success_mean": 0.2,
+        "LiftedMpc_success_std": 0.4,
+        "LinearMpc_success_mean": 0.2,
+        "LinearMpc_success_std": 0.4,
+        "Oracle_success_mean": 1,
+        "Oracle_success_std": 0,
+        "Random_success_mean": 0,
+        "Random_success_std": 0,
+        "SpectralLiftedMpc_success_mean": 0.2,
+        "SpectralLiftedMpc_success_std": 0.4
+      },
+      "metadata": {
+        "horizon": "25",
+        "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]"
+      },
+      "wall_clock_ms": 9.353
     }
   }
 }

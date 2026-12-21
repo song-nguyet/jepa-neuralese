@@ -8,7 +8,7 @@ use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
-use jepa_world::models::{collect_transitions, EigenModel, LinearModel, RandomWalkModel, SpectralModel};
+use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
 
 use crate::training::{invariance_score, train_jepa, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
@@ -434,6 +434,36 @@ pub fn task_t7(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
     TaskResult { name: "T7".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T8 (v1.8): the promised future-work test — EDMD lifted-space world models
+/// instead of one-step linear models. The fairest remaining chance for SJ-5.
+pub fn task_t8(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let mut env = ObservablePendulum::new();
+        env.reset(seed + 1100);
+        let traj = collect_transitions(&mut env, seed, transitions);
+        let succ = [
+            ("Oracle", oracle_plan(&env, horizon, 64, seed).success),
+            ("Random", cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).success),
+            ("LinearMpc", cem_plan(&env, &LinearModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+            ("LiftedMpc", cem_plan(&env, &LiftedModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+            ("SpectralLiftedMpc", cem_plan(&env, &SpectralLiftedModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+        ];
+        for (name, ok) in succ { results.entry(name.to_string()).or_default().push(if ok { 1.0 } else { 0.0 }); }
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("model".into(), "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]".into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T8".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -448,6 +478,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t5(&seeds, trans, 5, 25),
         task_t6(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t7(&seeds, trans, if smoke { 5 } else { 25 }),
+        task_t8(&seeds, trans, if smoke { 5 } else { 25 }),
     ];
     out
 }

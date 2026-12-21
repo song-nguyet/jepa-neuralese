@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v1.7.0
+# REPRO — jepa-neuralese v1.8.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -30,9 +30,10 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v1.5 thêm T6 `NoisyPendulum` (ρ gap 0.149); schema `1.5.0`.
 - v1.6 thêm T7 `ObservablePendulum` [sin,cos,omega]; schema `1.6.0`.
 - v1.7 SJ-4 đo với `canonical_directions`; schema `1.7.0`.
+- v1.8 thêm T8 EDMD lifted-space; schema `1.8.0`.
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 1.7.0, 8 task T1/T2/T3/T4/T4b/T5/T6/T7).
+Kết quả: `artifacts/telemetry.json` (schema 1.8.0, 9 task T1/T2/T3/T4/T4b/T5/T6/T7/T8).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio
