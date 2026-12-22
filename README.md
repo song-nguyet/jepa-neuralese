@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
 [![Live Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-38bdf8)](https://song-nguyet.github.io/jepa-neuralese/)
-[![Release](https://img.shields.io/badge/Release-v1.9.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases)
+[![Release](https://img.shields.io/badge/Release-v2.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa)](LICENSE)
 
 > **Part of the Post-Language Scientific AI series (`@song-nguyet`).**
@@ -25,7 +25,7 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
 
-**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Schema `1.9.0`.
+**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Schema hiện tại `2.0.0` (paper monograph, không đổi metric so với v1.9.0).
 
 **v1.8 addition:** the promised future-work test — EDMD lifted-space world models (`φ=[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`) instead of one-step linear models. Spectral-EDMD still ties plain lifted and MLP planners (0.2 vs oracle 1.0). SJ-5 is now refuted four ways. Schema `1.8.0`.
 
@@ -81,7 +81,7 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 ## Giải thích chi tiết bằng tiếng Việt
 
-**JEPA-NEURALESE (`v1.9.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
+**JEPA-NEURALESE (`v2.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
 - **Học:** field guide 19 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman, mỗi chương có module và test tương ứng.
 - **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, thăm dò SJ-4, và trung thực báo cáo SJ-5 **không được ủng hộ**. v1.3 sửa lỗi optimizer: giờ encoder học thật, T1 phân biệt được ba phương pháp — **JEPA thắng về probe (0.890) nhưng thua SimCLR về invariance (0.713 vs 0.725)**.

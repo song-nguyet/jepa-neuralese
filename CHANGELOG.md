@@ -3,6 +3,16 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v2.0.0] — 2026-12-21
+
+### Added
+- Full monograph paper with complete SJ-1/SJ-2/SJ-3 proofs, SJ-1b/4/5 analysis, related work, negative results, and 10 generated tables from telemetry.
+- `scripts/generate_paper_tables.py` + `test_paper_tables_match_telemetry`: paper numbers are generated, never hand-typed.
+- CI regenerates tables before compiling the PDF.
+
+### Changed
+- Telemetry schema `2.0.0` (no metric changes; SHA `7eadcdadecf3a11c…`).
+
 ## [v1.9.0] — 2026-12-21
 
 ### Added

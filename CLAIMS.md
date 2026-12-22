@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v1.9.0
+# Claims Ledger — jepa-neuralese v2.0.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -47,6 +47,6 @@ them depended on trained encoder weights.
 - **v1.6.0** thêm T7 (`ObservablePendulum` [sin,cos,ω]) loại confound thiếu vận tốc; schema `1.6.0`.
 - **v1.7.0** SJ-4 đo lại với `canonical_directions` đúng; schema `1.7.0`.
 - **v1.8.0** thêm T8 (EDMD lifted-space) — SJ-5 bác bỏ lần 4; schema `1.8.0`.
-- **v1.9.0** thêm T9 đo trực tiếp SJ-1b bằng CCA trên content variables; schema `1.9.0`, SHA `141b0b64989c9828…`.
+- **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`, SHA `7eadcdadecf3a11c…`. Mọi số liệu v1.9.0 không đổi.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.

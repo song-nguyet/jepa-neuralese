@@ -17,6 +17,7 @@ jobs:
           python-version: '3.12'
       - name: Compile LaTeX paper with Tectonic
         run: |
+          python3 scripts/generate_paper_tables.py
           curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh
           sudo mv tectonic /usr/local/bin/tectonic
           cd paper && tectonic -X compile main_jepa_neuralese.tex

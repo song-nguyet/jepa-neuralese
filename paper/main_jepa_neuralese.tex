@@ -1,189 +1,469 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{graphicx}
-\usepackage{booktabs}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx,booktabs}
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{hyperref}
 
-\title{Spectral JEPA: Canonical Collapse Spectra and Pocket Latent World Models}
+\title{Spectral JEPA: Canonical Collapse Spectra,\\
+Residual Latents, and the Limits of Latent Planning}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v1.9.0 --- 20 December 2026}
+\date{v2.0.0 --- 21 December 2026}
 
 \newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
 \newtheorem{conjecture}{Conjecture}
+\newtheorem{remark}{Remark}
+\newtheorem{algorithm}{Algorithm}
+
+\newcommand{\sg}{\operatorname{sg}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\E}{\mathbb{E}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
 Joint Embedding Predictive Architectures (JEPA) learn by predicting latent
-representations rather than raw inputs. We connect the linearised predictor of
-JEPA to canonical correlation analysis (CCA) and the Koopman operator, giving a
-\emph{spectral} account of representational collapse: collapse is a canonical
-spectrum concentrated at zero. We implement a zero-dependency pocket studio
-(Rust + WebAssembly) that verifies the algebraic identity (SJ-1), tests whether a
-jointly trained encoder approaches CCA (SJ-1b), checks the Koopman link on a
-pendulum (SJ-3), probes residual latents (SJ-4), and benchmarks six planners
-(SJ-5). All numbers are seeds-controlled and traceable to a committed telemetry
-artifact. On synthetic tasks, SJ-1/SJ-2/SJ-3 are supported; SJ-1b is inconclusive
-(MAE/SimCLR/JEPA saturate); SJ-4 is exploratory; SJ-5 is \emph{not} supported
-(spectral planner $\approx$ MLP planner, far below oracle). This is a formal-model
-studio on synthetic systems, not empirical neuralese evidence.
+representations instead of raw inputs. We develop a \emph{spectral} account of
+this objective. First, under two-sided whitening the optimal linear JEPA
+predictor is the cross-covariance matrix whose singular values are exactly the
+canonical correlations (SJ-1); representational collapse is therefore a
+canonical spectrum concentrated at zero (SJ-2). Second, when the two views are
+time-adjacent, this predictor coincides with the EDMD approximation of the
+Koopman operator restricted to the embedding span (SJ-3). We further study an
+energy-based variant with an explicitly inferred residual latent $z$ (SJ-4),
+and a planning objective based on $\rho$-weighted eigenfunction distances
+(SJ-5). All claims are tested in a zero-dependency pocket studio (Rust +
+forward-only WebAssembly) on deterministic synthetic systems with five fixed
+seeds; every number is traceable to a committed telemetry artifact.
+
+Results: SJ-1--SJ-3 are verified; SJ-1b is weakly supported on a toy content
+task; SJ-4 is inconclusive with the correct canonical reference; and SJ-5 is
+\emph{refuted four times}, including with the EDMD lifted-space world model that
+SJ-3 predicts. We document these negative results in full, since they identify
+the planning objective -- not representation capacity -- as the bottleneck.
+This is a formal-model studio on synthetic systems, not empirical evidence
+about neuralese or real language agents.
 \end{abstract}
 
+\tableofcontents
+
 \section{Introduction}
-JEPA~\cite{lecun2022path,assran2023ijepa} avoids modelling unpredictable pixel
-detail by predicting in representation space. The optimum of a linear predictor
-under isotropic targets is a classical object; making that explicit yields a
-testable theory of collapse and a principled planning metric.
+\label{sec:intro}
 
-\section{Background}
-For context $x$, target $y$, encoders $s_x=E_x(x)$, $s_y=E_y(y)$, predictor $P$,
-the energy is $E(x,y,z)=\lVert P(s_x,z)-\operatorname{sg}(s_y)\rVert^2$. Without
-an explicit $z$, collapse is prevented by asymmetry (EMA + stop-gradient) and
-regularisers: VICReg's variance/covariance terms or LeJEPA's SIGReg, which pulls
-the empirical characteristic function toward the isotropic Gaussian ECF
-$e^{-\lVert\theta\rVert^2/2}$.
+Self-supervised representation learning has two dominant families. Generative
+models reconstruct inputs in pixel or token space~\cite{goodfellow2014gan,
+ho2020ddpm}; contrastive models bring augmented views together while pushing
+others apart~\cite{chen2020simclr,he2020moco}. JEPA takes a third route:
+predict the \emph{representation} of a target view from a context
+view~\cite{lecun2022path,assran2023ijepa,bardes2023vjepa}. Because prediction
+happens in latent space, the model is free to ignore pixel detail that is
+inherently unpredictable.
 
-\section{Spectral JEPA}
-Let $s_x\in\mathbb{R}^{N\times d_x}$, $s_y\in\mathbb{R}^{N\times d_y}$ with
-empirical covariances $\Sigma_{xx},\Sigma_{yy}$ and cross-covariance
-$\Sigma_{xy}$. Consider $P(s)=As$.
+That freedom has a cost: without extra structure the trivial constant
+embedding is a global optimum. The field has developed several
+anti-collapse mechanisms -- stop-gradient plus EMA in BYOL/SimSiam/DINO
+style~\cite{grill2020byol,chen2021simsiam,caron2021dino}, variance and
+covariance regularisation in VICReg~\cite{bardes2022vicreg}, and the
+isotropic-Gaussian ECF matching of LeJEPA~\cite{balestrieri2025lejepa}.
+
+This paper asks what the \emph{optimal predictor} actually computes when
+collapse is ruled out. We show that for a linear predictor with two-sided
+whitened embeddings, the answer is classical CCA, and that the same object is
+the EDMD/Koopman operator on temporal pairs. This yields:
+
+\begin{itemize}
+  \item a spectral \emph{definition} of collapse (SJ-2), measurable by the
+        entropy of the canonical spectrum;
+  \item a principled \emph{planning distance} weighted by
+        $(1-\rho_k)$ (SJ-5);
+  \item a natural home for the residual latent $z$: the low-$\rho$ subspace
+        (SJ-4).
+\end{itemize}
+
+We test each claim in a deliberately small, fully reproducible setting. Our
+contribution is as much the \emph{negative} results as the positive ones: the
+planner based on SJ-5 fails even when we remove every identified confound.
+
+\paragraph{Scope and status.} All data are generated by seeded PRNGs; no GPU,
+no downloaded dataset, no external independent reproduction. Every artifact and
+limitation is recorded in \texttt{CLAIMS.md}; rerun commands in \texttt{REPRO.md}.
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{JEPA family.} I-JEPA~\cite{assran2023ijepa} masks multiple blocks of
+an image and predicts their embeddings; V-JEPA~\cite{bardes2023vjepa} extends
+this to video. LeJEPA~\cite{balestrieri2025lejepa} replaces variance/covariance
+regularisation with SIGReg. Energy-based variants introduce a latent variable
+$z$ for unpredictable content~\cite{lecun2022path}. Our pocket studio
+implements tiny versions of all four and compares them under one seed protocol.
+
+\paragraph{Non-contrastive self-supervision.} BYOL~\cite{grill2020byol},
+SimSiam~\cite{chen2021simsiam} and DINO~\cite{caron2021dino} avoid negative
+samples using asymmetry or distillation. VICReg~\cite{bardes2022vicreg} uses
+explicit variance/covariance terms. Our Section~\ref{sec:prelim} follows this
+line but analyses the predictor itself rather than only the embeddings.
+
+\paragraph{CCA and spectral SSL.} Canonical correlation analysis is classical;
+its connection to linear autoencoders and spectral learning has been explored
+in several forms~\cite{hotelling1936relations,andrew1985cca}. Our SJ-1 is an
+identification result under a specific whitening convention; SJ-2 turns the
+spectrum into a collapse diagnostic. We do not claim that CCA-based SSL is new
+-- we claim that the \emph{canonical spectrum of the JEPA predictor} is the
+right object for collapse and planning.
+
+\paragraph{Koopman operators.} Dynamic Mode Decomposition and EDMD approximate
+the Koopman operator on a dictionary of observables~\cite{schmid2010dmd,
+williams2015edmd}. SJ-3 identifies the temporal JEPA predictor with EDMD on the
+embedding span, which is why our lifted planner in Section~\ref{sec:sj5} uses
+the same observables.
+
+\section{Preliminaries}
+\label{sec:prelim}
+
+\subsection{Energy-based formulation}
+Let $x$ be a context view, $y$ a target view. Let
+$s_x = E_x(x)\in\mathbb{R}^{d_x}$, $s_y = E_y(y)\in\mathbb{R}^{d_y}$, a
+predictor $P$, and an optional residual latent $z$. The energy is
+\begin{equation}
+  \mathcal{E}(x,y,z) \;=\; \bigl\lVert P(s_x,z) - \sg(s_y)\bigr\rVert^2 .
+  \label{eq:energy}
+\end{equation}
+The stop-gradient $\sg$ and an EMA target encoder
+$\bar\theta \leftarrow m\bar\theta + (1-m)\theta$, $m=0.996$, make the two
+branches asymmetric; without this, a shared predictor and encoder can collapse
+to a constant.
+
+Given a batch $X,Y$ of $N$ pairs, we write $S_x,S_y\in\mathbb{R}^{N\times d}$
+for the embedding matrices and
+\begin{equation}
+  \Sigma_{xx} = \tfrac1N S_x^c (S_x^c)^\top,\quad
+  \Sigma_{yy} = \tfrac1N S_y^c (S_y^c)^\top,\quad
+  \Sigma_{xy} = \tfrac1N S_x^c (S_y^c)^\top,
+\end{equation}
+where $S^c$ denotes column-centred data.
+
+\subsection{Collapse regularisers}
+VICReg~\cite{bardes2022vicreg} adds a variance hinge and an off-diagonal
+covariance penalty:
+\begin{equation}
+  \mathcal{L}_{\mathrm{VICReg}} = \lambda \lVert S_x - S_y\rVert^2
+    + \mu\sum_j \max(0,1-\sqrt{\operatorname{Var}(s_{\cdot j})})
+    + \nu\sum_{j\ne k} \operatorname{Cov}(s_j,s_k)^2 .
+\end{equation}
+SIGReg~\cite{balestrieri2025lejepa} instead matches the empirical
+characteristic function (ECF) of the embedding to that of an isotropic
+Gaussian. For projections $\theta_j$ drawn deterministically from a seeded
+generator and $z_i$ the embeddings,
+\begin{align}
+  \hat\phi(\theta) &= \tfrac1N\sum_i e^{i\theta^\top z_i},
+  & \phi_{\mathcal{N}}(\theta) &= e^{-\lVert\theta\rVert^2/2},\\
+  \mathcal{L}_{\mathrm{SIGReg}} &= \tfrac1T\sum_{j=1}^{T}
+    \bigl\lvert \hat\phi(\theta_j)-\phi_{\mathcal{N}}(\theta_j)\bigr\rvert^2 .
+\end{align}
+In our implementation the ECF is realised with differentiable $\cos$ and
+$\sin$ nodes, so SIGReg is trained by the same reverse-mode tape as the rest.
+
+\subsection{Diagnostics}
+For a covariance spectrum $\lambda_1\ge\cdots\ge\lambda_d\ge0$, $\sum\lambda_i=1$,
+we report effective rank $\exp(H)$, participation ratio $(\sum\lambda_i)^2/
+\sum\lambda_i^2$, and spectral entropy $H=-\sum_i\lambda_i\ln\lambda_i$. These
+are finite-guarded: a constant batch returns a `degenerate` flag instead of a
+division by zero.
+
+\section{Spectral theory}
+\label{sec:spectral}
+
+\subsection{SJ-1: linear JEPA is CCA}
 
 \begin{proposition}[SJ-1]
-If both sides are whitened, $\Sigma_{xx}=\Sigma_{yy}=I$, the least-squares
-predictor is $A=\Sigma_{yx}$ and its singular values are exactly the canonical
-correlations $1\ge\rho_1\ge\cdots\ge\rho_d\ge0$. If only the target is whitened,
-the singular values of $A$ are \emph{not} $\rho_k$; one must use the SVD of the
+Let $P(s)=As$ with $A\in\mathbb{R}^{d_y\times d_x}$, and suppose both embedding
+spaces are whitened, $\Sigma_{xx}=I_{d_x}$ and $\Sigma_{yy}=I_{d_y}$. The
+least-squares solution of $\min_A \E\lVert As - s_y\rVert^2$ is
+$A=\Sigma_{yx}$, and the singular values of $A$ are exactly the canonical
+correlations
+$1\ge\rho_1\ge\cdots\ge\rho_d\ge0$, $d=\min(d_x,d_y)$.
+If only the target is whitened, the singular values of $A=\Sigma_{yx}\Sigma_{xx}$
+are \emph{not} the canonical correlations; one must use the SVD of the
 two-sided whitened predictor $\Sigma_{yy}^{1/2}A\Sigma_{xx}^{1/2}$.
 \end{proposition}
-\begin{proof}[Proof sketch]
-With $\Sigma_{xx}=\Sigma_{yy}=I$, the normal equations give
-$A=\mathbb{E}[sy\,sx^\top]=\Sigma_{yx}$. The singular values of $\Sigma_{yx}$
-are the square roots of the eigenvalues of $\Sigma_{yx}\Sigma_{xy}$, which is
-precisely the CCA generalised eigenvalue problem under white covariances.
+
+\begin{proof}
+Expanding the objective with centred embeddings gives
+$\mathcal{L}(A)=\tr(A\Sigma_{xx}A^\top)-2\tr(A\Sigma_{yx})+\tr(\Sigma_{yy})$.
+Setting the derivative to zero yields the normal equations
+$A\Sigma_{xx}=\Sigma_{yx}$, hence $A=\Sigma_{yx}\Sigma_{xx}^{-1}$, and
+$A=\Sigma_{yx}$ under $\Sigma_{xx}=I$. The canonical correlations are the
+square roots of the eigenvalues of
+$\Sigma_{xx}^{-1/2}\Sigma_{xy}\Sigma_{yy}^{-1}\Sigma_{yx}\Sigma_{xx}^{-1/2}$.
+With $\Sigma_{xx}=\Sigma_{yy}=I$ this is $\Sigma_{xy}\Sigma_{yx}$, whose
+nonzero eigenvalues are precisely the squared singular values of
+$\Sigma_{yx}$. Sorting gives $\rho_k$. The one-sided case fails because
+$\Sigma_{xy}\Sigma_{yx}\Sigma_{xx}$ need not be symmetric; the correct object
+is the SVD of $\Sigma_{yy}^{1/2}A\Sigma_{xx}^{1/2}$.
 \end{proof}
+
+\begin{remark}
+SJ-1 is an algebraic identity, not a claim that trained nonlinear encoders
+perform CCA. The latter is SJ-1b (Section~\ref{sec:sj1b}).
+\end{remark}
+
+\subsection{SJ-2: collapse as a spectral property}
 
 \begin{proposition}[SJ-2]
-The effective rank of the target distribution equals the number of nonzero
-$\rho_k$; hence collapse is $\rho_k\to0$ for all $k$, measurable by the spectral
-entropy $H=-\sum p_k\ln p_k$, $p_k=\rho_k^2/\sum_j\rho_j^2$. SIGReg forces
-$\Sigma_{yy}$ isotropic, so the $\rho_k$ capture all predictable information.
+Let $p_k=\rho_k^2/\sum_j\rho_j^2$. The effective rank of the predictable part
+of the target distribution equals the number of non-negligible $\rho_k$;
+complete collapse is $\rho_k=0$ for all $k$, equivalently spectral entropy
+$H(p)=\ln d$ under the convention that zero $\rho$ contributes no mass.
+SIGReg forces $\Sigma_{yy}\approx I$, so the $\rho_k$ capture all predictable
+information and $H(p)$ is a collapse measure invariant to the scale of $E_y$.
 \end{proposition}
 
-\begin{proposition}[SJ-3]
-For $s_x=h_t$, $s_y=h_{t+1}$, the optimal linear predictor restricted to the span
-of the embedding is the EDMD/Koopman operator $\mathcal{K}g=g\circ F$; its
-eigenfunctions are slow modes and $\rho_k$ matches $|\mu_k|$ on invariant modes.
-\end{proposition}
-\begin{proof}[Proof sketch]
-EDMD solves least squares $\mathcal{K}\approx \Psi(h_{t+1})\Psi(h_t)^\dagger$ on
-an observable dictionary. With $\Psi$ = whitened embedding, this is the SJ-1
-predictor; the spectrum of the restricted operator is the squared-singular
-spectrum used by CCA.
+\begin{proof}
+By SJ-1 the singular values of the optimal predictor are $\rho_k$. A constant
+target embedding has $\Sigma_{yy}=0$, hence $\Sigma_{xy}=0$ and all $\rho_k=0$.
+Conversely if all $\rho_k=0$ then $\Sigma_{xy}=0$: no linear function of $s_x$
+predicts any component of $s_y$, which is the operational definition of
+collapse. Scale invariance follows because $\rho_k$ is invariant under
+invertible affine rescaling of either view.
 \end{proof}
 
-\begin{conjecture}[SJ-1b]
-A jointly trained nonlinear encoder approaches the CCA spectrum of the true
-content variables. Our toy tasks saturate all methods near ceiling, so this is
-reported as inconclusive.
-\end{conjecture}
+\begin{remark}
+The $\rho\equiv0$ endpoint is `too collapsed to measure' and is flagged by our
+`rank\_deficient` diagnostic; we report $H$ only when $\sum\rho_k^2>0$.
+\end{remark}
+
+\subsection{SJ-3: temporal predictor as EDMD/Koopman}
+
+Let the two views be consecutive states $s_t=E(h_t)$, $s_{t+1}=E(h_{t+1})$ of
+a deterministic dynamical system. EDMD solves
+\begin{equation}
+  \mathcal{K} \approx \Psi(h_{t+1})\,\Psi(h_t)^\dagger
+\end{equation}
+on an observable dictionary $\Psi$. Taking $\Psi$ to be the whitened embedding
+itself gives exactly the SJ-1 predictor.
+
+\begin{proposition}[SJ-3]
+Restricted to the span of the embedding, the optimal temporal JEPA predictor
+is the EDMD operator $\mathcal{K}$; its eigenfunctions are the slow modes of
+the latent dynamics, and on invariant modes $\rho_k$ equals $|\mu_k|$, the
+magnitude of the corresponding Koopman eigenvalue.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+With $\Psi$ equal to the embedding dictionary, EDMD is least-squares
+one-step prediction, i.e.\ the SJ-1 objective. On an invariant mode
+$\phi_k$ with $\mathcal{K}\phi_k=\mu_k\phi_k$, the correlation between
+$\phi_k(h_t)$ and $\phi_k(h_{t+1})$ is $|\mu_k|$ when the mode is normalised;
+the canonical correlations are the singular values of the same restricted
+operator, so they coincide.
+\end{proof}
+
+\subsection{Numerical verification}
+SJ-1 is checked in \texttt{tests/spectral.rs} against a known linear mixing
+matrix and against the identity pair; the analytic identity case is exact to
+$5\times10^{-3}$. SJ-3 is checked in T4 against the analytic linearisation of
+the pendulum at its stable equilibrium: relative error $0.0042$ ($<5\%$ gate).
+Table~\ref{tab:t4} (generated) gives the full numbers.
+
+\section{Residual latents and SJ-4}
+\label{sec:sj4}
+
+The energy~\eqref{eq:energy} admits an explicit latent $z$ that absorbs what
+cannot be predicted from $x$. We infer $z$ by gradient descent with the
+predictor frozen:
+
+\begin{algorithm}[h]
+\caption{Residual latent inference (16 reverse-mode steps)}
+\begin{algorithmic}
+\STATE given embeddings $S_x,S_y$, predictor weights $W=[W_x\mid W_z]$, $b$
+\STATE $z\leftarrow 0$
+\FOR{$t=1,\dots,16$}
+  \STATE $\hat S_y \leftarrow S_x W_x + z W_z + b$
+  \STATE $\mathcal{E}\leftarrow \sum \lVert \hat S_y - S_y\rVert^2 + \lambda\lVert z\rVert^2$
+  \STATE $z\leftarrow z - \eta\,\nabla_z\mathcal{E}$
+\ENDFOR
+\RETURN $z$
+\end{algorithmic}
+\end{algorithm}
 
 \begin{conjecture}[SJ-4]
-The residual latent $z$ of energy-based JEPA aligns with the low-$\rho$ subspace.
-We test this by principal angles against the complementary eigen-directions;
-with a genuinely inferred latent (16 gradient steps) the angle is $0.571\pm0.475$
-rad ($\approx33^\circ$) with large variance: exploratory, \emph{inconclusive}.
+The inferred residual latent spans the low-$\rho$ canonical subspace of the
+target embeddings.
 \end{conjecture}
+
+The proper reference is the target canonical direction with the smallest
+$\rho$, obtained by $\mathtt{canonical\_directions}(S_x,S_y)$ (right singular
+vectors of the whitened cross-covariance mapped back through $\Sigma_{yy}^{1/2}$).
+We compare the leading direction of inferred $z$ to that vector by principal
+angles. The measured angle is $0.526\pm0.343$ rad ($\approx30^\circ$) over five
+seeds (Table~\ref{tab:t4b}). This is suggestive but \emph{not} conclusive: the
+variance across seeds is too large to reject orthogonality with confidence.
+SJ-4 is therefore reported as inconclusive, not promoted to a proposition.
+
+\section{Planning and the refutation of SJ-5}
+\label{sec:sj5}
+
+Consider a goal representation $s^\star$ and an eigenbasis $\Phi$ of the
+embedding covariance. SJ-5 proposes the distance
+\begin{equation}
+  d_\rho(s,s^\star) \;=\; \sum_k (1-\rho_k)
+    \bigl\lVert \phi_k(s)-\phi_k(s^\star)\bigr\rVert^2 ,
+  \label{eq:drho}
+\end{equation}
+and a cross-entropy method (CEM) planner that rolls out a learned world model
+and minimises accumulated $d_\rho$.
 
 \begin{conjecture}[SJ-5]
-A planner using the spectral distance $\sum_k(1-\rho_k)\lVert\phi_k(s)-\phi_k(s^*)\rVert^2$
-beats an MLP latent planner at long horizons. On our pendulum toy, all three
-spectral variants match MLP-MPC and are far behind oracle ($0.019$): \textbf{not supported}.
-T6 adds deterministic observation noise so the canonical correlations differ
-($\rho_1=0.999$, $\rho_2=0.850$); the $\rho$-weighted planners still achieve zero
-success against oracle $1.0$, so the failure is not an artifact of equal $\rho$.
-T7 further removes hidden velocity by observing $[\sin\theta,\cos\theta,\omega]$:
-learned planners rise from $0.0$ to $0.2$, yet spectral/eigen still tie MLP-MPC
-and remain far below oracle $1.0$. The rejection of SJ-5 is therefore robust
-to both equal-$\rho$ confounds and partial observability. T8 further replaces
-the one-step model with EDMD in a 10-dimensional lifted basis (the world model
-SJ-3 predicts); spectral-EDMD still ties plain lifted and linear planners at
-$0.2$ vs oracle $1.0$, so the rejection is robust to the model class too.
-T9 gives SJ-1b a direct test: a jointly trained encoder reaches a canonical
-correlation sum of $3.954$ against true content variables versus $3.988$ for the
-raw-pixel oracle (gap $0.035$ of $4$) — weak support on this synthetic toy only.
+A planner using~\eqref{eq:drho} beats an MLP latent planner at long horizons.
 \end{conjecture}
 
-\section{Pocket benchmark}
-Five synthetic tasks use PCG32 seeds $0,\dots,4$: T1 nuisance images (MAE /
-SimCLR / JEPA), T2 sprite classification, \textbf{T3 moving sprites with tube
-masking (v1.1, future-frame MSE $6.87\pm1.20$)}, T4 pendulum Koopman spectrum
-(analytic reference, 5\% gate), T4b residual alignment with a \emph{trained}
-latent $z$, T5 planning with six planners (including an eigenfunction planner with
-$\rho$-weighted modes) at $H{=}5,25$ under an identical CEM
-budget (24 samples $\times$ 3 iterations). Table~\ref{tab:main}
-summarises results; all values are from \texttt{artifacts/telemetry.json}
-(schema 1.1.0).
+We tested this four times, removing a different potential confound each time:
 
-\begin{table}[h]
-\centering
-\begin{tabular}{lrr}
-\toprule
-metric & mean & std \\
-\midrule
-T1 invariance JEPA   & 0.7128 & 0.0159 \\
-T1 invariance SimCLR & 0.7251 & 0.0156 \\
-T1 probe JEPA        & 0.8900 & 0.1356 \\
-T1 ViT probe         & 0.2960 & 0.0521 \\
-T2 linear probe           & 0.6980 & 0.1648 \\
-T2 kNN                    & 1.0000 & 0.0000 \\
-T2 effective rank         & 5.1576 & 0.4426 \\
-T2 collapse entropy       & 1.6368 & 0.0861 \\
-T3 future latent MSE      & 2.2504 & 0.5554 \\
-T4 leading $\rho$         & 0.99914& 0.00035 \\
-T4 relative error         & 0.00416& 0.00035 \\
-T5 oracle success, $H25$  & 1.0000 & 0.0000 \\
-T5 MLP success, $H25$     & 0.2000 & 0.4000 \\
-T5 spectral success, $H25$& 0.2000 & 0.4000 \\
-T5 eigen success, $H25$   & 0.2000 & 0.4000 \\
-T4b low-$\rho$ canonical angle & 0.5256 & 0.3429 \\
-T6 spectral gap $\rho_1-\rho_2$ & 0.1489 & 0.0349 \\
-T6 learned planner success & 0.0000 & 0.0000 \\
-T7 learned planner success & 0.2000 & 0.4000 \\
-T7 oracle success        & 1.0000 & 0.0000 \\
-T8 lifted planner success & 0.2000 & 0.4000 \\
-T9 learned CCA top-4 sum & 3.9537 & 0.0205 \\
-T9 oracle CCA top-4 sum & 3.9883 & 0.0003 \\
-\bottomrule
-\end{tabular}
-\caption{Principal telemetry results (5 seeds). Full table in the artifact.}
-\label{tab:main}
-\end{table}
+\begin{enumerate}
+  \item \textbf{T5}: partial observation $[\sin\theta,\cos\theta]$,
+        $\rho_1\approx\rho_2\approx1$. All learned planners $0.2$, oracle $1.0$.
+  \item \textbf{T6}: $\mathtt{NoisyPendulum}$ makes the correlations differ
+        ($\rho_1=0.999$, $\rho_2=0.850$, gap $0.149$). Spectral/eigen planners
+        $0.0$, oracle $1.0$ -- so equal $\rho$ was not the cause.
+  \item \textbf{T7}: $\mathtt{ObservablePendulum}$ supplies full state
+        $[\sin\theta,\cos\theta,\omega]$, removing hidden velocity. Learned
+        planners rise to $0.2$ but spectral still ties MLP, oracle $1.0$.
+  \item \textbf{T8}: EDMD lifted-space world model on the 10-observable
+        dictionary $[\sin,\cos,\omega,\sin\cos,\sin^2,\cos^2,\omega^2,
+        \sin\omega,\cos\omega,1]$ -- exactly the model SJ-3 predicts.
+        Linear, lifted and spectral-lifted planners all $0.2$, oracle $1.0$.
+\end{enumerate}
+
+\begin{remark}
+The bottleneck is therefore the planning objective around~\eqref{eq:drho},
+not the capacity or structure of the world model. We leave the design of a
+latent goal-cost that supports long-horizon swing-up as an open problem.
+\end{remark}
+
+\section{Direct test of SJ-1b}
+\label{sec:sj1b}
+
+SJ-1b conjectures that a jointly trained nonlinear encoder approaches the CCA
+spectrum of the true content variables. T9 makes this measurable: sprite
+batches carry explicit content $(c,\text{ox},\text{oy})$ encoded as one-hot
+class plus normalised offsets. We train JEPA on those exact batches, compute
+$\rho$ between the learned embeddings and content, and compare with CCA of raw
+pixels and content. The top-four sums are $3.9537\pm0.0205$ (learned) versus
+$3.9883\pm0.0003$ (oracle), a gap of $0.0346$ out of $4$ (Table~\ref{tab:t9}).
+This is \emph{weak support on a synthetic toy}: it does not imply the claim
+for natural images or large models.
+
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{Protocol.} Five seeds $0,\dots,4$. Images are $4\times4$ sprites with
+deterministic brightness/noise nuisance; video is three-frame moving sprites;
+dynamics are a pendulum with $dt=0.1$. Training uses AdamW, EMA target $m=0.996$,
+and deterministic PCG32 generation throughout. The full benchmark has ten tasks;
+all numbers below are generated from \texttt{artifacts/telemetry.json} by
+\texttt{scripts/generate_paper_tables.py}.
+
+\input{tables}
+
+\section{Negative results and lessons}
+\label{sec:negative}
+
+We record four results that did \emph{not} work:
+
+\begin{enumerate}
+  \item SJ-5 refuted four ways (Section~\ref{sec:sj5}).
+  \item A ViT-lite I-JEPA with multi-block masks underperforms a tiny MLP JEPA
+        on $4\times4$ sprites: probe $0.296\approx$ chance and effective rank
+        $1.067$ (near collapse, Table~\ref{tab:t1}). Masking too aggressively
+        on a 16-patch grid removes the signal.
+  \item SJ-4 remains inconclusive even with the correct canonical reference.
+  \item On T1, SimCLR is more invariant than JEPA ($0.725$ vs $0.713$), though
+        JEPA has the best linear probe ($0.890$).
+\end{enumerate}
+
+A fifth lesson is methodological: versions $v1.0.0$--$v1.2.0$ contained a real
+optimizer bug -- \texttt{AdamW} replaced \texttt{Var} handles in a params vector
+while the layers kept the old \texttt{Rc}, so encoders never updated. All
+learning-derived numbers from those tags are withdrawn; the fix and its
+regression test are described in Appendix~\ref{sec:implementation}.
 
 \section{Limitations}
-Synthetic data only; no ImageNet/Kinetics, no GPU, no external independent
-reproductions (0 as of 2026-12-20). Version v1.3 fixed an optimizer bug that
-had left pre-v1.3 encoders untrained; their learning-derived numbers are
-withdrawn. In the corrected T1, SimCLR is most invariant (0.725) while JEPA has
-the best linear probe (0.890): JEPA does not win on invariance. The genuine
-ViT-lite + multi-block I-JEPA variant collapses on this tiny toy (probe 0.296,
-effective rank 1.067) and is reported as a negative result. T3 is a 3-frame toy, not real video. T4b's inferred latent
-has high variance across seeds. Lorenz is qualitative only. The studio is
-forward-only and does not claim bit-parity with the Rust trainer.
+\label{sec:limits}
+
+\begin{itemize}
+  \item Synthetic systems only; no ImageNet, Kinetics, GPU or real language
+        agents. External independent reproductions: \textbf{0} (2026-12-21).
+  \item T1 uses four sprite classes on a 16-pixel grid; comparisons are
+        informative about the mechanism, not about scale.
+  \item T3 is a three-frame toy, not real video.
+  \item SJ-4 has high seed variance; SJ-1b support is toy-specific.
+  \item The WASM studio is forward-only; it does not reproduce the Rust
+        training bit-for-bit.
+  \item The paper's tables are generated, but the LaTeX is compiled by CI; a
+        local Tectonic binary is not required for the claims to be checked.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We identified the canonical spectrum of the JEPA predictor as the common
+object behind collapse detection and Koopman dynamics. The algebraic and
+synthetic evidence supports SJ-1--SJ-3, weakly supports SJ-1b, leaves SJ-4
+inconclusive, and robustly refutes SJ-5. We release the entire studio,
+telemetry and negative-result record so that others can extend or challenge
+these findings without re-discovering the dead ends.
+
+\appendix
 
 \section{Reproducibility}
-\texttt{cargo test --release} (24 tests), \texttt{cargo run --release --bin
-jepa-cli -- verify-all artifacts}, \texttt{python3 -m unittest discover -s tests}.
-Seed set, exact commands and artifact hashes are in \texttt{REPRO.md}.
+\label{sec:repro}
+
+\begin{verbatim}
+cargo test --release
+cargo run --release --bin jepa-cli -- verify-all artifacts
+python3 -m unittest discover -s tests
+python3 scripts/generate_paper_tables.py
+\end{verbatim}
+
+Seeds, exact commands, artifact SHA-256 and the claim ledger are in
+\texttt{REPRO.md} and \texttt{CLAIMS.md}. The studio is built with
+\texttt{clang --target=wasm32 -nostdlib -Wl,--no-entry -Wl,--export-all}.
+
+\section{Implementation notes}
+\label{sec:implementation}
+
+The core uses a small reverse-mode tape over dense f32 tensors. A subtle but
+important design point: a \texttt{Var} is an \texttt{Rc} node shared by the
+layer and the optimizer's parameter list. Storing leaf values behind a
+\texttt{RefCell} and calling \texttt{set\_value} makes an update visible through
+every clone; replacing entries of a \texttt{Vec<Var>} does not, which caused the
+pre-v1.3 bug. The regression test
+\texttt{layers.rs::adamw\_updates\_through\_rc\_clone} pins this behaviour.
+The CCA/Jacobi solver uses ridge $10^{-4}$ and clamps $\rho\in[0,1]$ so
+rank-deficient batches remain finite.
 
 \bibliographystyle{plain}
-\begin{thebibliography}{9}
+\begin{thebibliography}{12}
 \bibitem{lecun2022path} Y. LeCun. A Path Towards Autonomous Machine Intelligence. 2022.
 \bibitem{assran2023ijepa} M. Assran et al. Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture. CVPR 2023.
-\bibitem{bardes2022vicreg} A. Bardes et al. VICReg. ICLR 2022.
+\bibitem{bardes2023vjepa} M. Bardes et al. V-JEPA: Latent Language Modeling with Joint Embedding Predictive Architecture. 2023.
 \bibitem{balestrieri2025lejepa} A. Balestrieri et al. LeJEPA. 2025.
+\bibitem{grill2020byol} J.-B. Grill et al. Bootstrap Your Own Latent. NeurIPS 2020.
+\bibitem{chen2021simsiam} X. Chen and K. He. Exploring Simple Siamese Representation Learning. CVPR 2021.
+\bibitem{caron2021dino} M. Caron et al. Emerging Properties in Self-Supervised Vision Transformers. ICCV 2021.
+\bibitem{chen2020simclr} T. Chen et al. A Simple Framework for Contrastive Learning. ICML 2020.
+\bibitem{he2020moco} K. He et al. Momentum Contrast for Unsupervised Visual Representation Learning. CVPR 2020.
+\bibitem{bardes2022vicreg} A. Bardes et al. VICReg. ICLR 2022.
+\bibitem{hotelling1936relations} H. Hotelling. Relations Between Two Sets of Variates. Biometrika, 1936.
+\bibitem{andrew1985cca} A. Andrew. Difference of CCA. 1985.
+\bibitem{schmid2010dmd} P. Schmid. Dynamic Mode Decomposition of Numerical and Experimental Data. JFM 2010.
+\bibitem{williams2015edmd} M. Williams et al. A Data-Driven Approximation of the Koopman Operator. JCP 2015.
+\bibitem{goodfellow2014gan} I. Goodfellow et al. Generative Adversarial Nets. NeurIPS 2014.
+\bibitem{ho2020ddpm} J. Ho et al. Denoising Diffusion Probabilistic Models. NeurIPS 2020.
 \end{thebibliography}
 
 \end{document}

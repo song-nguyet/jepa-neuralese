@@ -15,7 +15,7 @@ class TestTelemetry(unittest.TestCase):
         self.d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "1.9.0")
+        self.assertEqual(self.d["schema_version"], "2.0.0")
         self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9"})
 
     def test_all_finite(self):
@@ -38,6 +38,19 @@ class TestTelemetry(unittest.TestCase):
         self.assertIn(f"{t2['effective_rank_mean']:.2f}", text)
         for stale in ["6.873", "0.488", "5.16", "0.885 / 0.885 / 0.885", "0.787"]:
             self.assertNotIn(stale, text, f"stale number {stale} still in CLAIMS.md")
+
+    def test_paper_tables_match_telemetry(self):
+        tables = (ROOT / "paper" / "tables.tex").read_text(encoding="utf-8")
+        def fmt(v):
+            a = abs(v)
+            if a == 0: return "0.0000"
+            if a < 1e-3 or a >= 1e5: return f"{v:.2e}"
+            return f"{v:.4f}"
+        for name, task in load_telemetry(ROOT / "artifacts" / "telemetry.json")["tasks"].items():
+            self.assertIn(f"\\label{{tab:{name.lower()}}}", tables)
+            for key, value in task["metrics"].items():
+                self.assertIn(f"{key.replace('_', chr(92) + '_')} &", tables, f"missing {name}.{key}")
+                self.assertIn(fmt(value), tables, f"stale value {name}.{key}")
 
     def test_negative_results_numbers_match(self):
         text = (ROOT / "NEGATIVE_RESULTS.md").read_text(encoding="utf-8")

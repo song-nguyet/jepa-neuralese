@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 27. Addendum v2.0.0 (2026-12-22)
+
+Paper monograph đầy đủ: proof SJ-1/2/3, phân tích SJ-1b/4/5, related work, negative results, 10 bảng sinh tự động từ telemetry (`scripts/generate_paper_tables.py`). CI sinh bảng trước khi biên dịch PDF. Schema `2.0.0`, SHA `7eadcdadecf3a11c…`; metric không đổi so với v1.9.0.
+
 ## 26. Addendum v1.9.0 (2026-12-21)
 
 `gen_content_batch` exposes true content variables (one-hot class + position); T9 trains JEPA on that exact batch and compares CCA with raw-pixel oracle. Learned top-4 ρ sum **3.9537** vs oracle **3.9883**, gap **0.0346** — SJ-1b weakly supported on this synthetic toy. Refactor preserved RNG continuity so all pre-v1.9 telemetry (e.g. T2 ER 4.99) is unchanged. Schema `1.9.0`, SHA `141b0b64989c9828…`.
