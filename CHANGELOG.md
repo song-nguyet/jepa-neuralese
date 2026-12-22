@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v4.0.0] — 2026-12-22
+
+### Added
+- T11 evaluates planner actions on the true environment (and receding-horizon replanning), correcting a methodological artifact. All learned planners: 0.6 true success vs oracle 1.0; the ρ-metric advantage of T10 disappears.
+
+### Changed
+- Telemetry schema `4.0.0` (12 tasks, SHA `ab803525540b94c9…`); paper and CLAIMS retract the partial-rehabilitation claim.
+
 ## [v3.0.0] — 2026-12-22
 
 ### Added

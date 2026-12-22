@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v3.0.0
+# Claims Ledger — jepa-neuralese v4.0.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -11,7 +11,9 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | SJ-3 | Predictor (h_t,h_{t+1}) = EDMD/Koopman | `T4.relative_error_mean=0.00416`, `T4.sj3_gate_pass=1` | Pendulum, chuẩn = tuyến tính hoá giải tích; Lorenz chỉ định tính |
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T4b.lowrho_angle_mean=0.526±0.343`, `T4b.principal_angle_mean=0.571±0.475`, `T4b.z_norm_mean=0.102` | **Inconclusive** — v1.7 so z với đúng hướng canonical ρ thấp trong target space thay vì hướng phương sai nhỏ của context; góc ~30° nhưng phương sai lớn, không khẳng định được |
 
-| SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T10.{Uniform,SJ5Rho,Precision,Oracle}_success_mean` | **Partial/qualified**: không đủ cho planning (oracle 1.0), nhưng cố định world model thì ρ-weighted = precision = **0.4** > Euclid **0.2** — metric inverse-uncertainty có ích; 4 lần bác bỏ trước bị confound bởi đổi model |
+| SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T11.*_true_success_mean` | **Không được ủng hộ dưới đánh giá thật**: mọi planner học được 0.6, oracle 1.0; metric ρ không hơn uniform. T10's metric advantage (0.4 vs 0.2) là artifact của việc đo trên model-predicted cost |
+| T11 | Đánh giá planner bằng môi trường thật + receding horizon | `T11.{Open,Mpc}{Uniform,Rho}_true_success_mean=0.6`, `T11.Oracle_true_success_mean=1.0` | Hiệu chỉnh phương pháp luận: action được execute thật thay vì chấm bằng cost nội bộ |
+
 | T10 | Cô lập metric planning (cùng EDMD lifted model) | `T10.Uniform_success_mean=0.2`, `T10.SJ5Rho_success_mean=0.4`, `T10.Precision_success_mean=0.4`, `T10.Oracle_success_mean=1.0` | `ρ_k = 1 − c·σ_k² + o(σ_k²)` nên `1−ρ_k ∝ precision` khi nhiễu nhỏ |
 
 | T8 | SJ-5 với world model EDMD lifted-space | `T8.{LinearMpc,LiftedMpc,SpectralLiftedMpc,Oracle}_success_mean = 0.2/0.2/0.2/1.0` | Đúng future work đã hứa: basis `[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`; spectral-EDMD vẫn bằng lifted thường |
@@ -49,7 +51,8 @@ them depended on trained encoder weights.
 - **v1.6.0** thêm T7 (`ObservablePendulum` [sin,cos,ω]) loại confound thiếu vận tốc; schema `1.6.0`.
 - **v1.7.0** SJ-4 đo lại với `canonical_directions` đúng; schema `1.7.0`.
 - **v1.8.0** thêm T8 (EDMD lifted-space) — SJ-5 bác bỏ lần 4; schema `1.8.0`.
-- **v3.0.0** thêm T10 cô lập metric: ρ/precision 0.4 > Euclid 0.2; schema `3.0.0`, SHA `a25015cf6fef492b…`. SJ-5 được thu hồi thành partial/qualified.
+- **v4.0.0** hiệu chỉnh đánh giá planner: execute thật → mọi planner 0.6, oracle 1.0; metric ρ không còn lợi thế. Schema `4.0.0`, SHA `ab803525540b94c9…`. SJ-5 trở lại "not supported" dưới phép đo công bằng.
+- **v3.0.0** thêm T10 cô lập metric: ρ/precision 0.4 > Euclid 0.2 (sau bị xác định là artifact đo); schema `3.0.0`.
 - **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.

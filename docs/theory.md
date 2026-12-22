@@ -35,6 +35,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
 
+## Chương 21 — T11: đánh giá thật, không chấm bằng cost nội bộ (v4.0)
+Các planner trước báo success từ *cost dự báo của chính model*, oracle dùng `simulate()` thật — không công bằng. T11 execute action thật và thêm MPC tái lập kế hoạch: mọi planner học được **0.6**, oracle **1.0**; ρ không hơn uniform. Lợi thế metric ở T10 là artifact phép đo. Bài học: luôn đánh giá planner bằng môi trường thật.
+
 ## Chương 20 — T10: cô lập metric planning (v3.0)
 Bốn lần bác bỏ SJ-5 trước đổi **cả world model lẫn metric**. T10 giữ cố định EDMD lifted model, chỉ đổi trọng số: Euclid `1` → 0.2, SJ-5 `1−ρₖ` → **0.4**, precision `1/σₖ²` → **0.4**, oracle 1.0. Proposition mới: `ρₖ = 1 − c·σₖ² + o(σₖ²)` nên `1−ρₖ` xấp xỉ inverse-variance — SJ-5 được **phục hồi một phần** như nguyên tắc metric, nhưng chưa đủ planning dài hạn.
 

@@ -8,7 +8,7 @@
 \title{Spectral JEPA: Canonical Collapse Spectra,\\
 Residual Latents, and the Limits of Latent Planning}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v3.0.0 --- 22 December 2026}
+\date{v4.0.0 --- 22 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
@@ -38,14 +38,13 @@ forward-only WebAssembly) on deterministic synthetic systems with five fixed
 seeds; every number is traceable to a committed telemetry artifact.
 
 Results: SJ-1--SJ-3 are verified; SJ-1b is weakly supported on a toy content
-task; SJ-4 is inconclusive with the correct canonical reference; and SJ-5 is
-\emph{not} sufficient for long-horizon planning. However, when the world model
-is held fixed and only the metric changes, $\rho$-weighted and precision-weighted
-distances double success over Euclidean ($0.4$ vs $0.2$): the metric acts as an
-inverse-uncertainty reweighting, and earlier refutations were confounded by
-changing model class together with the metric. We document these results in
-full. This is a formal-model studio on synthetic systems, not empirical
-evidence about neuralese or real language agents.
+task; SJ-4 is inconclusive with the correct canonical reference. Planning
+results were corrected in v4.0: earlier success flags used the model's own
+predicted cost; with true-environment evaluation all learned planners reach
+$0.6$ success against oracle $1.0$, and SJ-5's $\rho$-metric advantage
+disappears. We document this measurement artifact in full. This is a
+formal-model studio on synthetic systems, not empirical evidence about
+neuralese or real language agents.
 \end{abstract}
 
 \tableofcontents
@@ -376,11 +375,20 @@ $\rho_k=1-\tfrac12\sigma_k^2/\sigma_{y,k}^2+O(\sigma_k^4)$.
 
 Empirically (Table~\ref{tab:t10}), uniform weights succeed in $0.2$ of seeds
 while both $1-\rho_k$ and precision weights succeed in $0.4$; neither reaches
-the oracle's $1.0$. We therefore refine the earlier conclusion: SJ-5's
-\emph{metric} is beneficial as an inverse-uncertainty reweighting, but the
-effect is modest and the earlier planner comparisons were confounded by
-simultaneously changing the world model. This is a partial, qualified rescue
-of the idea -- not a demonstration of full long-horizon planning.
+the oracle's $1.0$. We initially read this as a partial rescue of SJ-5.
+
+\subsection{Methodological correction: true-environment evaluation}
+That reading was premature. The success flag in T5--T10 was computed from the
+\emph{model's own predicted cost}, while the oracle used the environment's true \texttt{simulate} method. This is not a fair comparison. T11 executes each planner's action
+sequence on the real environment; it also tests receding-horizon replanning
+(plan $h=5$, execute one action, replan). Under true evaluation, all learned
+planners reach $0.6$ success and the oracle reaches $1.0$; the $\rho$-metric
+advantage of T10 disappears entirely (Table~\ref{tab:t11}). Thus learned
+planning is considerably better than earlier numbers suggested, but SJ-5's
+metric confers no final-success benefit. We retract the partial-rehabilitation
+claim of the previous section: the $0.4$ vs $0.2$ gap was a measurement
+artifact, not a property of the metric. The lesson is general -- a planner must
+be graded by environment outcomes, never by its model's internal cost.
 
 \section{Direct test of SJ-1b}
 \label{sec:sj1b}

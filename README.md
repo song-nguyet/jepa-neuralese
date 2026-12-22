@@ -25,6 +25,8 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
 
+**v4.0 methodological correction:** all earlier planner numbers graded success on the model's own predicted cost, whereas the oracle used true dynamics. T11 executes every planner's actions on the real environment (and adds receding-horizon replanning): all learned planners reach **0.6** true success, oracle **1.0**, and the ρ-metric advantage from T10 disappears. Learned planning works far better than previously reported, but SJ-5's metric gives no final-success benefit. Schema `4.0.0`.
+
 **v3.0 scientific result:** T10 isolates the planning metric while holding the EDMD world model fixed. Uniform weights succeed in 0.2 of seeds; both SJ-5's `1−ρₖ` and precision `1/σₖ²` succeed in 0.4. A new proposition shows `ρₖ = 1 − c·σₖ² + o(σₖ²)`, so ρ-weighting is an inverse-uncertainty reweighting. SJ-5 is therefore **partially rehabilitated** as a metric principle, but still insufficient for full long-horizon planning (oracle 1.0). Earlier refutations were confounded by changing the model together with the metric. Schema `3.0.0`.
 
 **v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Schema hiện tại `2.0.0` (paper monograph, không đổi metric so với v1.9.0).
@@ -53,7 +55,7 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 | SJ-3 | Predictor on (h_t, h_{t+1}) = Koopman/EDMD | ✅ supported (5% gate, pendulum) |
 | SJ-4 | Residual latent z aligns with low-ρ subspace | 🔬 inconclusive — proper low-ρ canonical angle 0.526 ± 0.343 rad |
 | T1-ViT | I-JEPA patch-mask ViT | ❌ underperforms (probe 0.296 ≈ chance, ER 1.067 near-collapse) |
-| SJ-5 | Spectral planner beats MLP-MPC at long horizon | 🟡 **partial** — with fixed world model, ρ/precision 0.4 > Euclid 0.2; oracle still 1.0 |
+| SJ-5 | Spectral planner beats MLP-MPC at long horizon | ❌ **not supported** with true evaluation (all learned 0.6, oracle 1.0); earlier 0.4 metric win was a measurement artifact |
 
 ## Quick start
 

@@ -1,5 +1,5 @@
 {
-  "schema_version": "3.0.0",
+  "schema_version": "4.0.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 4288.713
+      "wall_clock_ms": 4351.619
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 182.471
+      "wall_clock_ms": 188.598
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 68.044
+      "wall_clock_ms": 69.302
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.580
+      "wall_clock_ms": 0.682
     },
     "T4b": {
       "metrics": {
@@ -84,7 +84,7 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 4.243
+      "wall_clock_ms": 4.366
     },
     "T5": {
       "metrics": {
@@ -141,7 +141,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 14.773
+      "wall_clock_ms": 15.084
     },
     "T6": {
       "metrics": {
@@ -163,7 +163,7 @@
         "env": "NoisyPendulum (second channel noise 0.4)",
         "horizon": "25"
       },
-      "wall_clock_ms": 7.276
+      "wall_clock_ms": 7.237
     },
     "T7": {
       "metrics": {
@@ -186,7 +186,7 @@
         "env": "ObservablePendulum [sin,cos,omega]",
         "horizon": "25"
       },
-      "wall_clock_ms": 8.895
+      "wall_clock_ms": 8.604
     },
     "T8": {
       "metrics": {
@@ -205,7 +205,7 @@
         "horizon": "25",
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]"
       },
-      "wall_clock_ms": 9.834
+      "wall_clock_ms": 9.910
     },
     "T9": {
       "metrics": {
@@ -219,7 +219,7 @@
       "metadata": {
         "content": "one-hot class(4) + normalized position(2)"
       },
-      "wall_clock_ms": 184.751
+      "wall_clock_ms": 189.769
     },
     "T10": {
       "metrics": {
@@ -238,7 +238,26 @@
         "horizon": "25",
         "model": "LiftedModel (fixed across metrics)"
       },
-      "wall_clock_ms": 8.529
+      "wall_clock_ms": 9.026
+    },
+    "T11": {
+      "metrics": {
+        "MpcRho_true_success_mean": 0.6,
+        "MpcRho_true_success_std": 0.48989794,
+        "MpcUniform_true_success_mean": 0.6,
+        "MpcUniform_true_success_std": 0.48989794,
+        "OpenRho_true_success_mean": 0.6,
+        "OpenRho_true_success_std": 0.48989794,
+        "OpenUniform_true_success_mean": 0.6,
+        "OpenUniform_true_success_std": 0.48989794,
+        "Oracle_true_success_mean": 1,
+        "Oracle_true_success_std": 0
+      },
+      "metadata": {
+        "evaluation": "actions executed on true env (not model-predicted cost)",
+        "horizon": "25"
+      },
+      "wall_clock_ms": 30.377
     }
   }
 }

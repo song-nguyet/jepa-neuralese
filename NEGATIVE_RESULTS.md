@@ -21,18 +21,17 @@ Bốn lần thử, bốn lần thất bại:
 | T7 | `ObservablePendulum` `[sin,cos,ω]` | 0.2 | 0.2 | **1.0** |
 | T8 | EDMD lifted-space (10 observables) | 0.2 | 0.2 | **1.0** |
 
-**Kết luận tinh chỉnh (v3.0):** SJ-5 **không đủ** để lập kế hoạch dài hạn -- không một metric nào tiệm oracle. Nhưng bốn lần thử trên đổi **cả world model lẫn metric**, nên chưa cô lập được metric. T10 giữ cố định EDMD lifted model và chỉ đổi trọng số:
+**Hiệu chỉnh phương pháp luận (v4.0):** các bảng trên đo success bằng *chi phí dự báo của chính model*, trong khi oracle dùng `simulate()` thật — so sánh không công bằng. T11 chạy action thật trên môi trường:
 
-| Metric (cùng model) | Success H=25 |
+| Planner (cùng EDMD model) | True success H=25 |
 |---|---|
-| Euclid `$w_k=1$` | 0.2 |
-| SJ-5 `$1-\rho_k$` | **0.4** |
-| Precision `$1/\sigma_k^2$` | **0.4** |
+| Open-loop uniform / ρ | 0.6 / 0.6 |
+| Receding-horizon uniform / ρ | 0.6 / 0.6 |
 | Oracle | 1.0 |
 
-Vậy weight theo độ bất định **có ích thật** (nhân đôi success), và SJ-5 như một *nguyên tắc thiết kế metric* được ủng hộ một phần -- nhưng không giải được bài toán planning. Xem Proposition "Metric sensitivity" trong paper.
+Planner học được thực ra giải được task **60%**, cao hơn nhiều con số 0.2/0.4 đã báo. Nhưng **lợi thế metric ρ biến mất** dưới đánh giá thật: mọi metric bằng nhau. Vậy "metric sensitivity" của T10 là artifact của phép đo; SJ-5 không có lợi thế thật về success cuối cùng.
 
-**Bài học thiết kế:** ρ và precision đều xấp xỉ inverse-variance khi nhiễu nhỏ (`\rho_k = 1 - c\sigma_k^2 + o(\sigma_k^2)`); Euclid giả định nhiễu đẳng hướng và bị lệch. Đây là hướng mở: cần goal-cost trong latent space tốt hơn, không chỉ đổi trọng số.
+**Bài học thiết kế:** luôn đánh giá planner bằng kết quả môi trường thật, không bằng cost nội bộ của world model. Khoảng cách còn lại tới oracle (0.6 → 1.0) là bài toán mở.
 
 ---
 

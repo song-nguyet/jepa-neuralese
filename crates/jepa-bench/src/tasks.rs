@@ -575,6 +575,60 @@ pub fn task_t10(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     TaskResult { name: "T10".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T11 (v4.0): methodological correction. Earlier planners declared success
+/// from the model's own predicted cost, while the oracle used true dynamics.
+/// Here every planner's actions are executed on the real env, and we also test
+/// receding-horizon replanning (plan short, execute one action, replan).
+pub fn task_t11(seeds: &[u64], transitions: usize, horizon: usize, short_h: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let mut env = ObservablePendulum::new();
+        env.reset(seed + 1800);
+        let traj = collect_transitions(&mut env, seed, transitions);
+        let model = LiftedModel::fit(&traj, 3);
+        let rho = canonical_correlations(
+            &Tensor::from_vec(traj.len().min(500), 3, traj.iter().take(500).flat_map(|(o, _, _)| o.clone()).collect()),
+            &Tensor::from_vec(traj.len().min(500), 3, traj.iter().take(500).flat_map(|(_, _, n)| n.clone()).collect()),
+            1e-4,
+        ).rho;
+        let uniform = vec![1.0f32; 3];
+        let rho_w: Vec<f32> = (0..3).map(|k| (1.0 - rho.get(k).copied().unwrap_or(0.5)).max(0.05)).collect();
+
+        // A) Open-loop: score the planned action sequence on TRUE dynamics.
+        for (name, w) in [("OpenUniform", &uniform), ("OpenRho", &rho_w)] {
+            let plan = cem_plan_weighted(&env, &model, &env.goal(), w, horizon, 24, 3, seed);
+            let true_cost = env.simulate(&plan.actions);
+            results.entry(name.to_string()).or_default().push(if true_cost < 0.2 { 1.0 } else { 0.0 });
+        }
+
+        // B) Receding horizon: replan every step, execute only the first action.
+        for (name, w) in [("MpcUniform", &uniform), ("MpcRho", &rho_w)] {
+            let mut e = ObservablePendulum::new();
+            e.reset(seed + 1800);
+            for _ in 0..horizon {
+                let plan = cem_plan_weighted(&e, &model, &e.goal(), w, short_h, 24, 3, seed);
+                if let Some(&a) = plan.actions.first() { e.step(a); }
+            }
+            let true_cost = e.goal_dist();
+            results.entry(name.to_string()).or_default().push(if true_cost < 0.2 { 1.0 } else { 0.0 });
+        }
+
+        let oracle = oracle_plan(&env, horizon, 64, seed);
+        results.entry("Oracle".to_string()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_true_success_mean", name), m);
+        metrics.insert(format!("{}_true_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("evaluation".into(), "actions executed on true env (not model-predicted cost)".into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T11".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -592,6 +646,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t8(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t9(&seeds, if smoke { 80 } else { 200 }, d, if smoke { 4 } else { 12 }),
         task_t10(&seeds, trans, if smoke { 5 } else { 25 }),
+        task_t11(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
     ];
     out
 }

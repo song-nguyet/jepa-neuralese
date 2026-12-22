@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 29. Addendum v4.0.0 (2026-12-22)
+
+Hiệu chỉnh phương pháp luận: T5–T10 chấm success bằng cost dự báo của model, oracle dùng `simulate()` thật. T11 execute action thật + receding horizon: mọi planner học được **0.6**, oracle **1.0**; lợi thế metric ρ của T10 biến mất → artifact phép đo. SJ-5 trở lại **not supported** dưới đánh giá công bằng. Schema `4.0.0`, SHA `ab803525540b94c9…`.
+
 ## 28. Addendum v3.0.0 (2026-12-22)
 
 T10 cô lập metric planning: EDMD lifted model cố định, chỉ đổi weights — Euclid **0.2**, `1−ρₖ` **0.4**, precision `1/σₖ²` **0.4**, oracle **1.0**. Proposition "Metric sensitivity" trong paper: `ρₖ = 1 − c·σₖ² + o(σₖ²)` → SJ-5 là inverse-uncertainty reweighting. SJ-5 được **phục hồi một phần**; bốn lần bác bỏ trước bị confound bởi đổi model. Schema `3.0.0`, SHA `a25015cf6fef492b…`.
