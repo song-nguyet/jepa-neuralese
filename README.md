@@ -11,7 +11,7 @@
 > Siblings: `holoneuralese`, `sheaf-neuralese`, `jko-neuralese`, `koopman-neuralese`.
 > **📋 Evidence status (Baseline 2026):** formal-model studio on synthetic systems — not empirical neuralese evidence. External independent reproductions: **0** (2026-12-19). All claim IDs, seeds, artifacts and limits live in [CLAIMS.md](CLAIMS.md); rerun instructions in [REPRO.md](REPRO.md).
 
-**[🇻🇳 Bản giải thích tiếng Việt](#giải-thích-chi-tiết-bằng-tiếng-việt) · [Field guide 19 chương](docs/theory.md) · [Negative Results](NEGATIVE_RESULTS.md) · [Changelog](CHANGELOG.md) · [Paper](paper/main_jepa_neuralese.tex) · [Live Studio](https://song-nguyet.github.io/jepa-neuralese/)**
+**[🇻🇳 Bản giải thích tiếng Việt](#giải-thích-chi-tiết-bằng-tiếng-việt) · [Field guide 20 chương](docs/theory.md) · [Negative Results](NEGATIVE_RESULTS.md) · [Changelog](CHANGELOG.md) · [Paper](paper/main_jepa_neuralese.tex) · [Live Studio](https://song-nguyet.github.io/jepa-neuralese/)**
 
 ---
 
@@ -24,6 +24,8 @@ A **pocket, reproducible JEPA lab** with three layers:
 3. **Latent World Model Studio** — a forward-only WebAssembly playground with five tabs: mask painter, training replay, canonical spectrum, planner playground, and **video tube masking** (new in v1.1).
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
+
+**v3.0 scientific result:** T10 isolates the planning metric while holding the EDMD world model fixed. Uniform weights succeed in 0.2 of seeds; both SJ-5's `1−ρₖ` and precision `1/σₖ²` succeed in 0.4. A new proposition shows `ρₖ = 1 − c·σₖ² + o(σₖ²)`, so ρ-weighting is an inverse-uncertainty reweighting. SJ-5 is therefore **partially rehabilitated** as a metric principle, but still insufficient for full long-horizon planning (oracle 1.0). Earlier refutations were confounded by changing the model together with the metric. Schema `3.0.0`.
 
 **v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Schema hiện tại `2.0.0` (paper monograph, không đổi metric so với v1.9.0).
 
@@ -51,7 +53,7 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 | SJ-3 | Predictor on (h_t, h_{t+1}) = Koopman/EDMD | ✅ supported (5% gate, pendulum) |
 | SJ-4 | Residual latent z aligns with low-ρ subspace | 🔬 inconclusive — proper low-ρ canonical angle 0.526 ± 0.343 rad |
 | T1-ViT | I-JEPA patch-mask ViT | ❌ underperforms (probe 0.296 ≈ chance, ER 1.067 near-collapse) |
-| SJ-5 | Spectral planner beats MLP-MPC at long horizon | ❌ **not supported** — four tests incl. EDMD lifted-space; learned ≤0.2, oracle 1.0 |
+| SJ-5 | Spectral planner beats MLP-MPC at long horizon | 🟡 **partial** — with fixed world model, ρ/precision 0.4 > Euclid 0.2; oracle still 1.0 |
 
 ## Quick start
 
@@ -83,7 +85,7 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 **JEPA-NEURALESE (`v2.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
-- **Học:** field guide 19 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman, mỗi chương có module và test tương ứng.
+- **Học:** field guide 20 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman, mỗi chương có module và test tương ứng.
 - **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, thăm dò SJ-4, và trung thực báo cáo SJ-5 **không được ủng hộ**. v1.3 sửa lỗi optimizer: giờ encoder học thật, T1 phân biệt được ba phương pháp — **JEPA thắng về probe (0.890) nhưng thua SimCLR về invariance (0.713 vs 0.725)**.
 - **Ứng dụng:** studio WASM 5 tab chạy trên điện thoại: vẽ mặt nạ, xem lại đường huấn luyện, phổ canonical, kéo mục tiêu cho planner CEM, và tube masking video (mới ở v1.1).
 

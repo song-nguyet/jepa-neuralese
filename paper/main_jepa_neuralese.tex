@@ -8,13 +8,12 @@
 \title{Spectral JEPA: Canonical Collapse Spectra,\\
 Residual Latents, and the Limits of Latent Planning}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v2.0.3 --- 22 December 2026}
+\date{v3.0.0 --- 22 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
 \newtheorem{conjecture}{Conjecture}
 \newtheorem{remark}{Remark}
-
 \newcommand{\sg}{\operatorname{sg}}
 \newcommand{\tr}{\operatorname{tr}}
 \newcommand{\rank}{\operatorname{rank}}
@@ -40,11 +39,13 @@ seeds; every number is traceable to a committed telemetry artifact.
 
 Results: SJ-1--SJ-3 are verified; SJ-1b is weakly supported on a toy content
 task; SJ-4 is inconclusive with the correct canonical reference; and SJ-5 is
-\emph{refuted four times}, including with the EDMD lifted-space world model that
-SJ-3 predicts. We document these negative results in full, since they identify
-the planning objective -- not representation capacity -- as the bottleneck.
-This is a formal-model studio on synthetic systems, not empirical evidence
-about neuralese or real language agents.
+\emph{not} sufficient for long-horizon planning. However, when the world model
+is held fixed and only the metric changes, $\rho$-weighted and precision-weighted
+distances double success over Euclidean ($0.4$ vs $0.2$): the metric acts as an
+inverse-uncertainty reweighting, and earlier refutations were confounded by
+changing model class together with the metric. We document these results in
+full. This is a formal-model studio on synthetic systems, not empirical
+evidence about neuralese or real language agents.
 \end{abstract}
 
 \tableofcontents
@@ -340,6 +341,46 @@ The bottleneck is therefore the planning objective around~\eqref{eq:drho},
 not the capacity or structure of the world model. We leave the design of a
 latent goal-cost that supports long-horizon swing-up as an open problem.
 \end{remark}
+
+\subsection{Why the metric still matters: a precision analysis}
+The four refutations above varied both the world model and the metric, so they
+do not isolate~\eqref{eq:drho}. T10 fixes the EDMD lifted model and changes
+\emph{only} the weights in the goal distance:
+
+\begin{enumerate}
+  \item uniform $w_k=1$ (Euclidean);
+  \item SJ-5 $w_k=1-\rho_k$;
+  \item precision $w_k\propto 1/\sigma_k^2$, where $\sigma_k^2$ is the empirical
+        one-step residual variance of the linear model in dimension $k$.
+\end{enumerate}
+
+\begin{proposition}[Metric sensitivity]
+For a one-step Gaussian model with diagonal predictive covariance
+$\Sigma=\operatorname{diag}(\sigma_k^2)$, the Bayes-optimal expected cost of a
+candidate state is the Mahalanobis distance
+$\sum_k (s_k-s_k^\star)^2/\sigma_k^2$. The uniform metric implicitly assumes
+$\sigma_k^2$ equal and is therefore biased when predictive noise is
+anisotropic. For small noise, canonical correlations satisfy
+$\rho_k = 1-c\sigma_k^2+o(\sigma_k^2)$, so the SJ-5 weights $1-\rho_k$ are
+proportional to the precision up to a constant and should behave similarly.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+The negative log-likelihood of a Gaussian prediction is
+$\tfrac12(s-s^\star)^\top\Sigma^{-1}(s-s^\star)$; with diagonal $\Sigma$ this
+is the stated sum. The small-noise expansion follows from
+$\rho_k^2=\sigma_{xy,k}^2/(\sigma_{x,k}^2\sigma_{y,k}^2)$ and
+$\sigma_{y,k}^2=\sigma_{xy,k}^2/\sigma_{x,k}^2+\sigma_k^2$, giving
+$\rho_k=1-\tfrac12\sigma_k^2/\sigma_{y,k}^2+O(\sigma_k^4)$.
+\end{proof}
+
+Empirically (Table~\ref{tab:t10}), uniform weights succeed in $0.2$ of seeds
+while both $1-\rho_k$ and precision weights succeed in $0.4$; neither reaches
+the oracle's $1.0$. We therefore refine the earlier conclusion: SJ-5's
+\emph{metric} is beneficial as an inverse-uncertainty reweighting, but the
+effect is modest and the earlier planner comparisons were confounded by
+simultaneously changing the world model. This is a partial, qualified rescue
+of the idea -- not a demonstration of full long-horizon planning.
 
 \section{Direct test of SJ-1b}
 \label{sec:sj1b}

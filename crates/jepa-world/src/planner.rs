@@ -78,3 +78,60 @@ pub fn cem_plan<E: Env, M: Model>(
     let success = best_cost < 0.3 && best_actions.iter().all(|a| a.is_finite());
     PlanResult { actions: best_actions, success, final_cost: best_cost }
 }
+
+/// CEM planner with an explicit dimension-weighted goal distance.
+/// Holds the world model and sampling budget fixed so only the metric changes.
+pub fn cem_plan_weighted<E: Env, M: Model>(
+    env: &E,
+    model: &M,
+    goal: &[f32],
+    weights: &[f32],
+    horizon: usize,
+    samples: usize,
+    iterations: usize,
+    seed: u64,
+) -> PlanResult {
+    let mut rng = Pcg32::new(seed);
+    let (lo, hi) = env.action_range();
+    let mut mean = vec![0.0f32; horizon];
+    let mut std = vec![(hi - lo) * 0.25; horizon];
+    let obs0 = env.observe();
+    let mut best_cost = f32::INFINITY;
+    let mut best_actions = mean.clone();
+    let dim = goal.len();
+
+    for _ in 0..iterations {
+        let mut candidates: Vec<(f32, Vec<f32>)> = Vec::with_capacity(samples);
+        for _ in 0..samples {
+            let actions: Vec<f32> = (0..horizon)
+                .map(|t| (mean[t] + std[t] * rng.next_gauss()).clamp(lo, hi))
+                .collect();
+            let mut obs = obs0.clone();
+            let mut cost = 0.0f32;
+            for &a in &actions {
+                obs = model.predict(&obs, a);
+                if !obs.is_finite() { cost = f32::INFINITY; break; }
+                let row = obs.row(0);
+                let mut d = 0.0f32;
+                for k in 0..dim.min(row.len()) {
+                    let diff = row[k] - goal[k];
+                    d += weights.get(k).copied().unwrap_or(1.0) * diff * diff;
+                }
+                cost += d;
+            }
+            candidates.push((cost, actions));
+        }
+        candidates.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let elite = (samples / 5).max(1);
+        if candidates[0].0 < best_cost {
+            best_cost = candidates[0].0;
+            best_actions = candidates[0].1.clone();
+        }
+        for t in 0..horizon {
+            mean[t] = candidates[..elite].iter().map(|(_, a)| a[t]).sum::<f32>() / elite as f32;
+            std[t] = (candidates[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
+        }
+    }
+    let success = best_cost < 0.3 && best_actions.iter().all(|a| a.is_finite());
+    PlanResult { actions: best_actions, success, final_cost: best_cost }
+}

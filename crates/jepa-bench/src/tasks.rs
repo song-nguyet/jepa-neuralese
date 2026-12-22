@@ -9,8 +9,8 @@ use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
-use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, RandomWalkModel, SpectralLiftedModel, SpectralModel};
-use jepa_world::planner::{cem_plan, oracle_plan, PlannerKind};
+use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
+use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlannerKind};
 
 use crate::training::{invariance_score, train_jepa, train_jepa_data, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
 use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
@@ -511,6 +511,70 @@ pub fn task_t9(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     TaskResult { name: "T9".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T10 (v3.0): isolate the planning METRIC. Same world model (EDMD lifted),
+/// same CEM budget; only the goal-distance weights change:
+///   uniform 1, SJ-5 (1-rho_k), and precision 1/(sigma_k^2+eps).
+/// The theory predicts precision should win if SJ-5's failure is metric-driven.
+pub fn task_t10(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    let mut precisions = Vec::new();
+    for &seed in seeds {
+        let mut env = ObservablePendulum::new();
+        env.reset(seed + 1500);
+        let traj = collect_transitions(&mut env, seed, transitions);
+        let n = traj.len().min(500);
+        let mut x = Vec::with_capacity(n * 3);
+        let mut y = Vec::with_capacity(n * 3);
+        for (o, _, no) in traj.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
+        let xt = Tensor::from_vec(n, 3, x);
+        let yt = Tensor::from_vec(n, 3, y);
+        let rho = canonical_correlations(&xt, &yt, 1e-4).rho;
+        let lin = LinearModel::fit(&traj, 3);
+        // Per-dimension one-step residual variance (predictive uncertainty).
+        let mut sig2 = vec![0.0f32; 3];
+        let mut count = 0usize;
+        for (o, a, no) in traj.iter().take(n) {
+            let pred = lin.predict(&Tensor::from_vec(1, 3, o.clone()), *a);
+            for k in 0..3 {
+                let d = pred.data[k] - no[k];
+                sig2[k] += d * d;
+            }
+            count += 1;
+        }
+        for s in &mut sig2 { *s /= count.max(1) as f32; }
+        precisions.push(sig2.iter().map(|s| 1.0 / (s + 1e-4)).sum::<f32>() / 3.0);
+
+        let model = LiftedModel::fit(&traj, 3);
+        let goal = env.goal();
+        let uniform = vec![1.0f32; 3];
+        let rho_w: Vec<f32> = (0..3).map(|k| (1.0 - rho.get(k).copied().unwrap_or(0.5)).max(0.05)).collect();
+        let max_prec = sig2.iter().map(|s| 1.0 / (s + 1e-4)).fold(0.0f32, f32::max);
+        let prec_w: Vec<f32> = sig2.iter().map(|s| (1.0 / (s + 1e-4)) / max_prec).collect();
+
+        let succ = [
+            ("Uniform", cem_plan_weighted(&env, &model, &goal, &uniform, horizon, 24, 3, seed).success),
+            ("SJ5Rho", cem_plan_weighted(&env, &model, &goal, &rho_w, horizon, 24, 3, seed).success),
+            ("Precision", cem_plan_weighted(&env, &model, &goal, &prec_w, horizon, 24, 3, seed).success),
+            ("Oracle", oracle_plan(&env, horizon, 64, seed).success),
+        ];
+        for (name, ok) in succ { results.entry(name.to_string()).or_default().push(if ok { 1.0 } else { 0.0 }); }
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let (pm, ps) = mean_std(&precisions);
+    metrics.insert("precision_mean".into(), pm);
+    metrics.insert("precision_std".into(), ps);
+    let mut md = BTreeMap::new();
+    md.insert("model".into(), "LiftedModel (fixed across metrics)".into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T10".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -527,6 +591,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t7(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t8(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t9(&seeds, if smoke { 80 } else { 200 }, d, if smoke { 4 } else { 12 }),
+        task_t10(&seeds, trans, if smoke { 5 } else { 25 }),
     ];
     out
 }

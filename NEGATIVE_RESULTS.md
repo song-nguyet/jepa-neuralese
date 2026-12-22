@@ -21,13 +21,18 @@ Bốn lần thử, bốn lần thất bại:
 | T7 | `ObservablePendulum` `[sin,cos,ω]` | 0.2 | 0.2 | **1.0** |
 | T8 | EDMD lifted-space (10 observables) | 0.2 | 0.2 | **1.0** |
 
-**Kết luận:** không có bằng chứng ủng hộ SJ-5. Không phải do ρ bằng nhau (T6),
-không phải do thiếu vận tốc (T7), không phải do world model quá đơn giản (T8 dùng
-đúng mô hình SJ-3 dự đoán).
+**Kết luận tinh chỉnh (v3.0):** SJ-5 **không đủ** để lập kế hoạch dài hạn -- không một metric nào tiệm oracle. Nhưng bốn lần thử trên đổi **cả world model lẫn metric**, nên chưa cô lập được metric. T10 giữ cố định EDMD lifted model và chỉ đổi trọng số:
 
-**Bài học thiết kế:** planner CEM trên latent model không đủ cho swing-up H=25 dù
-model có đúng cấu trúc Koopman; lỗi nằm ở chính thiết kế objective/khoảng cách,
-không phải ở capacity của world model. Đây là hướng mở cho nghiên cứu sau.
+| Metric (cùng model) | Success H=25 |
+|---|---|
+| Euclid `$w_k=1$` | 0.2 |
+| SJ-5 `$1-\rho_k$` | **0.4** |
+| Precision `$1/\sigma_k^2$` | **0.4** |
+| Oracle | 1.0 |
+
+Vậy weight theo độ bất định **có ích thật** (nhân đôi success), và SJ-5 như một *nguyên tắc thiết kế metric* được ủng hộ một phần -- nhưng không giải được bài toán planning. Xem Proposition "Metric sensitivity" trong paper.
+
+**Bài học thiết kế:** ρ và precision đều xấp xỉ inverse-variance khi nhiễu nhỏ (`\rho_k = 1 - c\sigma_k^2 + o(\sigma_k^2)`); Euclid giả định nhiễu đẳng hướng và bị lệch. Đây là hướng mở: cần goal-cost trong latent space tốt hơn, không chỉ đổi trọng số.
 
 ---
 

@@ -30,11 +30,11 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v1.5 thêm T6 `NoisyPendulum` (ρ gap 0.149); schema `1.5.0`.
 - v1.6 thêm T7 `ObservablePendulum` [sin,cos,omega]; schema `1.6.0`.
 - v1.7 SJ-4 đo với `canonical_directions`; schema `1.7.0`.
-- v1.8 thêm T8 EDMD lifted-space; schema `1.8.0`.
+- v1.8 thêm T9/T10) EDMD lifted-space; schema `1.8.0`.
 - v1.9 thêm T9 đo SJ-1b bằng CCA content; schema `1.9.0`.
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 2.0.0, 10 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py`.
+Kết quả: `artifacts/telemetry.json` (schema 3.0.0, 11 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py`.
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

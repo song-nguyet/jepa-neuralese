@@ -21,6 +21,7 @@ PRETTY = {
     "T7": "Fully observable pendulum $[\\sin,\\cos,\\omega]$",
     "T8": "EDMD lifted-space world models",
     "T9": "Direct SJ-1b CCA test on true content variables",
+    "T10": "Metric isolation: uniform vs rho vs precision, fixed world model",
 }
 
 

@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 28. Addendum v3.0.0 (2026-12-22)
+
+T10 cô lập metric planning: EDMD lifted model cố định, chỉ đổi weights — Euclid **0.2**, `1−ρₖ` **0.4**, precision `1/σₖ²` **0.4**, oracle **1.0**. Proposition "Metric sensitivity" trong paper: `ρₖ = 1 − c·σₖ² + o(σₖ²)` → SJ-5 là inverse-uncertainty reweighting. SJ-5 được **phục hồi một phần**; bốn lần bác bỏ trước bị confound bởi đổi model. Schema `3.0.0`, SHA `a25015cf6fef492b…`.
+
 ## 27. Addendum v2.0.0 (2026-12-22)
 
 Paper monograph đầy đủ: proof SJ-1/2/3, phân tích SJ-1b/4/5, related work, negative results, 10 bảng sinh tự động từ telemetry (`scripts/generate_paper_tables.py`). CI sinh bảng trước khi biên dịch PDF. Schema `2.0.0`, SHA `7eadcdadecf3a11c…`; metric không đổi so với v1.9.0.

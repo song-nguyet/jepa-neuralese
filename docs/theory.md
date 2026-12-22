@@ -1,6 +1,6 @@
 # Field Guide — JEPA từ A tới Spectral
 
-Mười chín chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
+Mười chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
 
 ## Chương 1 — Tại sao không dự đoán pixel?
 Encoder dự đoán embedding của phần bị che. Lõi: `objectives::jepa_l2`. Chạy: `cargo test --release -p jepa-core`.
@@ -34,6 +34,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
+
+## Chương 20 — T10: cô lập metric planning (v3.0)
+Bốn lần bác bỏ SJ-5 trước đổi **cả world model lẫn metric**. T10 giữ cố định EDMD lifted model, chỉ đổi trọng số: Euclid `1` → 0.2, SJ-5 `1−ρₖ` → **0.4**, precision `1/σₖ²` → **0.4**, oracle 1.0. Proposition mới: `ρₖ = 1 − c·σₖ² + o(σₖ²)` nên `1−ρₖ` xấp xỉ inverse-variance — SJ-5 được **phục hồi một phần** như nguyên tắc metric, nhưng chưa đủ planning dài hạn.
 
 ## Chương 19 — T9: SJ-1b đo trực tiếp (v1.9)
 `gen_content_batch` giờ trả biến nội dung thật (one-hot class + vị trí). Encoder được huấn luyện trên chính batch đó, rồi so CCA của nó với CCA oracle của pixel thô: tổng 4 ρ₁₋₄ học được **3.954** vs oracle **3.988** — cách **0.035**. SJ-1b có bằng chứng ủng hộ yếu trên toy này, không khẳng định trên dữ liệu thực.

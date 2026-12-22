@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v3.0.0] — 2026-12-22
+
+### Added
+- T10 isolates the planning metric with a fixed world model; `cem_plan_weighted`; metric-sensitivity proposition in the paper. ρ and precision weights double success over Euclidean (0.4 vs 0.2). SJ-5 revised to partial/qualified.
+
+### Changed
+- Telemetry schema `3.0.0` (11 tasks, SHA `a25015cf6fef492b…`); monograph date/abstract updated.
+
 ## [v2.0.0] — 2026-12-21
 
 ### Added
