@@ -14,7 +14,6 @@ Residual Latents, and the Limits of Latent Planning}
 \newtheorem{lemma}{Lemma}
 \newtheorem{conjecture}{Conjecture}
 \newtheorem{remark}{Remark}
-\newtheorem{algorithm}{Algorithm}
 
 \newcommand{\sg}{\operatorname{sg}}
 \newcommand{\tr}{\operatorname{tr}}
@@ -276,19 +275,17 @@ The energy~\eqref{eq:energy} admits an explicit latent $z$ that absorbs what
 cannot be predicted from $x$. We infer $z$ by gradient descent with the
 predictor frozen:
 
-\begin{algorithm}[h]
-\caption{Residual latent inference (16 reverse-mode steps)}
-\begin{algorithmic}
-\STATE given embeddings $S_x,S_y$, predictor weights $W=[W_x\mid W_z]$, $b$
-\STATE $z\leftarrow 0$
-\FOR{$t=1,\dots,16$}
-  \STATE $\hat S_y \leftarrow S_x W_x + z W_z + b$
-  \STATE $\mathcal{E}\leftarrow \sum \lVert \hat S_y - S_y\rVert^2 + \lambda\lVert z\rVert^2$
-  \STATE $z\leftarrow z - \eta\,\nabla_z\mathcal{E}$
-\ENDFOR
-\RETURN $z$
-\end{algorithmic}
-\end{algorithm}
+\paragraph{Algorithm: residual latent inference (16 reverse-mode steps).}
+\begin{enumerate}
+  \item Given embeddings $S_x,S_y$ and frozen predictor $W=[W_x\mid W_z]$, $b$, initialise $z\leftarrow 0$.
+  \item For $t=1,\dots,16$:
+    \begin{enumerate}
+      \item $\hat S_y \leftarrow S_x W_x + z W_z + b$;
+      \item $\mathcal{E}\leftarrow \sum \lVert \hat S_y - S_y\rVert^2 + \lambda\lVert z\rVert^2$;
+      \item $z\leftarrow z - \eta\,\nabla_z\mathcal{E}$.
+    \end{enumerate}
+  \item Return $z$.
+\end{enumerate}
 
 \begin{conjecture}[SJ-4]
 The inferred residual latent spans the low-$\rho$ canonical subspace of the

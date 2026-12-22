@@ -12,7 +12,7 @@ OUT = ROOT / "paper" / "tables.tex"
 
 PRETTY = {
     "T1": "Nuisance invariance (MAE / SimCLR / JEPA / ViT)",
-    "T2": "Sprite classification & collapse diagnostics",
+    "T2": "Sprite classification \\& collapse diagnostics",
     "T3": "Video tube future-frame prediction",
     "T4": "Pendulum Koopman spectrum (analytic reference)",
     "T4b": "Residual latent alignment (SJ-4)",
