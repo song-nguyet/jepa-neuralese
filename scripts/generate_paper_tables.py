@@ -25,6 +25,7 @@ PRETTY = {
     "T11": "True-environment evaluation + receding horizon",
     "T12": "CEM budget ablation (true rollout) \\& multi-step RMSE",
     "T12": "CEM budget ablation + lifted rollout RMSE",
+    "T13": "50-seed bootstrap/null statistical test of SJ-4",
 }
 
 

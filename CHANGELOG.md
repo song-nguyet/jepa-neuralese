@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v6.0.0] — 2026-12-23
+
+### Added
+- T13: 50-seed statistical test of SJ-4 with 2000 bootstrap resamples and random-direction null. Inferred residual latent does not beat chance (angle 0.829, CI [0.717, 0.942] vs null 0.795; beats null in 44% of seeds). SJ-4 refuted; earlier inconclusive wording retracted.
+
+### Changed
+- Telemetry schema `6.0.0` (14 tasks, SHA `aca31f3fb3aa4f08…`); paper + README + NEGATIVE_RESULTS updated.
+
 ## [v5.0.0] — 2026-12-23
 
 ### Added

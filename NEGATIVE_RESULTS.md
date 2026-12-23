@@ -72,18 +72,23 @@ có ích. Đây là negative result có giá trị cho SJ-2: collapse xảy ra t
 
 ---
 
-## 4. SJ-4 — không khẳng định được residual latent căn chỉnh với low-ρ
+## 4. SJ-4 bị bác bỏ có thống kê (v6.0)
 
 `z` được inference thật bằng 16 bước reverse-mode GD trên
 `E = Σ‖P([s_x|z])−s_y‖² + λ‖z‖²`, với predictor Ridge và cột `z` khởi tạo tất định.
+Trên 5 seed, góc tới hướng canonical ρ thấp là 0.526 ± 0.343 rad — gợi ý nhưng không kết luận.
 
-| Reference | Góc (mean ± std) |
+T13 lặp với **50 seed**, 2000 bootstrap resamples và null = hướng ngẫu nhiên:
+
+| Thước đo | Giá trị |
 |---|---|
-| Hướng phương sai nhỏ của context | 0.571 ± 0.475 rad |
-| **Hướng canonical ρ thấp trong target space** (`canonical_directions`) | **0.526 ± 0.343 rad** |
+| Góc trung bình | 0.829 rad |
+| CI 95% | [0.717, 0.942] |
+| Null (ngẫu nhiên) | 0.795 rad |
+| Tỉ lệ z thắng null | 44% (< 50%) |
+| `z_norm` | 0.103 |
 
-~30° là gợi ý căn chỉnh một phần, nhưng độ lệch quá lớn trên 5 seed. **Inconclusive**,
-không được viết thành mệnh đề.
+`z` có tín hiệu nhưng **không căn chỉnh tốt hơn ngẫu nhiên** → SJ-4 bị bác bỏ trên pendulum tổng hợp.
 
 ---
 

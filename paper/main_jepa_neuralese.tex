@@ -8,7 +8,7 @@
 \title{Spectral JEPA: Canonical Collapse Spectra,\\
 Residual Latents, and the Limits of Latent Planning}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v5.0.0 --- 23 December 2026}
+\date{v6.0.0 --- 23 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
@@ -38,7 +38,7 @@ forward-only WebAssembly) on deterministic synthetic systems with five fixed
 seeds; every number is traceable to a committed telemetry artifact.
 
 Results: SJ-1--SJ-3 are verified; SJ-1b is weakly supported on a toy content
-task; SJ-4 is inconclusive with the correct canonical reference. Planning
+task; SJ-4 is \emph{refuted} by a 50-seed bootstrap/null test. Planning
 results were corrected in v4.0: earlier success flags used the model's own
 predicted cost; with true-environment evaluation all learned planners reach
 $0.6$ success against oracle $1.0$, and SJ-5's $\rho$-metric advantage
@@ -299,10 +299,15 @@ The proper reference is the target canonical direction with the smallest
 $\rho$, obtained by $\mathtt{canonical\_directions}(S_x,S_y)$ (right singular
 vectors of the whitened cross-covariance mapped back through $\Sigma_{yy}^{1/2}$).
 We compare the leading direction of inferred $z$ to that vector by principal
-angles. The measured angle is $0.526\pm0.343$ rad ($\approx30^\circ$) over five
-seeds (Table~\ref{tab:t4b}). This is suggestive but \emph{not} conclusive: the
-variance across seeds is too large to reject orthogonality with confidence.
-SJ-4 is therefore reported as inconclusive, not promoted to a proposition.
+angles. On five seeds (Table~\ref{tab:t4b}) the angle was $0.526\pm0.343$ rad,
+which looked suggestive. T13 therefore ran a larger, principled test: 50 seeds,
+2000 deterministic bootstrap resamples for a 95\% CI, and a null distribution
+from random directions in the same 2-D space. The mean angle is $0.8286$ with
+CI $[0.7168,0.9423]$, against a null mean of $0.7953$; the inferred direction
+beats the null in only $44\%$ of seeds (Table~\ref{tab:t13}). The residual
+latent has nonzero norm ($0.103$) but is **not aligned** with the low-$\rho$
+subspace better than chance. SJ-4 is thus **refuted** on this synthetic system;
+we retract the earlier inconclusive/suggestive wording.
 
 \section{Planning and the refutation of SJ-5}
 \label{sec:sj5}
@@ -437,7 +442,9 @@ We record four results that did \emph{not} work:
         on $4\times4$ sprites: probe $0.296\approx$ chance and effective rank
         $1.067$ (near collapse, Table~\ref{tab:t1}). Masking too aggressively
         on a 16-patch grid removes the signal.
-  \item SJ-4 remains inconclusive even with the correct canonical reference.
+  \item SJ-4 is refuted by a 50-seed bootstrap/null test: inferred residual
+        latents carry signal but do not align with low-$\rho$ directions
+        beyond chance.
   \item On T1, SimCLR is more invariant than JEPA ($0.725$ vs $0.713$), though
         JEPA has the best linear probe ($0.890$).
 \end{enumerate}
@@ -457,7 +464,7 @@ regression test are described in Appendix~\ref{sec:implementation}.
   \item T1 uses four sprite classes on a 16-pixel grid; comparisons are
         informative about the mechanism, not about scale.
   \item T3 is a three-frame toy, not real video.
-  \item SJ-4 has high seed variance; SJ-1b support is toy-specific.
+  \item SJ-4 has a clean negative result with 50-seed power; SJ-1b support is toy-specific.
   \item The WASM studio is forward-only; it does not reproduce the Rust
         training bit-for-bit.
   \item The paper's tables are generated, but the LaTeX is compiled by CI; a

@@ -689,6 +689,81 @@ pub fn task_t12(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     TaskResult { name: "T12".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T13 (v6.0): rigorous statistical test of SJ-4 with 50 seeds, bootstrap 95%
+/// CI, and a permutation-style null from random directions. Settles whether
+/// the inferred residual latent aligns with the low-rho canonical subspace
+/// better than chance.
+pub fn task_t13(n_seeds: usize, transitions: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let cfg = jepa_core::eb::EbConfig { residual_dim: 2, steps: 16, lr: 1.0, z_weight: 1e-3 };
+    let mut angles = Vec::new();
+    let mut nulls = Vec::new();
+    let mut norms = Vec::new();
+    for seed in 0..n_seeds {
+        let s = seed as u64;
+        let mut env = Pendulum::new();
+        env.reset(s);
+        let traj = collect_transitions(&mut env, s, transitions);
+        let n = traj.len().min(400);
+        let mut x = Vec::with_capacity(n * 2);
+        let mut y = Vec::with_capacity(n * 2);
+        for (o, _, no) in traj.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
+        let xt = Tensor::from_vec(n, 2, x);
+        let yt = Tensor::from_vec(n, 2, y);
+        let (w, b) = jepa_core::eb::fit_predictor(&xt, &yt, cfg.residual_dim, 1e-4);
+        let z = jepa_core::eb::infer_z(&xt, &yt, &w, &b, &cfg);
+        norms.push(z.frobenius() / (n as f32).sqrt());
+
+        let (rho, vy) = canonical_directions(&xt, &yt, 1e-4);
+        let kmin = rho.iter().enumerate().min_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+            .map(|(i, _)| i).unwrap_or(0);
+        let low_rho = Tensor::from_vec(2, 1, vec![vy.get(0, kmin), vy.get(1, kmin)]);
+
+        let zcov = z.centered().transpose().matmul(&z.centered());
+        let (_, zvecs) = jepa_core::spectral::jacobi_eigh(&zcov);
+        let zlead = Tensor::from_vec(2, 1, vec![zvecs.get(0, 0), zvecs.get(1, 0)]);
+        angles.push(principal_angles(&zlead, &low_rho, 1e-5)[0]);
+
+        // Null: a random direction in the same 2-D space.
+        let mut rng = Pcg32::new(s + 9999);
+        let th = rng.next_f32() * std::f32::consts::PI;
+        let rnd = Tensor::from_vec(2, 1, vec![th.cos(), th.sin()]);
+        nulls.push(principal_angles(&rnd, &low_rho, 1e-5)[0]);
+    }
+    let (am, as_) = mean_std(&angles);
+    let (nm, ns) = mean_std(&nulls);
+    let (zm, zs) = mean_std(&norms);
+    // Bootstrap 95% CI on mean angle (deterministic PRNG, 2000 resamples).
+    let mut rng = Pcg32::new(4242);
+    let mut boot = Vec::with_capacity(2000);
+    for _ in 0..2000 {
+        let mut sum = 0.0f32;
+        for _ in 0..angles.len() { sum += angles[rng.below(angles.len())]; }
+        boot.push(sum / angles.len() as f32);
+    }
+    boot.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let lo_i = ((0.025 * boot.len() as f32) as usize).min(boot.len() - 1);
+    let hi_i = ((0.975 * boot.len() as f32) as usize).min(boot.len() - 1);
+    let lo = boot[lo_i];
+    let hi = boot[hi_i];
+    let better = angles.iter().zip(&nulls).filter(|(a, n)| a < n).count() as f32 / angles.len() as f32;
+
+    let mut metrics = Metrics::new();
+    metrics.insert("angle_mean".into(), am);
+    metrics.insert("angle_std".into(), as_);
+    metrics.insert("angle_ci95_lo".into(), lo);
+    metrics.insert("angle_ci95_hi".into(), hi);
+    metrics.insert("null_angle_mean".into(), nm);
+    metrics.insert("null_angle_std".into(), ns);
+    metrics.insert("beat_null_fraction".into(), better);
+    metrics.insert("z_norm_mean".into(), zm);
+    metrics.insert("z_norm_std".into(), zs);
+    metrics.insert("n_seeds".into(), n_seeds as f32);
+    let mut md = BTreeMap::new();
+    md.insert("test".into(), "50-seed bootstrap + random-direction null".into());
+    TaskResult { name: "T13".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -708,6 +783,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t10(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t11(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
         task_t12(&seeds, trans, if smoke { 5 } else { 25 }),
+        task_t13(if smoke { 10 } else { 50 }, trans),
     ];
     out
 }

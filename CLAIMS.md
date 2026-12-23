@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v5.0.0
+# Claims Ledger — jepa-neuralese v6.0.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -9,7 +9,8 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | T9 | SJ-1b đo trực tiếp bằng CCA trên content variables | `T9.{learned,oracle}_rho_sum_top4_mean`, `T9.rho_gap_mean=0.035` | `gen_content_batch` sinh nhãn + vị trí thật; encoder huấn luyện trên chính batch đó |
 | SJ-2 | Collapse ⇔ ρ dồn về 0; đo bằng entropy phổ | `T2.effective_rank_mean=4.99`, `T2.collapse_entropy_mean=1.60` | Synthetic, d=16; v1.4 thêm by-chứng T1-ViT ER≈1.07 |
 | SJ-3 | Predictor (h_t,h_{t+1}) = EDMD/Koopman | `T4.relative_error_mean=0.00416`, `T4.sj3_gate_pass=1` | Pendulum, chuẩn = tuyến tính hoá giải tích; Lorenz chỉ định tính |
-| SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T4b.lowrho_angle_mean=0.526±0.343`, `T4b.principal_angle_mean=0.571±0.475`, `T4b.z_norm_mean=0.102` | **Inconclusive** — v1.7 so z với đúng hướng canonical ρ thấp trong target space thay vì hướng phương sai nhỏ của context; góc ~30° nhưng phương sai lớn, không khẳng định được |
+| SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T13.angle_mean=0.829`, `CI95=[0.717,0.942]`, `T13.null_angle_mean=0.795`, `T13.beat_null_fraction=0.44` | **Bị bác bỏ (50 seed)** trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (44% < 50%), CI chứa null. Rút lại trạng thái "inconclusive" của v1.7 |
+| T13 | Kiểm định thống kê SJ-4 (50 seed + bootstrap + null) | `T13.*` ở trên | 2000 bootstrap resamples, null = hướng ngẫu nhiên cùng không gian; `z_norm=0.103` (z có tín hiệu nhưng sai hướng) |
 
 | SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T11.*_true_success_mean` | **Không được ủng hộ dưới đánh giá thật**: mọi planner học được 0.6, oracle 1.0; metric ρ không hơn uniform. T10's metric advantage (0.4 vs 0.2) là artifact của việc đo trên model-predicted cost |
 | T12 | Phân rã khoảng cách 0.6→1.0 bằng ngân sách CEM | `T12.{Linear,Lifted}_{small,large}_true_success_mean`, `T12.lifted_rmse_{1step,25step}` | Lifted 96×6 đạt **0.8** true success; Linear 0.6 cả hai ngân sách; RMSE 0.0058→0.0424 qua 25 bước → nút thắt chính là **ngân sách tối ưu**, không phải model |
@@ -53,6 +54,7 @@ them depended on trained encoder weights.
 - **v1.6.0** thêm T7 (`ObservablePendulum` [sin,cos,ω]) loại confound thiếu vận tốc; schema `1.6.0`.
 - **v1.7.0** SJ-4 đo lại với `canonical_directions` đúng; schema `1.7.0`.
 - **v1.8.0** thêm T8 (EDMD lifted-space) — SJ-5 bác bỏ lần 4; schema `1.8.0`.
+- **v6.0.0** T13 kiểm định SJ-4 với 50 seed + bootstrap CI + null: không vượt ngẫu nhiên → SJ-4 bị bác bỏ; schema `6.0.0`, SHA `aca31f3fb3aa4f08…`.
 - **v5.0.0** T12 phân rã gap planning: Lifted + CEM lớn đạt 0.8; schema `5.0.0`, SHA `c14edf9c879b6747…`.
 - **v4.0.0** hiệu chỉnh đánh giá planner: execute thật → mọi planner 0.6, oracle 1.0; metric ρ không còn lợi thế. Schema `4.0.0`, SHA `ab803525540b94c9…`.
 - **v3.0.0** thêm T10 cô lập metric: ρ/precision 0.4 > Euclid 0.2 (sau bị xác định là artifact đo); schema `3.0.0`.

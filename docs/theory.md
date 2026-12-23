@@ -1,6 +1,6 @@
 # Field Guide — JEPA từ A tới Spectral
 
-Mười chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
+Mười ba chương, mỗi chương nối trực tiếp tới một module trong `crates/jepa-core`.
 
 ## Chương 1 — Tại sao không dự đoán pixel?
 Encoder dự đoán embedding của phần bị che. Lõi: `objectives::jepa_l2`. Chạy: `cargo test --release -p jepa-core`.
@@ -34,6 +34,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
+
+## Chương 23 — T13: SJ-4 bị bác bỏ có thống kê (v6.0)
+5 seed là không đủ. T13 chạy 50 seed + 2000 bootstrap resamples + null hướng ngẫu nhiên: góc **0.829**, CI95 **[0.717, 0.942]**, null **0.795**, z thắng null **44%** (< 50%). `z_norm=0.103` → z mang tín hiệu nhưng **không căn chỉnh** với low-ρ. SJ-4 bị bác bỏ, không còn "inconclusive".
 
 ## Chương 22 — T12: ngân sách CEM, không phải lỗi model (v5.0)
 T12 đổi ngân sách CEM (24×3 → 96×6) và model (Linear vs EDMD Lifted), luôn chấm bằng môi trường thật: Linear 0.6 ở cả hai; Lifted 0.6 → **0.8**; oracle 1.0. RMSE lifted 1 bước 0.0058 → 25 bước 0.0424 (~7×). Khoảng cách 0.6→1.0 chủ yếu do **ngân sách tối ưu**, không phải độ chính xác của world model SJ-3.
