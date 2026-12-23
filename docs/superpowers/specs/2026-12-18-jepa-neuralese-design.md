@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 30. Addendum v5.0.0 (2026-12-23)
+
+T12 phân rã gap planning 0.6→1.0: Lifted + CEM 96×6 đạt **0.8** true success (Linear 0.6 cả hai ngân sách; Lifted 24×3 = 0.6); RMSE 0.0058→0.0424 qua 25 bước. Kết luận: nút thắt còn lại là **ngân sách tối ưu CEM**, không phải world model SJ-3. Nhiều negative result trước bị giới hạn bởi 24×3 CEM. Schema `5.0.0`, SHA `c14edf9c879b6747…`.
+
 ## 29. Addendum v4.0.0 (2026-12-22)
 
 Hiệu chỉnh phương pháp luận: T5–T10 chấm success bằng cost dự báo của model, oracle dùng `simulate()` thật. T11 execute action thật + receding horizon: mọi planner học được **0.6**, oracle **1.0**; lợi thế metric ρ của T10 biến mất → artifact phép đo. SJ-5 trở lại **not supported** dưới đánh giá công bằng. Schema `4.0.0`, SHA `ab803525540b94c9…`.

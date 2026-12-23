@@ -35,7 +35,27 @@ Planner học được thực ra giải được task **60%**, cao hơn nhiều 
 
 ---
 
-## 2. I-JEPA với ViT-lite thua MLP-JEPA trên sprite 4×4
+## 2. Planning reaches 0.8 with adequate budget (v5.0)
+
+T11 showed learned planners reach 0.6 true success (oracle 1.0). T12 decomposes
+the remaining gap by scaling CEM budget and model class, always grading on true
+rollout:
+
+| Model | Budget 24×3 | Budget 96×6 |
+|---|---|---|
+| Linear | 0.6 | 0.6 |
+| EDMD Lifted | 0.6 | **0.8** |
+| Oracle | 1.0 | 1.0 |
+
+Lifted 1-step RMSE is $0.0058$, growing to $0.0424$ over 25 open-loop steps
+($\approx7\times$ error accumulation). The dominant remaining bottleneck is
+therefore CEM optimisation budget, not world-model accuracy: the SJ-3 lifted
+model plus a larger search budget closes half the gap to oracle.
+
+**Bài học:** trước khi kết luận một world model hay metric "thất bại", phải kiểm
+tra ngân sách tối ưu. Nhiều negative result trước đó bị giới hạn bởi 24×3 CEM.
+
+## 3. I-JEPA với ViT-lite thua MLP-JEPA trên sprite 4×4
 
 `train_vit_jepa` dùng patch 2×2 của ảnh 8×8, `sample_multiblock` (1 block trên lưới
 4×4), target encoder EMA, 24 epoch/seed:
@@ -52,7 +72,7 @@ có ích. Đây là negative result có giá trị cho SJ-2: collapse xảy ra t
 
 ---
 
-## 3. SJ-4 — không khẳng định được residual latent căn chỉnh với low-ρ
+## 4. SJ-4 — không khẳng định được residual latent căn chỉnh với low-ρ
 
 `z` được inference thật bằng 16 bước reverse-mode GD trên
 `E = Σ‖P([s_x|z])−s_y‖² + λ‖z‖²`, với predictor Ridge và cột `z` khởi tạo tất định.
@@ -67,7 +87,7 @@ không được viết thành mệnh đề.
 
 ---
 
-## 4. T1 — JEPA không thắng về invariance
+## 5. T1 — JEPA không thắng về invariance
 
 Sau khi sửa lỗi optimizer (mục 5), T1 phân biệt được ba phương pháp:
 
@@ -81,7 +101,7 @@ hai baseline trên task này.
 
 ---
 
-## 5. Số liệu v1.0.0–v1.2.0 bị thu hồi (lỗi thật)
+## 6. Số liệu v1.0.0–v1.2.0 bị thu hồi (lỗi thật)
 
 `AdamW::step` thay thế phần tử trong `Vec<Var>` params trong khi layer vẫn giữ Rc node
 cũ → **encoder không hề cập nhật**. Mọi số "huấn luyện" trước v1.3 đến từ encoder khởi

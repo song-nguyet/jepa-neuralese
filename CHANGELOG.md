@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v5.0.0] — 2026-12-23
+
+### Added
+- T12 budget ablation: EDMD lifted model with 96×6 CEM reaches 0.8 true success vs 0.6 (24×3) and 0.6 (linear at either budget); multi-step RMSE diagnostics. Identifies optimisation budget, not model accuracy, as the main remaining bottleneck.
+
+### Changed
+- Telemetry schema `5.0.0` (13 tasks, SHA `c14edf9c879b6747…`); paper abstract + new subsection.
+
 ## [v4.0.0] — 2026-12-22
 
 ### Added

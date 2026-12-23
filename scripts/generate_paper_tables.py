@@ -23,6 +23,8 @@ PRETTY = {
     "T9": "Direct SJ-1b CCA test on true content variables",
     "T10": "Metric isolation (uniform vs rho vs precision)",
     "T11": "True-environment evaluation + receding horizon",
+    "T12": "CEM budget ablation (true rollout) \\& multi-step RMSE",
+    "T12": "CEM budget ablation + lifted rollout RMSE",
 }
 
 

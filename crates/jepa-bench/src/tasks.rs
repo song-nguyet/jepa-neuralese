@@ -629,6 +629,66 @@ pub fn task_t11(seeds: &[u64], transitions: usize, horizon: usize, short_h: usiz
     TaskResult { name: "T11".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T12 (v5.0): diagnose the remaining 0.6 -> 1.0 planning gap. Varies CEM
+/// budget (samples x iterations) and model class, always grading on TRUE
+/// environment rollout, and measures multi-step model prediction RMSE.
+pub fn task_t12(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    let mut rmse1 = Vec::new();
+    let mut rmse25 = Vec::new();
+    for &seed in seeds {
+        let mut env = ObservablePendulum::new();
+        env.reset(seed + 2100);
+        let traj = collect_transitions(&mut env, seed, transitions);
+        let lin = LinearModel::fit(&traj, 3);
+        let lifted = LiftedModel::fit(&traj, 3);
+        let uniform = vec![1.0f32; 3];
+
+        let n = traj.len();
+        let start = n.saturating_sub(horizon);
+        let suffix = (n - start).max(1) as f32;
+        let mut e1 = 0.0f32;
+        for (o, a, no) in traj.iter().skip(start) {
+            let p = lifted.predict(&Tensor::from_vec(1, 3, o.clone()), *a);
+            for k in 0..3 { let d = p.data[k] - no[k]; e1 += d * d; }
+        }
+        rmse1.push((e1 / (suffix * 3.0)).sqrt());
+
+        let mut cur = Tensor::from_vec(1, 3, traj[start].0.clone());
+        let mut e25 = 0.0f32;
+        for (_, a, no) in traj.iter().skip(start) {
+            cur = lifted.predict(&cur, *a);
+            for k in 0..3 { let d = cur.data[k] - no[k]; e25 += d * d; }
+        }
+        rmse25.push((e25 / (suffix * 3.0)).sqrt());
+
+        for (budget, samples, iters) in [("small", 24usize, 3usize), ("large", 96usize, 6usize)] {
+            for (mname, model) in [("Linear", &lin as &dyn Model), ("Lifted", &lifted as &dyn Model)] {
+                let plan = cem_plan_weighted(&env, model, &env.goal(), &uniform, horizon, samples, iters, seed);
+                let true_cost = env.simulate(&plan.actions);
+                results.entry(format!("{}_{}_true_success", mname, budget))
+                    .or_default().push(if true_cost < 0.2 { 1.0 } else { 0.0 });
+            }
+        }
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_mean", name), m);
+        metrics.insert(format!("{}_std", name), s);
+    }
+    let (r1, r1s) = mean_std(&rmse1);
+    let (r25, r25s) = mean_std(&rmse25);
+    metrics.insert("lifted_rmse_1step".into(), r1);
+    metrics.insert("lifted_rmse_1step_std".into(), r1s);
+    metrics.insert("lifted_rmse_25step".into(), r25);
+    metrics.insert("lifted_rmse_25step_std".into(), r25s);
+    let mut md = BTreeMap::new();
+    md.insert("evaluation".into(), "true environment rollout".into());
+    TaskResult { name: "T12".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -647,6 +707,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t9(&seeds, if smoke { 80 } else { 200 }, d, if smoke { 4 } else { 12 }),
         task_t10(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t11(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
+        task_t12(&seeds, trans, if smoke { 5 } else { 25 }),
     ];
     out
 }

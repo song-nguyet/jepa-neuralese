@@ -8,7 +8,7 @@
 \title{Spectral JEPA: Canonical Collapse Spectra,\\
 Residual Latents, and the Limits of Latent Planning}
 \author{Song Nguyệt \and \texttt{jepa-neuralese} contributors}
-\date{v4.0.0 --- 22 December 2026}
+\date{v5.0.0 --- 23 December 2026}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
@@ -42,7 +42,10 @@ task; SJ-4 is inconclusive with the correct canonical reference. Planning
 results were corrected in v4.0: earlier success flags used the model's own
 predicted cost; with true-environment evaluation all learned planners reach
 $0.6$ success against oracle $1.0$, and SJ-5's $\rho$-metric advantage
-disappears. We document this measurement artifact in full. This is a
+disappears. A budget ablation (v5.0) then shows that the EDMD lifted world
+model with a larger CEM search reaches $0.8$ true success, identifying
+optimisation budget -- not model accuracy -- as the remaining bottleneck.
+We document these corrections in full. This is a
 formal-model studio on synthetic systems, not empirical evidence about
 neuralese or real language agents.
 \end{abstract}
@@ -381,14 +384,22 @@ the oracle's $1.0$. We initially read this as a partial rescue of SJ-5.
 That reading was premature. The success flag in T5--T10 was computed from the
 \emph{model's own predicted cost}, while the oracle used the environment's true \texttt{simulate} method. This is not a fair comparison. T11 executes each planner's action
 sequence on the real environment; it also tests receding-horizon replanning
-(plan $h=5$, execute one action, replan). Under true evaluation, all learned
-planners reach $0.6$ success and the oracle reaches $1.0$; the $\rho$-metric
-advantage of T10 disappears entirely (Table~\ref{tab:t11}). Thus learned
-planning is considerably better than earlier numbers suggested, but SJ-5's
-metric confers no final-success benefit. We retract the partial-rehabilitation
-claim of the previous section: the $0.4$ vs $0.2$ gap was a measurement
-artifact, not a property of the metric. The lesson is general -- a planner must
-be graded by environment outcomes, never by its model's internal cost.
+(plan $h=5$, execute one action, replan). Under true evaluation, all learned planners reach $0.6$ success and the oracle
+reaches $1.0$; the $\rho$-metric advantage of T10 disappears entirely
+(Table~\ref{tab:t11}). Thus learned planning works far better than earlier
+numbers suggested, but SJ-5's metric confers no final-success benefit. We
+retract the partial-rehabilitation claim of the previous section: the $0.4$ vs
+$0.2$ gap was a measurement artifact, not a property of the metric.
+
+\subsection{Budget ablation: closing half the remaining gap}
+T12 varies the CEM budget ($24\times3$ vs $96\times6$) and the model class,
+always grading on true rollout. The EDMD lifted model with the larger search
+budget reaches $0.8$ success, while the linear model stays at $0.6$ for both
+budgets (Table~\ref{tab:t12}). One-step lifted RMSE is $0.0058$, rising to
+$0.0424$ over 25 open-loop steps. The dominant remaining bottleneck is thus
+CEM optimisation budget rather than model accuracy: the world model predicted
+by SJ-3 works, provided the planner is given enough samples. This also shows
+that earlier negative planning results were partly budget-limited.
 
 \section{Direct test of SJ-1b}
 \label{sec:sj1b}

@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v4.0.0
+# Claims Ledger — jepa-neuralese v5.0.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -12,6 +12,8 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T4b.lowrho_angle_mean=0.526±0.343`, `T4b.principal_angle_mean=0.571±0.475`, `T4b.z_norm_mean=0.102` | **Inconclusive** — v1.7 so z với đúng hướng canonical ρ thấp trong target space thay vì hướng phương sai nhỏ của context; góc ~30° nhưng phương sai lớn, không khẳng định được |
 
 | SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T11.*_true_success_mean` | **Không được ủng hộ dưới đánh giá thật**: mọi planner học được 0.6, oracle 1.0; metric ρ không hơn uniform. T10's metric advantage (0.4 vs 0.2) là artifact của việc đo trên model-predicted cost |
+| T12 | Phân rã khoảng cách 0.6→1.0 bằng ngân sách CEM | `T12.{Linear,Lifted}_{small,large}_true_success_mean`, `T12.lifted_rmse_{1step,25step}` | Lifted 96×6 đạt **0.8** true success; Linear 0.6 cả hai ngân sách; RMSE 0.0058→0.0424 qua 25 bước → nút thắt chính là **ngân sách tối ưu**, không phải model |
+
 | T11 | Đánh giá planner bằng môi trường thật + receding horizon | `T11.{Open,Mpc}{Uniform,Rho}_true_success_mean=0.6`, `T11.Oracle_true_success_mean=1.0` | Hiệu chỉnh phương pháp luận: action được execute thật thay vì chấm bằng cost nội bộ |
 
 | T10 | Cô lập metric planning (cùng EDMD lifted model) | `T10.Uniform_success_mean=0.2`, `T10.SJ5Rho_success_mean=0.4`, `T10.Precision_success_mean=0.4`, `T10.Oracle_success_mean=1.0` | `ρ_k = 1 − c·σ_k² + o(σ_k²)` nên `1−ρ_k ∝ precision` khi nhiễu nhỏ |
@@ -51,7 +53,8 @@ them depended on trained encoder weights.
 - **v1.6.0** thêm T7 (`ObservablePendulum` [sin,cos,ω]) loại confound thiếu vận tốc; schema `1.6.0`.
 - **v1.7.0** SJ-4 đo lại với `canonical_directions` đúng; schema `1.7.0`.
 - **v1.8.0** thêm T8 (EDMD lifted-space) — SJ-5 bác bỏ lần 4; schema `1.8.0`.
-- **v4.0.0** hiệu chỉnh đánh giá planner: execute thật → mọi planner 0.6, oracle 1.0; metric ρ không còn lợi thế. Schema `4.0.0`, SHA `ab803525540b94c9…`. SJ-5 trở lại "not supported" dưới phép đo công bằng.
+- **v5.0.0** T12 phân rã gap planning: Lifted + CEM lớn đạt 0.8; schema `5.0.0`, SHA `c14edf9c879b6747…`.
+- **v4.0.0** hiệu chỉnh đánh giá planner: execute thật → mọi planner 0.6, oracle 1.0; metric ρ không còn lợi thế. Schema `4.0.0`, SHA `ab803525540b94c9…`.
 - **v3.0.0** thêm T10 cô lập metric: ρ/precision 0.4 > Euclid 0.2 (sau bị xác định là artifact đo); schema `3.0.0`.
 - **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.

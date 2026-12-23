@@ -1,5 +1,5 @@
 {
-  "schema_version": "4.0.0",
+  "schema_version": "5.0.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 4351.619
+      "wall_clock_ms": 4355.994
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 188.598
+      "wall_clock_ms": 182.298
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 69.302
+      "wall_clock_ms": 70.315
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.682
+      "wall_clock_ms": 0.766
     },
     "T4b": {
       "metrics": {
@@ -141,7 +141,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 15.084
+      "wall_clock_ms": 14.838
     },
     "T6": {
       "metrics": {
@@ -163,7 +163,7 @@
         "env": "NoisyPendulum (second channel noise 0.4)",
         "horizon": "25"
       },
-      "wall_clock_ms": 7.237
+      "wall_clock_ms": 7.188
     },
     "T7": {
       "metrics": {
@@ -186,7 +186,7 @@
         "env": "ObservablePendulum [sin,cos,omega]",
         "horizon": "25"
       },
-      "wall_clock_ms": 8.604
+      "wall_clock_ms": 8.509
     },
     "T8": {
       "metrics": {
@@ -205,7 +205,7 @@
         "horizon": "25",
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]"
       },
-      "wall_clock_ms": 9.910
+      "wall_clock_ms": 9.723
     },
     "T9": {
       "metrics": {
@@ -219,7 +219,7 @@
       "metadata": {
         "content": "one-hot class(4) + normalized position(2)"
       },
-      "wall_clock_ms": 189.769
+      "wall_clock_ms": 182.188
     },
     "T10": {
       "metrics": {
@@ -238,7 +238,7 @@
         "horizon": "25",
         "model": "LiftedModel (fixed across metrics)"
       },
-      "wall_clock_ms": 9.026
+      "wall_clock_ms": 8.690
     },
     "T11": {
       "metrics": {
@@ -257,7 +257,27 @@
         "evaluation": "actions executed on true env (not model-predicted cost)",
         "horizon": "25"
       },
-      "wall_clock_ms": 30.377
+      "wall_clock_ms": 29.411
+    },
+    "T12": {
+      "metrics": {
+        "Lifted_large_true_success_mean": 0.8,
+        "Lifted_large_true_success_std": 0.40000004,
+        "Lifted_small_true_success_mean": 0.6,
+        "Lifted_small_true_success_std": 0.48989794,
+        "Linear_large_true_success_mean": 0.6,
+        "Linear_large_true_success_std": 0.48989794,
+        "Linear_small_true_success_mean": 0.6,
+        "Linear_small_true_success_std": 0.48989794,
+        "lifted_rmse_1step": 0.005823411,
+        "lifted_rmse_1step_std": 0.0019479039,
+        "lifted_rmse_25step": 0.042436928,
+        "lifted_rmse_25step_std": 0.03556928
+      },
+      "metadata": {
+        "evaluation": "true environment rollout"
+      },
+      "wall_clock_ms": 29.129
     }
   }
 }

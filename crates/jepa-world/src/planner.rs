@@ -35,6 +35,7 @@ pub fn cem_plan<E: Env, M: Model>(
     iterations: usize,
     seed: u64,
 ) -> PlanResult {
+    assert!(samples > 0, "samples must be greater than zero");
     let mut rng = Pcg32::new(seed);
     let (lo, hi) = env.action_range();
     let mut mean = vec![0.0f32; horizon];
@@ -74,14 +75,13 @@ pub fn cem_plan<E: Env, M: Model>(
             std[t] = (candidates[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
         }
     }
-    // Evaluate the recommendation on the real env via true cost proxy.
     let success = best_cost < 0.3 && best_actions.iter().all(|a| a.is_finite());
     PlanResult { actions: best_actions, success, final_cost: best_cost }
 }
 
 /// CEM planner with an explicit dimension-weighted goal distance.
 /// Holds the world model and sampling budget fixed so only the metric changes.
-pub fn cem_plan_weighted<E: Env, M: Model>(
+pub fn cem_plan_weighted<E: Env, M: Model + ?Sized>(
     env: &E,
     model: &M,
     goal: &[f32],
@@ -91,6 +91,7 @@ pub fn cem_plan_weighted<E: Env, M: Model>(
     iterations: usize,
     seed: u64,
 ) -> PlanResult {
+    assert!(samples > 0, "samples must be greater than zero");
     let mut rng = Pcg32::new(seed);
     let (lo, hi) = env.action_range();
     let mut mean = vec![0.0f32; horizon];

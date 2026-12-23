@@ -46,3 +46,12 @@ fn spectral_model_is_stable_and_comparable() {
     let b = lin.predict(&obs, 0.3);
     assert_eq!((a.rows, a.cols), (b.rows, b.cols));
 }
+
+#[test]
+#[should_panic(expected = "samples must be greater than zero")]
+fn cem_rejects_zero_samples() {
+    let mut e = Pendulum::new();
+    e.reset(1);
+    let model = LinearModel::fit(&collect_transitions(&mut e, 1, 8), 2);
+    let _ = cem_plan(&e, &model, 5, 0, 1, 1);
+}
