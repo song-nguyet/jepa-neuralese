@@ -35,6 +35,9 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.2 ở H=25).
 
+## Chương 24 — T14: khép planning ở 1.0 = oracle (v7.0)
+Đường cong ngân sách với EDMD lifted model: open-loop CEM 24×3 → 0.6, 96×6 → 0.8, **192×10 → 1.0**, ngang oracle; receding MPC 0.8 ở mọi budget. Kết luận cuối: world model mà SJ-3 dự đoán là **đủ** cho planning trên hệ này; chỉ cần ngân sách tìm kiếm, không cần metric ρ đặc biệt.
+
 ## Chương 23 — T13: SJ-4 bị bác bỏ có thống kê (v6.0)
 5 seed là không đủ. T13 chạy 50 seed + 2000 bootstrap resamples + null hướng ngẫu nhiên: góc **0.829**, CI95 **[0.717, 0.942]**, null **0.795**, z thắng null **44%** (< 50%). `z_norm=0.103` → z mang tín hiệu nhưng **không căn chỉnh** với low-ρ. SJ-4 bị bác bỏ, không còn "inconclusive".
 

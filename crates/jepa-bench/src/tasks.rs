@@ -764,6 +764,52 @@ pub fn task_t13(n_seeds: usize, transitions: usize) -> TaskResult {
     TaskResult { name: "T13".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T14 (v7.0): budget-scaling curve and receding-horizon combination to test
+/// whether the EDMD lifted world model can match the oracle at 1.0.
+pub fn task_t14(seeds: &[u64], transitions: usize, horizon: usize, short_h: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let mut env = ObservablePendulum::new();
+        env.reset(seed + 2500);
+        let traj = collect_transitions(&mut env, seed, transitions);
+        let lifted = LiftedModel::fit(&traj, 3);
+        let uniform = vec![1.0f32; 3];
+        for (label, samples, iters) in [
+            ("24x3", 24usize, 3usize),
+            ("96x6", 96usize, 6usize),
+            ("192x10", 192usize, 10usize),
+        ] {
+            let plan = cem_plan_weighted(&env, &lifted, &env.goal(), &uniform, horizon, samples, iters, seed);
+            let true_cost = env.simulate(&plan.actions);
+            results.entry(format!("open_{}", label)).or_default()
+                .push(if true_cost < 0.2 { 1.0 } else { 0.0 });
+
+            let mut e = ObservablePendulum::new();
+            e.reset(seed + 2500);
+            for _ in 0..horizon {
+                let p = cem_plan_weighted(&e, &lifted, &e.goal(), &uniform, short_h, samples, iters, seed);
+                if let Some(&a) = p.actions.first() { e.step(a); }
+            }
+            let mpc_cost = e.goal_dist();
+            results.entry(format!("mpc_{}", label)).or_default()
+                .push(if mpc_cost < 0.2 { 1.0 } else { 0.0 });
+        }
+        let oracle = oracle_plan(&env, horizon, 64, seed);
+        results.entry("oracle".to_string()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("model".into(), "LiftedModel (EDMD)".into());
+    md.insert("evaluation".into(), "true environment".into());
+    TaskResult { name: "T14".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
@@ -784,6 +830,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t11(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
         task_t12(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t13(if smoke { 10 } else { 50 }, trans),
+        task_t14(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
     ];
     out
 }

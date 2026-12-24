@@ -48,12 +48,13 @@ rollout:
 | Oracle | 1.0 | 1.0 |
 
 Lifted 1-step RMSE is $0.0058$, growing to $0.0424$ over 25 open-loop steps
-($\approx7\times$ error accumulation). The dominant remaining bottleneck is
-therefore CEM optimisation budget, not world-model accuracy: the SJ-3 lifted
-model plus a larger search budget closes half the gap to oracle.
+($\approx7\times$ error accumulation). T14 extends the curve to $192\times10$
+CEM and reaches **$1.0$ true success, matching the oracle**. The dominant
+bottleneck was therefore CEM optimisation budget, not world-model accuracy:
+the SJ-3 lifted model is sufficient, and no special SJ-5 metric is needed.
 
 **Bài học:** trước khi kết luận một world model hay metric "thất bại", phải kiểm
-tra ngân sách tối ưu. Nhiều negative result trước đó bị giới hạn bởi 24×3 CEM.
+tra ngân sách tối ưu. T14 chứng minh điều này: 24×3 → 0.6, 96×6 → 0.8, 192×10 → **1.0 = oracle**.
 
 ## 3. I-JEPA với ViT-lite thua MLP-JEPA trên sprite 4×4
 

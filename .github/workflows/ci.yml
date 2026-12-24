@@ -18,6 +18,8 @@ jobs:
           cargo build --release
           ./target/release/jepa-cli verify-all ./artifacts
           python3 -c "import json; d=json.load(open('artifacts/telemetry.json')); print(d['schema_version'], list(d['tasks']))"
+      - name: Regenerate paper tables on this platform's libm
+        run: python3 scripts/generate_paper_tables.py
       - name: Python wrapper tests
         run: python3 -m unittest discover -s tests -v
       - name: Build forward-only WASM studio kernel

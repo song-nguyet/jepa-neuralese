@@ -321,6 +321,10 @@ Sau khi v1.0.0 được tag, các hạng mục đã dời lại ở §6/§13 đ�
 
 Không thay đổi các mệnh đề SJ-1/SJ-2/SJ-3 hay kết quả SJ-5 (vẫn không được ủng hộ). PDF paper vẫn do Tectonic trong CI biên dịch.
 
+## 32. Addendum v7.0.0 (2026-12-24)
+
+T14 khép vòng planning: EDMD lifted + CEM 24×3 → 0.6, 96×6 → 0.8, **192×10 → 1.0 = oracle**. World model SJ-3 là đủ; không cần metric ρ đặc biệt. Cũng sửa CI (sinh bảng trước test) và tolerance test để tránh lệch 1 ULP giữa Android/Ubuntu (v6.0 CI từng fail vì `T9.rho_gap_std` 0.0207 vs 0.0208). Schema `7.0.0`, SHA `e5b1cc15de32e6a6…`.
+
 ## 31. Addendum v6.0.0 (2026-12-23)
 
 T13 settle SJ-4 bằng thống kê: 50 seed, 2000 bootstrap, null ngẫu nhiên → góc 0.829, CI95 [0.717, 0.942], null 0.795, z thắng null 44%. `z_norm=0.103` có tín hiệu nhưng sai hướng → **SJ-4 bị bác bỏ** có sức mạnh thống kê; rút lại "inconclusive". Đây là tuyên bố cuối cùng được settle: SJ-1/2/3 verified, SJ-1b weak support, SJ-4 refuted, SJ-5 not supported. Schema `6.0.0`, SHA `aca31f3fb3aa4f08…`.

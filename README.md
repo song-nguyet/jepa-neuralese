@@ -25,6 +25,8 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
 
+**v7.0 planning closed:** the budget-scaling curve (T14) shows the EDMD lifted world model reaching **1.0 true success at 192×10 CEM** — matching the oracle — along 0.6 (24×3) → 0.8 (96×6) → 1.0 (192×10). The world model predicted by SJ-3 is sufficient; SJ-5's special metric was never necessary. Schema `7.0.0`.
+
 **v6.0 statistical test of SJ-4:** with 50 seeds, 2000 bootstrap resamples and a random-direction null, the inferred residual latent is *no better than chance* at aligning with the low-ρ canonical direction (angle 0.829, 95% CI [0.717, 0.942], null 0.795, beats null in 44% of seeds). SJ-4 is refuted on this synthetic system. Schema `6.0.0`.
 
 **v5.0 budget ablation:** with true-environment grading, the EDMD lifted world model plus a larger CEM budget (96×6 vs 24×3) reaches **0.8** success versus 0.6 for small budget and 0.6 for the linear model at either budget. Lifted 1-step RMSE 0.0058 grows to 0.0424 over 25 steps — the remaining gap to oracle 1.0 is mainly CEM optimisation budget, not model accuracy. Schema `5.0.0`.

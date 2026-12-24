@@ -3,6 +3,17 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v7.0.0] — 2026-12-24
+
+### Added
+- T14 budget-scaling curve: EDMD lifted + open-loop CEM reaches 1.0 true success at 192×10 (0.6 at 24×3, 0.8 at 96×6), matching the oracle. Planning loop closed.
+
+### Fixed
+- CI regenerates `paper/tables.tex` before Python tests; doc-number tests use ±0.01 tolerance to survive cross-platform libm ULP differences.
+
+### Changed
+- Telemetry schema `7.0.0` (15 tasks, SHA `e5b1cc15de32e6a6…`).
+
 ## [v6.0.0] — 2026-12-23
 
 ### Added

@@ -1,5 +1,5 @@
 {
-  "schema_version": "6.0.0",
+  "schema_version": "7.0.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 4550.534
+      "wall_clock_ms": 5019.284
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 189.612
+      "wall_clock_ms": 218.176
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 69.485
+      "wall_clock_ms": 86.083
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.806
+      "wall_clock_ms": 0.836
     },
     "T4b": {
       "metrics": {
@@ -84,7 +84,7 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 4.322
+      "wall_clock_ms": 4.842
     },
     "T5": {
       "metrics": {
@@ -141,7 +141,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 14.904
+      "wall_clock_ms": 18.377
     },
     "T6": {
       "metrics": {
@@ -163,7 +163,7 @@
         "env": "NoisyPendulum (second channel noise 0.4)",
         "horizon": "25"
       },
-      "wall_clock_ms": 7.243
+      "wall_clock_ms": 8.780
     },
     "T7": {
       "metrics": {
@@ -186,7 +186,7 @@
         "env": "ObservablePendulum [sin,cos,omega]",
         "horizon": "25"
       },
-      "wall_clock_ms": 8.640
+      "wall_clock_ms": 10.582
     },
     "T8": {
       "metrics": {
@@ -205,7 +205,7 @@
         "horizon": "25",
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]"
       },
-      "wall_clock_ms": 9.987
+      "wall_clock_ms": 12.086
     },
     "T9": {
       "metrics": {
@@ -219,7 +219,7 @@
       "metadata": {
         "content": "one-hot class(4) + normalized position(2)"
       },
-      "wall_clock_ms": 192.258
+      "wall_clock_ms": 220.980
     },
     "T10": {
       "metrics": {
@@ -238,7 +238,7 @@
         "horizon": "25",
         "model": "LiftedModel (fixed across metrics)"
       },
-      "wall_clock_ms": 8.871
+      "wall_clock_ms": 10.641
     },
     "T11": {
       "metrics": {
@@ -257,7 +257,7 @@
         "evaluation": "actions executed on true env (not model-predicted cost)",
         "horizon": "25"
       },
-      "wall_clock_ms": 29.699
+      "wall_clock_ms": 35.621
     },
     "T12": {
       "metrics": {
@@ -277,7 +277,7 @@
       "metadata": {
         "evaluation": "true environment rollout"
       },
-      "wall_clock_ms": 29.908
+      "wall_clock_ms": 35.324
     },
     "T13": {
       "metrics": {
@@ -295,7 +295,30 @@
       "metadata": {
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 40.776
+      "wall_clock_ms": 45.446
+    },
+    "T14": {
+      "metrics": {
+        "mpc_192x10_success_mean": 0.8,
+        "mpc_192x10_success_std": 0.4,
+        "mpc_24x3_success_mean": 0.8,
+        "mpc_24x3_success_std": 0.4,
+        "mpc_96x6_success_mean": 0.8,
+        "mpc_96x6_success_std": 0.4,
+        "open_192x10_success_mean": 1,
+        "open_192x10_success_std": 0,
+        "open_24x3_success_mean": 0.6,
+        "open_24x3_success_std": 0.48989794,
+        "open_96x6_success_mean": 0.8,
+        "open_96x6_success_std": 0.40000004,
+        "oracle_success_mean": 1,
+        "oracle_success_std": 0
+      },
+      "metadata": {
+        "evaluation": "true environment",
+        "model": "LiftedModel (EDMD)"
+      },
+      "wall_clock_ms": 598.409
     }
   }
 }
