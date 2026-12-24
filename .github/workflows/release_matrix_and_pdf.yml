@@ -28,7 +28,9 @@ jobs:
           path: JEPA_Neuralese_Paper.pdf
 
   binaries:
+    timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -43,6 +45,7 @@ jobs:
 
   release:
     needs: [paper, binaries]
+    if: ${{ !cancelled() && needs.paper.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
