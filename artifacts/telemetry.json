@@ -1,38 +1,38 @@
 {
-  "schema_version": "7.0.0",
+  "schema_version": "8.0.0",
   "tasks": {
     "T1": {
       "metrics": {
-        "jepa_invariance_mean": 0.71282053,
-        "jepa_invariance_std": 0.015916338,
+        "jepa_invariance_mean": 0.7128204,
+        "jepa_invariance_std": 0.015916336,
         "jepa_probe_mean": 0.89,
         "jepa_probe_std": 0.13564661,
         "mae_invariance_mean": 0.71731937,
-        "mae_invariance_std": 0.014949196,
+        "mae_invariance_std": 0.014949207,
         "mae_probe_mean": 0.821,
         "mae_probe_std": 0.062880844,
         "simclr_invariance_mean": 0.7251393,
-        "simclr_invariance_std": 0.015584842,
+        "simclr_invariance_std": 0.015584876,
         "simclr_probe_mean": 0.88500005,
         "simclr_probe_std": 0.10917877,
-        "vit_er_mean": 1.0674344,
-        "vit_er_std": 0.030712182,
-        "vit_invariance_mean": 0.40966338,
-        "vit_invariance_std": 0.11629363,
-        "vit_probe_mean": 0.296,
-        "vit_probe_std": 0.052096065
+        "vit_er_mean": 1.3514278,
+        "vit_er_std": 0.3875386,
+        "vit_invariance_mean": 0.3829003,
+        "vit_invariance_std": 0.088128164,
+        "vit_probe_mean": 0.33900002,
+        "vit_probe_std": 0.061188236
       },
       "metadata": {
       },
-      "wall_clock_ms": 5019.284
+      "wall_clock_ms": 5860.415
     },
     "T2": {
       "metrics": {
-        "collapse_entropy_mean": 1.6015437,
-        "collapse_entropy_std": 0.110754825,
+        "collapse_entropy_mean": 1.6015441,
+        "collapse_entropy_std": 0.110754885,
         "diverged_count": 0,
-        "effective_rank_mean": 4.989968,
-        "effective_rank_std": 0.51971793,
+        "effective_rank_mean": 4.9899716,
+        "effective_rank_std": 0.51971847,
         "knn_mean": 1,
         "knn_std": 0,
         "linear_probe_mean": 0.6980001,
@@ -40,12 +40,12 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 218.176
+      "wall_clock_ms": 250.301
     },
     "T3": {
       "metrics": {
-        "future_latent_mse_mean": 2.2503877,
-        "future_latent_mse_std": 0.55538166,
+        "future_latent_mse_mean": 2.250388,
+        "future_latent_mse_std": 0.5553821,
         "linear_probe_mean": 0.390625,
         "linear_probe_std": 0.04941059
       },
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 86.083
+      "wall_clock_ms": 100.586
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.836
+      "wall_clock_ms": 0.891
     },
     "T4b": {
       "metrics": {
@@ -84,12 +84,12 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 4.842
+      "wall_clock_ms": 5.617
     },
     "T5": {
       "metrics": {
         "EigenMpc_H25_cost_mean": 20.225967,
-        "EigenMpc_H25_cost_std": 18.519194,
+        "EigenMpc_H25_cost_std": 18.519196,
         "EigenMpc_H25_success_mean": 0.2,
         "EigenMpc_H25_success_std": 0.4,
         "EigenMpc_H5_cost_mean": 4.40821,
@@ -129,11 +129,11 @@
         "Random_H5_success_mean": 0.4,
         "Random_H5_success_std": 0.48989797,
         "SpectralMpc_H25_cost_mean": 20.222363,
-        "SpectralMpc_H25_cost_std": 18.519314,
+        "SpectralMpc_H25_cost_std": 18.519312,
         "SpectralMpc_H25_success_mean": 0.2,
         "SpectralMpc_H25_success_std": 0.4,
-        "SpectralMpc_H5_cost_mean": 4.408003,
-        "SpectralMpc_H5_cost_std": 4.1288257,
+        "SpectralMpc_H5_cost_mean": 4.4080024,
+        "SpectralMpc_H5_cost_std": 4.128825,
         "SpectralMpc_H5_success_mean": 0.4,
         "SpectralMpc_H5_success_std": 0.48989797
       },
@@ -141,7 +141,7 @@
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4"
       },
-      "wall_clock_ms": 18.377
+      "wall_clock_ms": 22.024
     },
     "T6": {
       "metrics": {
@@ -163,7 +163,7 @@
         "env": "NoisyPendulum (second channel noise 0.4)",
         "horizon": "25"
       },
-      "wall_clock_ms": 8.780
+      "wall_clock_ms": 10.654
     },
     "T7": {
       "metrics": {
@@ -186,7 +186,7 @@
         "env": "ObservablePendulum [sin,cos,omega]",
         "horizon": "25"
       },
-      "wall_clock_ms": 10.582
+      "wall_clock_ms": 13.383
     },
     "T8": {
       "metrics": {
@@ -205,21 +205,21 @@
         "horizon": "25",
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]"
       },
-      "wall_clock_ms": 12.086
+      "wall_clock_ms": 14.854
     },
     "T9": {
       "metrics": {
-        "learned_rho_sum_top4_mean": 3.9537277,
-        "learned_rho_sum_top4_std": 0.020540213,
+        "learned_rho_sum_top4_mean": 3.9537282,
+        "learned_rho_sum_top4_std": 0.02055791,
         "oracle_rho_sum_top4_mean": 3.9883473,
         "oracle_rho_sum_top4_std": 0.00034826974,
-        "rho_gap_mean": 0.03461957,
-        "rho_gap_std": 0.020751426
+        "rho_gap_mean": 0.034619235,
+        "rho_gap_std": 0.02076932
       },
       "metadata": {
         "content": "one-hot class(4) + normalized position(2)"
       },
-      "wall_clock_ms": 220.980
+      "wall_clock_ms": 253.450
     },
     "T10": {
       "metrics": {
@@ -238,7 +238,7 @@
         "horizon": "25",
         "model": "LiftedModel (fixed across metrics)"
       },
-      "wall_clock_ms": 10.641
+      "wall_clock_ms": 12.308
     },
     "T11": {
       "metrics": {
@@ -257,7 +257,7 @@
         "evaluation": "actions executed on true env (not model-predicted cost)",
         "horizon": "25"
       },
-      "wall_clock_ms": 35.621
+      "wall_clock_ms": 42.582
     },
     "T12": {
       "metrics": {
@@ -277,7 +277,7 @@
       "metadata": {
         "evaluation": "true environment rollout"
       },
-      "wall_clock_ms": 35.324
+      "wall_clock_ms": 42.985
     },
     "T13": {
       "metrics": {
@@ -295,7 +295,7 @@
       "metadata": {
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 45.446
+      "wall_clock_ms": 54.177
     },
     "T14": {
       "metrics": {
@@ -318,7 +318,7 @@
         "evaluation": "true environment",
         "model": "LiftedModel (EDMD)"
       },
-      "wall_clock_ms": 598.409
+      "wall_clock_ms": 723.583
     }
   }
 }

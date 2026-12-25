@@ -3,6 +3,24 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.0.0] — 2026-12-25
+
+### Added
+- Arithmetic-only (no-`libm`) Box-Muller in `crates/jepa-core/src/rng.rs` (`log_unit`, `newton_root`, `angle_pair`) with `determinism_no_libm` golden-bit regression lock scanning `next_gauss` and all three helpers.
+- 7-tab Live Studio (`docs/index.html`: adds Claims & Statistics and Planning Curve tabs) backed by deterministic `scripts/generate_studio_data.py` → `docs/studio_data.json` (metrics-only SHA `f303476338a5f87a…`).
+- Copied `assets/social_preview_1280x640.png` → `docs/social_preview_1280x640.png` so relative `og:image` works when `docs/` is the GitHub Pages root.
+
+### Fixed
+- `docs/index.html`: `st.formal_model` → `st.formal_model_studio` and `og:image` set to `social_preview_1280x640.png`.
+- `tests/test_artifacts.py`: schema check bumped to `8.0.0`; `test_studio_data_deterministic` writes to `tempfile.TemporaryDirectory()` instead of overwriting `docs/studio_data.json`.
+- `crates/jepa-core/src/rng.rs`: corrected `log_unit` / `angle_pair` doc comments and removed unused final `state` assignment in `reference_pair`.
+- `scripts/generate_studio_data.py`: stripped stale internal brief comment.
+- `CLAIMS.md`: fixed `by-chứng` typo → `bằng chứng`.
+
+### Changed
+- Telemetry schema `8.0.0` (15 tasks, file SHA `38831b33f41e01d1…`, metrics-only SHA `f303476338a5f87a…`); `paper/tables.tex`, `CLAIMS.md`, `NEGATIVE_RESULTS.md`, `REPRO.md`, and `README.md` synced.
+- `T1-ViT` variance disclosure: the `v7→v8` shift (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`, `vit_invariance_mean 0.410→0.383`) reflects chaotic 5-seed `VitLite` variance (3/25 = 12% escape rate in both `v7` and `v8`, Welch `p≈0.76`), not an architectural improvement.
+
 ## [v7.0.0] — 2026-12-24
 
 ### Added

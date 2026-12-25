@@ -15,7 +15,7 @@ class TestTelemetry(unittest.TestCase):
         self.d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "7.0.0")
+        self.assertEqual(self.d["schema_version"], "8.0.0")
         self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14"})
 
     def test_all_finite(self):
@@ -63,13 +63,75 @@ class TestTelemetry(unittest.TestCase):
         self.assertTrue(self._has_number(text, t["T6"]["metrics"]["spectral_gap_mean"]))
 
     def test_studio_static(self):
+        import re
         html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-        for tab in ["v-mask", "v-train", "v-spectrum", "v-planner", "v-video"]:
-            self.assertIn(tab, html)
-        self.assertIn("telemetry.json", html)
+        tabs = set(re.findall(r'data-v="([^"]+)"', html))
+        self.assertEqual(tabs, {"mask", "train", "spectrum", "planner", "video", "claims", "curve"})
+        for tab in tabs:
+            self.assertIn(f'id="v-{tab}"', html)
+        self.assertIn("studio_data.json", html)
         self.assertNotIn("cdn.", html.lower())
+        self.assertNotIn("https://", html.lower())
+        self.assertNotIn("http://", html.lower())
         wasm = ROOT / "docs" / "jepa_studio.wasm"
         self.assertGreater(wasm.stat().st_size, 1000)
+
+    def test_studio_data_deterministic(self):
+        import hashlib
+        import subprocess
+        import tempfile
+        script = ROOT / "scripts" / "generate_studio_data.py"
+        loader = (
+            "import importlib.util, pathlib, sys; "
+            "spec = importlib.util.spec_from_file_location('gen', sys.argv[1]); "
+            "mod = importlib.util.module_from_spec(spec); "
+            "spec.loader.exec_module(mod); "
+            "mod.OUT = pathlib.Path(sys.argv[2]); "
+            "mod.main()"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            shas = []
+            for i in range(2):
+                out = Path(tmp) / f"studio_data_{i}.json"
+                subprocess.run(
+                    [sys.executable, "-c", loader, str(script), str(out)],
+                    check=True, capture_output=True, text=True,
+                )
+                shas.append(hashlib.sha256(out.read_bytes()).hexdigest())
+        self.assertEqual(shas[0], shas[1], "generate_studio_data.py is not deterministic")
+
+    def test_studio_data_keys_and_values(self):
+        import hashlib
+        d = json.loads((ROOT / "docs" / "studio_data.json").read_text(encoding="utf-8"))
+        required = {
+            "schema_version", "source_schema_version", "telemetry_sha256", "seeds", "task_ids",
+            "evidence_status", "claim_ledger_checks",
+            "SJ-1", "SJ-1b", "SJ-2", "SJ-3", "SJ-4", "SJ-5",
+            "sj4_bootstrap_ci", "sj1b_cca", "metric_isolation", "true_evaluation",
+            "budget_ablation", "planning_curve", "tasks",
+        }
+        self.assertTrue(required <= set(d), f"missing keys: {sorted(required - set(d))}")
+        raw = json.loads((ROOT / "artifacts" / "telemetry.json").read_text(encoding="utf-8"))
+        self.assertEqual(d["source_schema_version"], raw["schema_version"])
+        self.assertEqual(d["task_ids"], list(raw["tasks"]))
+        self.assertEqual(d["seeds"], [0, 1, 2, 3, 4])
+        canonical = json.dumps({k: v["metrics"] for k, v in raw["tasks"].items()},
+                               sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        self.assertEqual(d["telemetry_sha256"], hashlib.sha256(canonical.encode("utf-8")).hexdigest())
+        self.assertEqual(len(d["claim_ledger_checks"]), 7)
+        self.assertTrue(all(d["claim_ledger_checks"].values()))
+        self.assertEqual(d["SJ-4"]["verdict"], "refuted")
+        self.assertEqual(d["SJ-1"]["verdict"], d["SJ-2"]["verdict"])
+        self.assertEqual(d["SJ-3"]["verdict"], "verified")
+        ci = d["sj4_bootstrap_ci"]
+        self.assertTrue(ci["null_in_ci"])
+        self.assertEqual(ci["n_bootstrap_resamples"], 2000)
+        self.assertLess(ci["beat_null_fraction"], ci["beat_null_threshold"])
+        curve = d["planning_curve"]
+        self.assertEqual([p["budget"] for p in curve["points"]], ["24×3", "96×6", "192×10"])
+        self.assertEqual([p["open"] for p in curve["points"]], [0.6, 0.8, 1.0])
+        self.assertEqual([p["mpc"] for p in curve["points"]], [0.8, 0.8, 0.8])
+        self.assertEqual(curve["oracle_success_mean"], 1.0)
 
 
 if __name__ == "__main__":
