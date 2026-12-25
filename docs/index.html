@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>JEPA-NEURALESE v1.4.0 — Spectral Latent-Predictive Studio</title>
+<title>JEPA-NEURALESE v8.0.0 — Determinism &amp; Claim Observatory</title>
 <style>
   :root {
     --bg:#070b14; --panel:#0f1628; --panel2:#151f38; --border:#25355c;
@@ -16,57 +16,78 @@
   .top h1{font-size:15.5px;font-weight:800}
   .top p{font-size:11.5px;color:var(--muted)}
   .pill{font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,.16);color:var(--cyan);border:1px solid rgba(56,189,248,.45)}
-  .nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
-  .nav button{padding:8px 6px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer}
+  .nav{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px}
+  .nav button{padding:8px 6px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;min-height:44px}
   .nav button.active{background:#1a2849;color:var(--text);border-color:var(--cyan);box-shadow:0 0 12px rgba(56,189,248,.22)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   .view{display:none;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px}
   .view.active{display:block}
   .toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
   .btn{padding:6px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
   .btn.green{background:rgba(52,211,153,.18);border-color:var(--emerald);color:var(--emerald)}
   .btn.cyan{background:rgba(56,189,248,.18);border-color:var(--cyan);color:var(--cyan)}
-  .split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  @media(max-width:640px){.split{grid-template-columns:1fr}}
-  .card{background:#0a0f1d;border:1px solid var(--border);border-radius:10px;padding:8px}
-  .card-hdr{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
-  canvas{width:100%;background:#060a13;border-radius:8px;border:1px solid #1d2a48;display:block;image-rendering:pixelated}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .card{background:#0a0f1d;border:1px solid var(--border);border-radius:10px;padding:8px;margin-top:8px}
+  .split .card{margin-top:0}
+  .card-hdr{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  canvas{width:100%;height:auto;background:#060a13;border-radius:8px;border:1px solid #1d2a48;display:block;image-rendering:pixelated}
+  canvas.ring{width:120px;height:120px;max-width:100%;margin:0 auto}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-  @media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
   .st{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;text-align:center}
   .st .v{font-size:14px;font-weight:800}.st .k{font-size:10px;color:var(--muted);margin-top:2px}
   .note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .table-wrap{overflow-x:auto}
   table{width:100%;border-collapse:collapse;font-size:11.5px}
-  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}
+  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border);vertical-align:top}
   th{color:var(--muted);font-weight:700}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .claims-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .claim-card{background:#0a0f1d;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center}
+  .claim-card .cid{font-size:12px;font-weight:800;margin-top:4px}
+  .claim-card .cverdict{font-size:10.5px;font-weight:700;margin-top:2px}
+  .claim-card .cev{font-size:10px;color:var(--muted);margin-top:2px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:10.5px;color:var(--text);margin-top:6px}
   #status{font-size:11px;color:var(--amber)}
+  #data-banner{display:none;background:rgba(251,191,36,.14);border:1px solid var(--amber);color:var(--text);border-radius:8px;padding:8px;margin-bottom:8px;font-size:11px}
+  @media(max-width:900px){
+    .nav{grid-template-columns:repeat(2,1fr)}
+    .nav button:last-child{grid-column:1 / -1}
+    .claims-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media(max-width:640px){.split{grid-template-columns:1fr}}
+  @media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <meta property="og:title" content="JEPA-NEURALESE — @song-nguyet" />
-<meta property="og:description" content="Spectral Latent-Predictive Architectures, Collapse Spectra & Pocket-Scale World Models" />
-<meta property="og:image" content="https://raw.githubusercontent.com/song-nguyet/jepa-neuralese/main/assets/social_preview_1280x640.png" />
+<meta property="og:description" content="Spectral Latent-Predictive Architectures, Collapse Spectra &amp; Pocket-Scale World Models" />
+<meta property="og:image" content="social_preview_1280x640.png" />
 </head>
 <body>
 <div class="top">
-  <div><h1>JEPA-NEURALESE · Live Studio</h1><p>Pocket spectral JEPA · forward-only WASM · deterministic telemetry</p></div>
-  <div style="text-align:right"><span class="pill">v1.4.0</span><br/><span id="status" style="font-size:10px">loading telemetry…</span></div>
+  <div><h1>JEPA-NEURALESE · Live Studio</h1><p>Pocket spectral JEPA · forward-only WASM · deterministic telemetry · claim observatory</p></div>
+  <div style="text-align:right"><span class="pill">v8.0.0</span><br/><span id="status" style="font-size:10px">loading studio_data.json…</span></div>
 </div>
-<div class="nav">
-  <button class="active" data-v="mask">1 · Mask Painter</button>
-  <button data-v="train">2 · Train Replay</button>
-  <button data-v="spectrum">3 · Canonical Spectrum</button>
-  <button data-v="planner">4 · Planner</button>
-  <button data-v="video">5 · Video Tube</button>
-</div>
+<div id="data-banner" role="alert"></div>
+<nav class="nav" role="tablist" aria-label="Studio tabs">
+  <button class="active" id="nav-mask" data-v="mask" role="tab" aria-selected="true" aria-controls="v-mask" title="1 · Mask Painter">1 · Mask</button>
+  <button id="nav-train" data-v="train" role="tab" aria-selected="false" aria-controls="v-train" title="2 · Train Replay">2 · Train</button>
+  <button id="nav-spectrum" data-v="spectrum" role="tab" aria-selected="false" aria-controls="v-spectrum" title="3 · Canonical Spectrum">3 · Spectrum</button>
+  <button id="nav-planner" data-v="planner" role="tab" aria-selected="false" aria-controls="v-planner" title="4 · Planner">4 · Planner</button>
+  <button id="nav-video" data-v="video" role="tab" aria-selected="false" aria-controls="v-video" title="5 · Video Tube">5 · Video</button>
+  <button id="nav-claims" data-v="claims" role="tab" aria-selected="false" aria-controls="v-claims" title="6 · Claims &amp; Statistics">6 · Claims</button>
+  <button id="nav-curve" data-v="curve" role="tab" aria-selected="false" aria-controls="v-curve" title="7 · Planning Curve">7 · Curve</button>
+</nav>
 
-<div class="view active" id="v-mask">
+<div class="view active" id="v-mask" role="tabpanel" aria-labelledby="nav-mask">
   <div class="toolbar">
     <button class="btn cyan" id="mask-gen">Ngẫu nhiên (seed)</button>
     <button class="btn" id="mask-clear">Xoá</button>
-    <label style="font-size:11.5px;color:var(--muted)">Grid <input id="grid" type="number" value="6" min="3" max="12" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
-    <label style="font-size:11.5px;color:var(--muted)">Blocks <input id="blocks" type="number" value="4" min="1" max="8" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <label style="font-size:11.5px;color:var(--muted)">Grid <input id="grid" type="number" value="6" min="3" max="12" inputmode="numeric" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <label style="font-size:11.5px;color:var(--muted)">Blocks <input id="blocks" type="number" value="4" min="1" max="8" inputmode="numeric" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
     <span class="pill" id="mask-count">target 0 · context 0</span>
   </div>
   <div class="split">
-    <div class="card"><div class="card-hdr"><span>Multi-block mask</span><span style="color:var(--amber)">xanh = context · đỏ = target</span></div><canvas id="mask-canvas" width="300" height="300"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Multi-block mask</span><span style="color:var(--amber)">xanh = context · đỏ = target</span></div><canvas id="mask-canvas" width="300" height="300" role="img" aria-label="I-JEPA multi-block mask: xanh la context, do la target"></canvas></div>
     <div class="card"><div class="card-hdr"><span>Chú thích</span></div><div class="note" id="mask-note">
       I-JEPA lấy 4 khối mục tiêu (15–20% diện tích, tỉ lệ khung 0.75–1.5) và 1 khối ngữ cảnh (85–100%).
       Phần chồng lấn bị loại khỏi ngữ cảnh. Predictor thấy vị trí patch mục tiêu (mask token + positional embedding)
@@ -76,19 +97,20 @@
   </div>
 </div>
 
-<div class="view" id="v-train">
-  <div class="toolbar"><span class="pill">Đường cong phát lại từ artifacts/telemetry.json</span><span class="pill">seed = 0..4</span></div>
+<div class="view" id="v-train" role="tabpanel" aria-labelledby="nav-train">
+  <div class="toolbar"><span class="pill">Đường cong phát lại từ artifacts/telemetry.json → studio_data.json</span><span class="pill">seed = 0..4</span></div>
   <div class="split">
-    <div class="card"><div class="card-hdr"><span>Chất lượng biểu diễn (T2)</span></div><canvas id="train-canvas" width="300" height="220"></canvas></div>
-    <div class="card"><div class="card-hdr"><span>Bảng chỉ số collapse</span></div><div id="train-table"></div></div>
+    <div class="card"><div class="card-hdr"><span>Chất lượng biểu diễn (T2)</span></div><canvas id="train-canvas" width="300" height="220" role="img" aria-label="T2: linear probe, kNN, effective rank divided by 16, spectral entropy divided by ln 16"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Bảng chỉ số collapse</span></div><div class="table-wrap" id="train-table"></div></div>
   </div>
-  <div class="note">T1 so sánh MAE / SimCLR / JEPA trên ảnh nhiễu; T2 đo linear probe + kNN + effective rank + entropy phổ. Mọi số đều có seed và artifact tương ứng — xem CLAIMS.md.</div>
+  <div class="card"><div class="card-hdr"><span>T1 · invariance &amp; probe theo phương pháp</span></div><div class="table-wrap" id="t1-compare"></div></div>
+  <div class="note">T1 so sánh MAE / SimCLR / JEPA / ViT trên ảnh nhiễu; T2 đo linear probe + kNN + effective rank + entropy phổ. Mọi số đối chiếu tại <code>docs/studio_data.json</code> ← <code>artifacts/telemetry.json</code> — xem CLAIMS.md.</div>
 </div>
 
-<div class="view" id="v-spectrum">
-  <div class="toolbar"><span class="pill">ρₖ = canonical correlations (SJ-1)</span></div>
+<div class="view" id="v-spectrum" role="tabpanel" aria-labelledby="nav-spectrum">
+  <div class="toolbar"><span class="pill">ρₖ = canonical correlations (SJ-1)</span><span class="pill" id="sj1b-pill">SJ-1b</span></div>
   <div class="split">
-    <div class="card"><div class="card-hdr"><span>Phổ canonical · T4</span></div><canvas id="spec-canvas" width="300" height="220"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Phổ canonical · T4</span></div><canvas id="spec-canvas" width="300" height="220" role="img" aria-label="T4: rho leading, analytic rho, 1 minus relative error"></canvas></div>
     <div class="card"><div class="card-hdr"><span>Giải thích</span></div><div class="note">
       <b>SJ-1:</b> khi cả hai phía đã whitened (Σxx = Σyy = I), các giá trị kỳ dị của predictor tuyến tính đúng bằng ρₖ.<br/><br/>
       <b>SJ-2:</b> collapse ⇔ phổ ρ dồn về 0; entropy phổ đo mức này.<br/><br/>
@@ -96,61 +118,201 @@
     </div></div>
   </div>
   <div class="stats" id="spec-stats"></div>
+  <div class="card"><div class="card-hdr"><span>SJ-1b · CCA trên biến nội dung thật (T9)</span><span id="sj1b-verdict" style="color:var(--violet)"></span></div><div class="table-wrap" id="sj1b-strip"></div></div>
+  <div class="card"><div class="card-hdr"><span>ρ phân hoá nhưng planner không thắng (T6 / T7 / T8 / T10)</span></div><div class="table-wrap" id="rho-ablation"></div></div>
 </div>
 
-<div class="view" id="v-planner">
+<div class="view" id="v-planner" role="tabpanel" aria-labelledby="nav-planner">
   <div class="toolbar">
     <button class="btn green" id="plan-run">Chạy CEM</button>
-    <label style="font-size:11.5px;color:var(--muted)">Horizon <input id="hz" type="number" value="25" min="1" max="50" style="width:52px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <label style="font-size:11.5px;color:var(--muted)">Horizon <input id="hz" type="number" value="25" min="1" max="50" inputmode="numeric" style="width:52px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
     <span class="pill" id="plan-out">chưa chạy</span>
   </div>
   <div class="split">
-    <div class="card"><div class="card-hdr"><span>Pendulum · kéo để đổi mục tiêu</span></div><canvas id="plan-canvas" width="300" height="240"></canvas></div>
-    <div class="card"><div class="card-hdr"><span>Bản đồ năng lượng latent (heatmap)</span></div><canvas id="heat-canvas" width="300" height="240"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Pendulum · kéo để đổi mục tiêu</span></div><canvas id="plan-canvas" width="300" height="240" role="img" aria-label="Pendulum goal and CEM rollout; click to change goal"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>Bản đồ năng lượng latent (heatmap)</span></div><canvas id="heat-canvas" width="300" height="240" role="img" aria-label="Latent energy heatmap for the pendulum"></canvas></div>
   </div>
-  <div class="note">Năm planner: oracle (động lực học thật), random, pixel-MPC, MLP-MPC, spectral-MPC. Cùng ngân sách CEM 24 mẫu × 3 vòng. Kết quả T5 trong telemetry cho thấy oracle thắng, spectral ≈ MLP — SJ-5 <b>không được ủng hộ</b> trên task đồ chơi này.</div>
+  <div class="card"><div class="card-hdr"><span>T5 · 5 planner + oracle cùng ngân sách CEM 24 mẫu × 3 vòng</span></div><div class="table-wrap" id="plan-compare"></div></div>
+  <div class="note">Năm planner: oracle (động lực học thật), random, pixel-MPC, MLP-MPC, spectral-MPC (+ EigenMpc). Kết quả T5 trong telemetry cho thấy oracle thắng, spectral ≈ MLP — SJ-5 <b>không được ủng hộ</b> trên task đồ chơi này. Ba mức ngân sách T14 (24×3, 96×6, 192×10) xem tab 7.</div>
 </div>
 
-<div class="view" id="v-video">
+<div class="view" id="v-video" role="tabpanel" aria-labelledby="nav-video">
   <div class="toolbar">
     <button class="btn cyan" id="tube-gen">Tube masking (WASM)</button>
-    <label style="font-size:11.5px;color:var(--muted)">Frames <input id="tframes" type="number" value="4" min="2" max="8" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
+    <label style="font-size:11.5px;color:var(--muted)">Frames <input id="tframes" type="number" value="4" min="2" max="8" inputmode="numeric" style="width:48px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
     <span class="pill" id="tube-count">chưa chạy</span>
   </div>
   <div class="split">
-    <div class="card"><div class="card-hdr"><span>Tube mask · mỗi khung 4×4</span></div><canvas id="tube-canvas" width="320" height="160"></canvas></div>
-    <div class="card"><div class="card-hdr"><span>T3 (v1.1)</span></div><div class="note" id="tube-note">
+    <div class="card"><div class="card-hdr"><span>Tube mask · mỗi khung 4×4</span></div><canvas id="tube-canvas" width="320" height="160" role="img" aria-label="Tube mask across frames: do is target, xanh la context"></canvas></div>
+    <div class="card"><div class="card-hdr"><span>T3 · V-JEPA-lite + số telemetry</span></div><div class="note" id="tube-note">
       V-JEPA-lite che một vùng không gian ở <b>mọi</b> khung hình (tube), rồi dự đoán biểu diễn của nó từ các khung khác.
       Khác I-JEPA (khối ngẫu nhiên trên ảnh tĩnh), tube buộc mô hình hiểu chuyển động, không chỉ nội suy không gian.
       Trong T3, sprite di chuyển tất định; predictor được huấn luyện với ngữ cảnh đã che và đo MSE trên biểu diễn khung tương lai.
+      <span id="tube-stats"></span>
     </div></div>
   </div>
 </div>
 
+<div class="view" id="v-claims" role="tabpanel" aria-labelledby="nav-claims">
+  <div class="toolbar"><span class="pill" id="claims-pill-src">CLAIMS.md · SJ-1..5</span><span class="pill" id="claims-pill-t13">T13 · bootstrap + null</span></div>
+  <div class="claims-grid" id="claims-rings" aria-label="Vòng tròn trạng thái SJ-1 đến SJ-5 và SJ-1b"></div>
+  <div class="split">
+    <div class="card"><div class="card-hdr"><span>T13 · Bootstrap CI 95% của góc SJ-4</span><span id="ci-verdict" style="color:var(--coral)"></span></div>
+      <canvas id="t13-ci" width="640" height="220" role="img" aria-label="Bootstrap CI 95 percent của góc SJ-4"></canvas>
+      <div class="table-wrap" id="ci-table" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><div class="card-hdr"><span>Beat-null · tỉ lệ 50 seed thắng hướng ngẫu nhiên</span></div>
+      <canvas id="t13-beat" width="640" height="220" role="img" aria-label="Tỉ lệ seed thắng null so với ngưỡng 0.50"></canvas>
+      <div class="table-wrap" id="beat-table" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-hdr"><span>Sổ tuyên bố (trích CLAIMS.md)</span><span id="evidence-note"></span></div><div class="table-wrap" id="claims-table"></div></div>
+  <div class="card"><div class="card-hdr"><span>7 gate verify-all</span><span id="sha-note"></span></div><div class="table-wrap" id="gates-table"></div></div>
+  <div class="note" id="sj4-exploratory-note"></div>
+</div>
+
+<div class="view" id="v-curve" role="tabpanel" aria-labelledby="nav-curve">
+  <div class="toolbar"><span class="pill" id="curve-pill-model">T14 · LiftedModel (EDMD)</span><span class="pill" id="curve-pill-seeds">seeds 0..4</span></div>
+  <div class="card"><div class="card-hdr"><span>Đường cong ngân sách CEM · true environment</span><span>samples×iters</span></div>
+    <canvas id="curve-main" width="640" height="320" role="img" aria-label="Đường cong ngân sách T14 0.6 sang 0.8 sang 1.0, MPC 0.8, oracle 1.0"></canvas>
+    <div class="legend" id="curve-legend"></div>
+  </div>
+  <div class="split">
+    <div class="card"><div class="card-hdr"><span>Bảng T14 · open-loop vs receding</span></div><div class="table-wrap" id="curve-table"></div></div>
+    <div class="card"><div class="card-hdr"><span>Phân rã nguồn gap · T12 / T11 / T10</span></div><div class="table-wrap" id="curve-decomp"></div></div>
+  </div>
+  <div class="card"><div class="card-hdr"><span>Diễn giải (nguyên văn CLAIMS.md)</span></div><div class="note" id="curve-interpret"></div></div>
+</div>
+
 <script>
-let telemetry = null, wasm = null;
+let studio = null, wasm = null;
+const $ = id => document.getElementById(id);
+const fmt = (v, n = 3) => typeof v === 'number' ? v.toFixed(n) : String(v);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLOR = {
+  text:'#eef4ff', muted:'#8ea4d2', grid:'#25355c', bg:'#060a13',
+  emerald:'#34d399', cyan:'#38bdf8', amber:'#fbbf24', coral:'#f87171', violet:'#a78bfa'
+};
 
-// --- telemetry ---
-fetch('telemetry.json').then(r => r.json()).then(d => {
-  telemetry = d; document.getElementById('status').textContent = 'telemetry v' + d.schema_version + ' ready';
-  renderTrain(); renderSpectrum();
-}).catch(e => { document.getElementById('status').textContent = 'telemetry offline: ' + e.message; });
+// --- data load (single source: studio_data.json, derived from telemetry + CLAIMS.md) ---
+fetch('studio_data.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(d => {
+    studio = d;
+    $('status').textContent = 'telemetry v' + d.source_schema_version + ' · studio_data v' + d.schema_version + ' ready';
+    renderOldTabs(); renderClaims(); renderCurve();
+  }).catch(e => {
+    $('status').textContent = 'studio_data.json offline: ' + e.message;
+    const b = $('data-banner');
+    b.style.display = 'block';
+    b.textContent = 'Không nạp được studio_data.json (một số trình duyệt chặn fetch trên file://). ' +
+      'Chạy máy chủ tĩnh tại thư mục docs/ theo REPRO.md §4; Studio không hiển thị số 0 giả.';
+  });
 
-// --- wasm ---
+// --- wasm kernels (runtime only) ---
 fetch('jepa_studio.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, {}))
-  .then(({instance}) => { wasm = instance.exports; document.getElementById('status').textContent += ' · wasm ready'; })
-  .catch(e => { document.getElementById('status').textContent = 'wasm offline: ' + e.message; });
+  .then(({instance}) => { wasm = instance.exports; $('status').textContent += ' · wasm ready'; })
+  .catch(e => { $('status').textContent += ' · wasm offline: ' + e.message; });
 
-// --- tabs ---
-document.querySelectorAll('.nav button').forEach(btn => btn.onclick = () => {
-  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+// --- 7 tabs: preserve 'v-' + btn.dataset.v switching, add keyboard navigation ---
+const tabs = [...document.querySelectorAll('.nav button')];
+function activate(btn) {
+  tabs.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   btn.classList.add('active');
-  document.getElementById('v-' + btn.dataset.v).classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
+  $('v-' + btn.dataset.v).classList.add('active');
+  if (btn.dataset.v === 'claims' || btn.dataset.v === 'curve') redrawCharts();
+}
+tabs.forEach((btn, i) => {
+  btn.onclick = () => activate(btn);
+  btn.onkeydown = e => {
+    if (['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) {
+      e.preventDefault();
+      const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[j].focus(); activate(tabs[j]);
+    }
+  };
 });
 
-// --- mask painter ---
-const mc = document.getElementById('mask-canvas'), mx = mc.getContext('2d');
+// --- canvas fit: fixed logical coordinate system, >=10 CSS px text ---
+function fit(canvas, W, H) {
+  const cssW = Math.max(280, Math.round(canvas.getBoundingClientRect().width || W));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssW * H / W * dpr);
+  const x = canvas.getContext('2d');
+  const k = dpr * cssW / W;
+  x.setTransform(k, 0, 0, k, 0, 0);
+  x.clearRect(0, 0, W, H);
+  x.fillStyle = COLOR.bg; x.fillRect(0, 0, W, H);
+  return { x, w: W, h: H, font: px => Math.max(10 / (cssW / W), px) + 'px system-ui' };
+}
+function redrawCharts() { if (!studio) return; drawClaimsCharts(); drawCurveChart(); }
+window.addEventListener('resize', redrawCharts);
+
+// --- tabs 2, 3, 4, 5 (same ids & behaviour; numbers now from studio_data.json) ---
+function renderOldTabs() {
+  const t = studio.tasks;
+  const m2 = t.T2.metrics, m4 = t.T4.metrics, m3 = t.T3.metrics, m1 = t.T1.metrics;
+  const vals = [['linear probe', m2.linear_probe_mean], ['kNN', m2.knn_mean],
+    ['eff. rank /16', m2.effective_rank_mean / 16], ['spectral entropy', m2.collapse_entropy_mean / Math.log(16)]];
+  const c = $('train-canvas'), x = c.getContext('2d');
+  x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#0b1220'; x.fillRect(0, 0, c.width, c.height);
+  const w = c.width / vals.length;
+  vals.forEach(([k, v], i) => {
+    const h = Math.max(2, Math.min(1, v) * c.height * 0.85);
+    x.fillStyle = [COLOR.emerald, COLOR.cyan, COLOR.violet, COLOR.amber][i];
+    x.fillRect(i * w + 8, c.height - h, w - 16, h);
+    x.fillStyle = COLOR.text; x.font = '10px system-ui';
+    x.fillText(k, i * w + 10, c.height - 6);
+    x.fillText(v.toFixed(3), i * w + 10, c.height - h - 6);
+  });
+  $('train-table').innerHTML = '<table><tr><th>chỉ số</th><th>mean</th><th>std</th></tr>' +
+    [['linear probe','linear_probe'], ['kNN','knn'], ['effective rank','effective_rank'], ['collapse entropy','collapse_entropy']]
+      .map(([k, key]) => `<tr><td>${k}</td><td class="num">${m2[key+'_mean'].toFixed(4)}</td><td class="num">±${m2[key+'_std'].toFixed(4)}</td></tr>`).join('') + '</table>';
+  $('t1-compare').innerHTML = '<table><tr><th>phương pháp</th><th>invariance ( mean ± std )</th><th>linear probe ( mean ± std )</th></tr>' +
+    [['JEPA','jepa'], ['MAE','mae'], ['SimCLR','simclr'], ['ViT-lite','vit']]
+      .map(([label, p]) => `<tr><td>${label}</td><td class="num">${fmt(m1[p+'_invariance_mean'],4)} ± ${fmt(m1[p+'_invariance_std'],4)}</td><td class="num">${fmt(m1[p+'_probe_mean'],4)} ± ${fmt(m1[p+'_probe_std'],4)}</td></tr>`).join('') +
+    `<tr><td>ViT effective rank</td><td class="num">${fmt(m1.vit_er_mean,4)} ± ${fmt(m1.vit_er_std,4)}</td><td></td></tr></table>`;
+  const sc = $('spec-canvas'), sx = sc.getContext('2d');
+  sx.clearRect(0, 0, sc.width, sc.height); sx.fillStyle = '#0b1220'; sx.fillRect(0, 0, sc.width, sc.height);
+  const svals = [['ρ₁', m4.rho_leading_mean], ['analytic', m4.analytic_rho], ['1 − err', 1 - m4.relative_error_mean]];
+  const sw = sc.width / svals.length;
+  svals.forEach(([k, v], i) => {
+    const h = Math.max(2, v * sc.height * 0.82);
+    sx.fillStyle = [COLOR.emerald, COLOR.cyan, COLOR.amber][i]; sx.fillRect(i * sw + 10, sc.height - h, sw - 20, h);
+    sx.fillStyle = COLOR.text; sx.font = '10px system-ui';
+    sx.fillText(k, i * sw + 14, sc.height - h - 6); sx.fillText(v.toFixed(4), i * sw + 14, sc.height - h - 20);
+  });
+  $('spec-stats').innerHTML =
+    `<div class="st"><div class="v">${m4.rho_leading_mean.toFixed(4)}</div><div class="k">ρ leading (T4)</div></div>`+
+    `<div class="st"><div class="v">${(m4.relative_error_mean*100).toFixed(2)}%</div><div class="k">lỗi tương đối</div></div>`+
+    `<div class="st"><div class="v">${m4.sj3_gate_pass?'PASS':'FAIL'}</div><div class="k">SJ-3 gate (5%)</div></div>`+
+    `<div class="st"><div class="v">${m2.effective_rank_mean.toFixed(2)}</div><div class="k">effective rank</div></div>`;
+  const cca = studio.sj1b_cca;
+  $('sj1b-pill').textContent = 'SJ-1b · ' + studio['SJ-1b'].status;
+  $('sj1b-verdict').textContent = studio['SJ-1b'].status;
+  $('sj1b-strip').innerHTML = '<table><tr><th>trường T9</th><th>giá trị</th><th>Ý nghĩa</th></tr>' +
+    `<tr><td>learned_rho_sum_top4_mean</td><td class="num">${fmt(cca.learned_rho_sum_top4_mean,4)} ± ${fmt(cca.learned_rho_sum_top4_std,4)}</td><td>encoder học được</td></tr>` +
+    `<tr><td>oracle_rho_sum_top4_mean</td><td class="num">${fmt(cca.oracle_rho_sum_top4_mean,4)} ± ${fmt(cca.oracle_rho_sum_top4_std,4)}</td><td>CCA nội dung thật</td></tr>` +
+    `<tr><td>rho_gap_mean</td><td class="num">${fmt(cca.rho_gap_mean,4)} ± ${fmt(cca.rho_gap_std,4)}</td><td>${esc(cca.content)}</td></tr></table>`;
+  const m6 = t.T6.metrics, m7 = t.T7.metrics, m8 = t.T8.metrics, m10 = studio.metric_isolation;
+  $('rho-ablation').innerHTML = '<table><tr><th>task</th><th>trường</th><th>giá trị</th></tr>' +
+    `<tr><td>T6</td><td>ρ₁ / ρ₂ / spectral_gap</td><td class="num">${fmt(m6.rho_leading_mean,4)} / ${fmt(m6.rho_second_mean,4)} / ${fmt(m6.spectral_gap_mean,4)}</td></tr>` +
+    `<tr><td>T7</td><td>ρ₁ / ρ_last / SpectralMpc H25</td><td class="num">${fmt(m7.rho_leading_mean,4)} / ${fmt(m7.rho_last_mean,4)} / ${fmt(m7.SpectralMpc_success_mean,3)}</td></tr>` +
+    `<tr><td>T8</td><td>SpectralLiftedMpc success</td><td class="num">${fmt(m8.SpectralLiftedMpc_success_mean,3)}</td></tr>` +
+    `<tr><td>T10</td><td>Uniform / SJ5Rho / Precision success</td><td class="num">${fmt(m10.Uniform_success_mean,3)} / ${fmt(m10.SJ5Rho_success_mean,3)} / ${fmt(m10.Precision_success_mean,3)}</td></tr></table>`;
+  const m5 = t.T5.metrics;
+  $('plan-compare').innerHTML = '<table><tr><th>planner</th><th>H5 success</th><th>H5 cost</th><th>H25 success</th><th>H25 cost</th></tr>' +
+    ['Random','PixelMpc','MlpMpc','SpectralMpc','EigenMpc','Oracle'].map(p =>
+      `<tr><td>${p}</td><td class="num">${fmt(m5[p+'_H5_success_mean'],3)} ± ${fmt(m5[p+'_H5_success_std'],3)}</td>` +
+      `<td class="num">${fmt(m5[p+'_H5_cost_mean'],3)}</td><td class="num">${fmt(m5[p+'_H25_success_mean'],3)} ± ${fmt(m5[p+'_H25_success_std'],3)}</td>` +
+      `<td class="num">${fmt(m5[p+'_H25_cost_mean'],3)}</td></tr>`).join('') + '</table>';
+  $('tube-stats').innerHTML = `<br/><br/>T3 future latent MSE = <b>${fmt(m3.future_latent_mse_mean,3)} ± ${fmt(m3.future_latent_mse_std,3)}</b>; linear probe = <b>${fmt(m3.linear_probe_mean,3)} ± ${fmt(m3.linear_probe_std,3)}</b>.`;
+}
+
+// --- tab 1: mask painter (unchanged logic) ---
+const mc = $('mask-canvas'), mx = mc.getContext('2d');
 function drawMask(target, context, grid) {
   const s = mc.width / grid;
   mx.clearRect(0,0,mc.width,mc.height); mx.fillStyle='#0b1220'; mx.fillRect(0,0,mc.width,mc.height);
@@ -161,9 +323,9 @@ function drawMask(target, context, grid) {
   }
 }
 function rngSeed(){ return (Math.random()*1e9)|0; }
-document.getElementById('mask-gen').onclick = () => {
-  const grid = +document.getElementById('grid').value, blocks = +document.getElementById('blocks').value;
-  if (!wasm) { // JS fallback with same rule: random rects
+$('mask-gen').onclick = () => {
+  const grid = +$('grid').value, blocks = +$('blocks').value;
+  if (!wasm) {
     const total=grid*grid, target=new Uint8Array(total), context=new Uint8Array(total);
     for(let b=0;b<blocks;b++){
       const area=0.15+Math.random()*0.05, ar=0.75+Math.random()*0.75;
@@ -174,7 +336,7 @@ document.getElementById('mask-gen').onclick = () => {
     }
     for(let i=0;i<total;i++) context[i]=target[i]?0:1;
     drawMask(target,context,grid);
-    document.getElementById('mask-count').textContent = `target ${target.reduce((a,b)=>a+b,0)} · context ${context.reduce((a,b)=>a+b,0)}`;
+    $('mask-count').textContent = `target ${target.reduce((a,b)=>a+b,0)} · context ${context.reduce((a,b)=>a+b,0)}`;
     return;
   }
   wasm.seed(BigInt(rngSeed()));
@@ -182,66 +344,26 @@ document.getElementById('mask-gen').onclick = () => {
   const total=grid*grid, mem=new Uint8Array(wasm.memory.buffer);
   drawMask(mem.slice(base+ptr,base+ptr+total), mem.slice(base+ptr+total,base+ptr+2*total), grid);
   const t=mem.slice(base+ptr,base+ptr+total).reduce((a,b)=>a+b,0), c=mem.slice(base+ptr+total,base+ptr+2*total).reduce((a,b)=>a+b,0);
-  document.getElementById('mask-count').textContent = `target ${t} · context ${c}`;
+  $('mask-count').textContent = `target ${t} · context ${c}`;
 };
-document.getElementById('mask-clear').onclick = () => {
-  const grid=+document.getElementById('grid').value;
+$('mask-clear').onclick = () => {
+  const grid=+$('grid').value;
   drawMask(new Uint8Array(grid*grid), new Uint8Array(grid*grid), grid);
-  document.getElementById('mask-count').textContent='target 0 · context 0';
+  $('mask-count').textContent='target 0 · context 0';
 };
 drawMask(new Uint8Array(36),new Uint8Array(36),6);
 
-// --- train replay ---
-function renderTrain(){
-  if(!telemetry) return;
-  const m=telemetry.tasks.T2.metrics;
-  const vals=[['linear probe',m.linear_probe_mean],['kNN',m.knn_mean],['eff. rank /16',m.effective_rank_mean/16],['spectral entropy',m.collapse_entropy_mean/Math.log(16)]];
-  const c=document.getElementById('train-canvas'),x=c.getContext('2d');
-  x.clearRect(0,0,c.width,c.height); x.fillStyle='#0b1220';x.fillRect(0,0,c.width,c.height);
-  const w=c.width/vals.length;
-  vals.forEach(([k,v],i)=>{
-    const h=Math.max(2,Math.min(1,v)*c.height*0.85);
-    x.fillStyle=['#34d399','#38bdf8','#a78bfa','#fbbf24'][i];
-    x.fillRect(i*w+8,c.height-h,w-16,h);
-    x.fillStyle='#eef4ff';x.font='10px system-ui';x.fillText(k,i*w+10,c.height-6);
-    x.fillText(v.toFixed(3),i*w+10,c.height-h-6);
-  });
-  document.getElementById('train-table').innerHTML = '<table><tr><th>chỉ số</th><th>mean</th><th>std</th></tr>' +
-    [['linear probe','linear_probe'],['kNN','knn'],['effective rank','effective_rank'],['collapse entropy','collapse_entropy']]
-      .map(([k,key])=>`<tr><td>${k}</td><td>${m[key+'_mean'].toFixed(4)}</td><td>±${m[key+'_std'].toFixed(4)}</td></tr>`).join('') + '</table>';
-}
-
-// --- spectrum ---
-function renderSpectrum(){
-  if(!telemetry) return;
-  const t=telemetry.tasks.T4.metrics;
-  const c=document.getElementById('spec-canvas'),x=c.getContext('2d');
-  x.clearRect(0,0,c.width,c.height);x.fillStyle='#0b1220';x.fillRect(0,0,c.width,c.height);
-  const vals=[['ρ₁',t.rho_leading_mean],['analytic',t.analytic_rho],['1 − err',1-t.relative_error_mean]];
-  const w=c.width/vals.length;
-  vals.forEach(([k,v],i)=>{
-    const h=Math.max(2,v*c.height*0.82);
-    x.fillStyle=['#34d399','#38bdf8','#fbbf24'][i];x.fillRect(i*w+10,c.height-h,w-20,h);
-    x.fillStyle='#eef4ff';x.font='10px system-ui';x.fillText(k,i*w+14,c.height-h-6);x.fillText(v.toFixed(4),i*w+14,c.height-h-20);
-  });
-  document.getElementById('spec-stats').innerHTML =
-    `<div class="st"><div class="v">${t.rho_leading_mean.toFixed(4)}</div><div class="k">ρ leading (T4)</div></div>`+
-    `<div class="st"><div class="v">${(t.relative_error_mean*100).toFixed(2)}%</div><div class="k">lỗi tương đối</div></div>`+
-    `<div class="st"><div class="v">${t.sj3_gate_pass?'PASS':'FAIL'}</div><div class="k">SJ-3 gate (5%)</div></div>`+
-    `<div class="st"><div class="v">${telemetry.tasks.T2.metrics.effective_rank_mean.toFixed(2)}</div><div class="k">effective rank</div></div>`;
-}
-
-// --- planner ---
-const pc=document.getElementById('plan-canvas'),px=pc.getContext('2d');
-const hc=document.getElementById('heat-canvas'),hx=hc.getContext('2d');
+// --- tab 4: planner runtime (unchanged logic) ---
+const pc=$('plan-canvas'),px=pc.getContext('2d');
+const hc=$('heat-canvas'),hx=hc.getContext('2d');
 let goalTheta=1.0;
 function drawPlanner(rollout){
   px.clearRect(0,0,pc.width,pc.height);px.fillStyle='#0b1220';px.fillRect(0,0,pc.width,pc.height);
   const cx=pc.width/2,cy=pc.height/2,r=Math.min(cx,cy)*0.82;
-  px.strokeStyle='#25355c';px.beginPath();px.arc(cx,cy,r,0,7);px.stroke();
-  px.fillStyle='#fbbf24';px.beginPath();px.arc(cx+r*Math.sin(goalTheta),cy-r*Math.cos(goalTheta),6,0,7);px.fill();
-  px.fillStyle='#38bdf8';px.beginPath();px.arc(cx,cy-r,5,0,7);px.fill();
-  if(rollout){px.strokeStyle='#34d399';px.lineWidth=2;px.beginPath();
+  px.strokeStyle=COLOR.grid;px.beginPath();px.arc(cx,cy,r,0,7);px.stroke();
+  px.fillStyle=COLOR.amber;px.beginPath();px.arc(cx+r*Math.sin(goalTheta),cy-r*Math.cos(goalTheta),6,0,7);px.fill();
+  px.fillStyle=COLOR.cyan;px.beginPath();px.arc(cx,cy-r,5,0,7);px.fill();
+  if(rollout){px.strokeStyle=COLOR.emerald;px.lineWidth=2;px.beginPath();
     rollout.forEach((p,i)=>{const X=cx+r*Math.sin(p[0]),Y=cy-r*Math.cos(p[0]);i?px.lineTo(X,Y):px.moveTo(X,Y);});px.stroke();}
 }
 function drawHeat(){
@@ -256,8 +378,8 @@ function drawHeat(){
   hx.putImageData(img,0,0);
 }
 pc.onclick=e=>{const r=pc.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*2-1;goalTheta=Math.asin(Math.max(-1,Math.min(1,x)));drawHeat();drawPlanner(null);};
-document.getElementById('plan-run').onclick=()=>{
-  const H=+document.getElementById('hz').value;
+$('plan-run').onclick=()=>{
+  const H=+$('hz').value;
   let th=-2.0,om=0.5;const rollout=[[th,om]];
   for(let t=0;t<H;t++){
     const a=wasm?wasm.cem_step(th,om,H,64):(Math.random()*4-2);
@@ -266,15 +388,15 @@ document.getElementById('plan-run').onclick=()=>{
   const gs=Math.sin(goalTheta),gc=Math.cos(goalTheta);
   const d=(Math.sin(th)-gs)**2+(Math.cos(th)-gc)**2+0.1*om*om;
   drawPlanner(rollout);
-  document.getElementById('plan-out').textContent='final cost '+d.toFixed(3)+(d<0.2?' · success':'');
+  $('plan-out').textContent='final cost '+d.toFixed(3)+(d<0.2?' · success':'');
 };
 drawPlanner(null);drawHeat();
 
-// --- video tube tab ---
-const tc=document.getElementById('tube-canvas'),tx=tc.getContext('2d');
-document.getElementById('tube-gen').onclick=()=>{
-  if(!wasm){document.getElementById('tube-count').textContent='wasm chưa sẵn sàng';return;}
-  const grid=4, frames=+document.getElementById('tframes').value, tubes=2;
+// --- tab 5: video tube runtime (unchanged logic) ---
+const tc=$('tube-canvas'),tx=tc.getContext('2d');
+$('tube-gen').onclick=()=>{
+  if(!wasm){$('tube-count').textContent='wasm chưa sẵn sàng';return;}
+  const grid=4, frames=+$('tframes').value, tubes=2;
   wasm.seed(BigInt(rngSeed()));
   const p=wasm.tube_sample(grid,frames,tubes), base=wasm.mem_base();
   const m=new Uint8Array(wasm.memory.buffer), plane=grid*grid;
@@ -288,12 +410,217 @@ document.getElementById('tube-gen').onclick=()=>{
     tx.fillStyle=t?'rgba(248,113,113,.85)':(c?'rgba(52,211,153,.4)':'rgba(20,30,50,.6)');
     tx.fillRect(f*fw+j*fw/grid+1,i*fh+1,fw/grid-2,fh-2);
   }
-  document.getElementById('tube-count').textContent=`target ${tcount} · context ${ccount} · ${frames} frames`;
-  if(telemetry){
-    const v=telemetry.tasks.T3.metrics;
-    document.getElementById('tube-note').innerHTML+=`<br/><br/>T3 future latent MSE = <b>${v.future_latent_mse_mean.toFixed(3)} ± ${v.future_latent_mse_std.toFixed(3)}</b>; linear probe = <b>${v.linear_probe_mean.toFixed(3)}</b>.`;
-  }
+  $('tube-count').textContent=`target ${tcount} · context ${ccount} · ${frames} frames`;
 };
+
+// --- tab 6: Claims & Statistics (SJ-1..5 rings + T13 CI vs null) ---
+const SJ_IDS = ['SJ-1','SJ-1b','SJ-2','SJ-3','SJ-4','SJ-5'];
+const VERDICT_STYLE = {
+  verified:               { symbol:'✓', color:COLOR.emerald },
+  weakly_supported_on_toy:{ symbol:'≈', color:COLOR.violet },
+  refuted:                { symbol:'✗', color:COLOR.coral },
+  not_supported:          { symbol:'◆', color:COLOR.cyan }
+};
+function claimEvidence(sid) {
+  const c = studio.sj4_bootstrap_ci, cca = studio.sj1b_cca;
+  switch (sid) {
+    case 'SJ-1':  return 'f32 ±' + studio['SJ-1'].sj1_algebraic_tolerance;
+    case 'SJ-1b': return 'gap ' + fmt(cca.rho_gap_mean, 3);
+    case 'SJ-2':  return 'ER ' + fmt(studio['SJ-2'].t2_effective_rank_mean, 2);
+    case 'SJ-3':  return 'err ' + fmt(studio['SJ-3'].t4_relative_error_mean * 100, 2) + '%';
+    case 'SJ-4':  return fmt(c.beat_null_fraction * 100, 0) + '% < ' + fmt(c.beat_null_threshold * 100, 0) + '%';
+    case 'SJ-5':  return 'plan ' + fmt(studio['SJ-5'].planning_oracle_success, 1);
+    default: return '';
+  }
+}
+function drawRing(id, sid) {
+  const el = $(id), claim = studio[sid], st = VERDICT_STYLE[claim.verdict] || VERDICT_STYLE.not_supported;
+  const {x, font} = fit(el, 120, 120);
+  const cx = 60, cy = 60, r = 46;
+  x.lineWidth = 7; x.strokeStyle = COLOR.grid;
+  x.beginPath(); x.arc(cx, cy, r, 0, 2 * Math.PI); x.stroke();
+  x.strokeStyle = st.color;
+  x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * 0.92); x.stroke();
+  x.fillStyle = st.color; x.font = '700 ' + font(30);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(st.symbol, cx, cy + 2);
+  el.setAttribute('aria-label', `${sid}: ${claim.status}, ${claimEvidence(sid)} — ${claim.claim}`);
+}
+function drawCI() {
+  const ci = studio.sj4_bootstrap_ci, el = $('t13-ci');
+  const {x, w, h, font} = fit(el, 640, 220);
+  const L = 44, R = 20, T = 54, B = 46, pw = w - L - R, ph = h - T - B, maxV = 1.2;
+  const px = v => L + (v / maxV) * pw, py = T + ph / 2;
+  x.font = font(10); x.textAlign = 'center'; x.textBaseline = 'top';
+  for (let v = 0; v <= 1.2 + 1e-9; v += 0.2) {
+    x.strokeStyle = COLOR.grid; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(px(v), T); x.lineTo(px(v), T + ph); x.stroke();
+    x.fillStyle = COLOR.muted; x.fillText(v.toFixed(1), px(v), T + ph + 6);
+  }
+  x.fillStyle = COLOR.muted; x.textAlign = 'left'; x.fillText('góc (rad)', L, T + ph + 22);
+  x.fillStyle = 'rgba(248,113,113,.14)';
+  x.fillRect(px(ci.ci95_lo), T + 8, px(ci.ci95_hi) - px(ci.ci95_lo), ph - 16);
+  x.strokeStyle = COLOR.coral; x.lineWidth = 5;
+  x.beginPath(); x.moveTo(px(ci.ci95_lo), py); x.lineTo(px(ci.ci95_hi), py); x.stroke();
+  [ci.ci95_lo, ci.ci95_hi].forEach(v => {
+    x.lineWidth = 2; x.beginPath(); x.moveTo(px(v), py - 18); x.lineTo(px(v), py + 18); x.stroke();
+  });
+  x.fillStyle = COLOR.coral; x.beginPath(); x.arc(px(ci.angle_mean), py, 6, 0, 2 * Math.PI); x.fill();
+  x.fillStyle = COLOR.amber;
+  const nx = px(ci.null_angle_mean);
+  x.beginPath(); x.moveTo(nx, py - 20); x.lineTo(nx - 7, py - 32); x.lineTo(nx + 7, py - 32); x.closePath(); x.fill();
+  x.font = '700 ' + font(10); x.textBaseline = 'bottom';
+  x.fillStyle = COLOR.amber; x.textAlign = 'right'; x.fillText('▲ null ' + fmt(ci.null_angle_mean), Math.min(nx + 80, w - R), py - 34);
+  x.fillStyle = COLOR.coral; x.textAlign = 'left'; x.fillText('● ' + fmt(ci.angle_mean), px(ci.angle_mean) + 8, py - 8);
+  x.fillStyle = COLOR.text; x.textAlign = 'center'; x.textBaseline = 'top';
+  x.fillText('CI95 = [' + fmt(ci.ci95_lo, 3) + ', ' + fmt(ci.ci95_hi, 3) + ']', w / 2, 8);
+  x.font = font(10); x.fillStyle = COLOR.muted;
+  x.fillText(ci.n_bootstrap_resamples + ' bootstrap resamples · null ' + (ci.null_in_ci ? 'NẰM TRONG' : 'nằm ngoài') + ' CI', w / 2, 26);
+  el.setAttribute('aria-label', `CI 95% của góc SJ-4: [${fmt(ci.ci95_lo,3)}, ${fmt(ci.ci95_hi,3)}], ` +
+    `angle_mean ${fmt(ci.angle_mean,3)}, null ${fmt(ci.null_angle_mean,3)} ${ci.null_in_ci ? 'nằm trong' : 'nằm ngoài'} CI, ` +
+    `${ci.n_bootstrap_resamples} bootstrap resamples`);
+}
+function drawBeat() {
+  const ci = studio.sj4_bootstrap_ci, el = $('t13-beat');
+  const {x, w, h, font} = fit(el, 640, 220);
+  const L = 44, R = 20, T = 62, B = 46, pw = w - L - R, ph = h - T - B;
+  const px = v => L + v * pw;
+  x.font = font(10); x.textAlign = 'center'; x.textBaseline = 'top';
+  for (let v = 0; v <= 1.001; v += 0.25) {
+    x.strokeStyle = COLOR.grid; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(px(v), T); x.lineTo(px(v), T + ph); x.stroke();
+    x.fillStyle = COLOR.muted; x.fillText(v.toFixed(2), px(v), T + ph + 6);
+  }
+  x.fillStyle = COLOR.amber; x.textAlign = 'left';
+  x.fillText('beat_null_fraction (không phải p-value)', L, T + ph + 22);
+  x.fillStyle = 'rgba(251,191,36,.18)'; x.fillRect(L, T + ph / 2 - 22, pw, 44);
+  x.fillStyle = COLOR.coral; x.fillRect(L, T + ph / 2 - 22, px(ci.beat_null_fraction) - L, 44);
+  x.setLineDash([6, 4]); x.strokeStyle = COLOR.amber; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(px(ci.beat_null_threshold), T + 6); x.lineTo(px(ci.beat_null_threshold), T + ph - 6); x.stroke();
+  x.setLineDash([]);
+  x.font = '700 ' + font(11); x.fillStyle = COLOR.coral; x.textAlign = 'left'; x.textBaseline = 'bottom';
+  x.fillText(fmt(ci.beat_null_fraction, 2) + ' (' + fmt(ci.beat_null_fraction * 100, 0) + '%)', L + 6, T + ph / 2 - 24);
+  x.fillStyle = COLOR.amber; x.textAlign = 'center'; x.textBaseline = 'top';
+  x.fillText('ngưỡng ' + fmt(ci.beat_null_threshold, 2), px(ci.beat_null_threshold), T + 8);
+  x.fillStyle = COLOR.text; x.textBaseline = 'top'; x.textAlign = 'center';
+  x.fillText(fmt(ci.beat_null_fraction * 100, 0) + '% < ' + fmt(ci.beat_null_threshold * 100, 0) + '% → không vượt null', w / 2, 8);
+  x.font = font(10); x.fillStyle = COLOR.muted;
+  x.fillText('n_seeds = ' + ci.n_seeds + ' · z_norm = ' + fmt(ci.z_norm_mean, 3) + ' (z có tín hiệu, sai hướng)', w / 2, 28);
+  el.setAttribute('aria-label', `Beat-null fraction ${fmt(ci.beat_null_fraction,2)} so với ngưỡng ${fmt(ci.beat_null_threshold,2)}, ` +
+    `n_seeds ${ci.n_seeds}, verdict ${ci.label}`);
+}
+function drawClaimsCharts() {
+  if (!studio) return;
+  SJ_IDS.forEach(sid => drawRing('ring-' + sid, sid));
+  drawCI(); drawBeat();
+}
+function renderClaims() {
+  const ci = studio.sj4_bootstrap_ci, st = studio.evidence_status;
+  $('claims-pill-t13').textContent = 'T13 · ' + ci.n_seeds + ' seed · ' + ci.n_bootstrap_resamples + ' bootstrap resamples';
+  $('claims-rings').innerHTML = SJ_IDS.map(sid => {
+    const c = studio[sid], vs = VERDICT_STYLE[c.verdict] || VERDICT_STYLE.not_supported;
+    return `<div class="claim-card"><canvas id="ring-${sid}" width="120" height="120" class="ring" role="img"></canvas>` +
+      `<div class="cid">${sid}</div><div class="cverdict" style="color:${vs.color}">${vs.symbol} ${esc(c.status)}</div>` +
+      `<div class="cev">${esc(claimEvidence(sid))}</div></div>`;
+  }).join('');
+  $('ci-verdict').textContent = ci.label;
+  $('ci-table').innerHTML = '<table><tr><th>trường T13</th><th>giá trị</th></tr>' +
+    [['angle_mean', ci.angle_mean], ['angle_std', ci.angle_std], ['ci95_lo', ci.ci95_lo], ['ci95_hi', ci.ci95_hi],
+     ['null_angle_mean', ci.null_angle_mean], ['null_angle_std', ci.null_angle_std],
+     ['null_in_ci', ci.null_in_ci], ['n_seeds', ci.n_seeds], ['n_bootstrap_resamples', ci.n_bootstrap_resamples],
+     ['z_norm_mean', ci.z_norm_mean], ['z_norm_std', ci.z_norm_std]]
+      .map(([k, v]) => `<tr><td>${k}</td><td class="num">${typeof v === 'number' ? fmt(v, 4) : v}</td></tr>`).join('') + '</table>';
+  $('beat-table').innerHTML = '<table><tr><th>trường</th><th>giá trị</th></tr>' +
+    `<tr><td>beat_null_fraction</td><td class="num">${fmt(ci.beat_null_fraction, 2)}</td></tr>` +
+    `<tr><td>beat_null_threshold</td><td class="num">${fmt(ci.beat_null_threshold, 2)}</td></tr>` +
+    `<tr><td>verdict</td><td>${esc(ci.label)}</td></tr></table>`;
+  $('claims-table').innerHTML = '<table><tr><th>ID</th><th>Verdict</th><th>Tuyên bố</th><th>Artifact field</th><th>Giới hạn</th></tr>' +
+    SJ_IDS.map(sid => {
+      const c = studio[sid], vs = VERDICT_STYLE[c.verdict] || VERDICT_STYLE.not_supported;
+      return `<tr><td><b>${sid}</b></td><td style="color:${vs.color}">${vs.symbol} ${esc(c.status)}</td>` +
+        `<td>${esc(c.claim)}</td><td><code>${esc(c.evidence)}</code></td><td>${esc(c.limits)}</td></tr>`;
+    }).join('') + '</table>';
+  $('evidence-note').textContent = `formal-model studio: ${st.formal_model_studio} · external reproductions: ${st.external_reproductions} (${st.as_of}) · no SOTA claim: ${st.no_sota_claim}`;
+  $('sha-note').textContent = 'metrics-only SHA: ' + studio.telemetry_sha256.slice(0, 16) + '…';
+  $('gates-table').innerHTML = '<table><tr><th>gate</th><th>trạng thái</th></tr>' +
+    Object.entries(studio.claim_ledger_checks).map(([k, v]) =>
+      `<tr><td>${k}</td><td style="color:${v ? COLOR.emerald : COLOR.coral}">${v ? 'PASS' : 'FAIL'}</td></tr>`).join('') + '</table>';
+  const e = studio.sj4_exploratory;
+  $('sj4-exploratory-note').textContent = `T4b (exploratory, chỉ ghi nhận): lowrho_angle_mean = ${fmt(e.lowrho_angle_mean, 4)}, ` +
+    `principal_angle_mean = ${fmt(e.principal_angle_mean, 4)}, z_norm_mean = ${fmt(e.z_norm_mean, 4)} — ${e.label}`;
+  drawClaimsCharts();
+}
+
+// --- tab 7: Planning Curve (T14 0.6 → 0.8 → 1.0 + inset T12/T11/T10) ---
+function drawCurveChart() {
+  if (!studio) return;
+  const c = studio.planning_curve, el = $('curve-main');
+  const {x, w, h, font} = fit(el, 640, 320);
+  const L = 48, R = 24, T = 66, B = 54, pw = w - L - R, ph = h - T - B, yMax = 1.15;
+  const px = i => L + (i + 0.5) * pw / c.points.length, py = v => T + ph * (1 - v / yMax);
+  x.font = font(10); x.textAlign = 'right'; x.textBaseline = 'middle';
+  for (let v = 0; v <= 1.001; v += 0.2) {
+    x.strokeStyle = COLOR.grid; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(L, py(v)); x.lineTo(w - R, py(v)); x.stroke();
+    x.fillStyle = COLOR.muted; x.fillText(v.toFixed(1), L - 6, py(v));
+  }
+  x.textAlign = 'center'; x.textBaseline = 'top';
+  c.points.forEach((p, i) => {
+    x.fillStyle = COLOR.text; x.font = '700 ' + font(11);
+    x.fillText(p.budget, px(i), T + ph + 8);
+    x.fillStyle = COLOR.muted; x.font = font(10);
+    x.fillText('samples×iters', px(i), T + ph + 24);
+  });
+  x.setLineDash([2, 5]); x.strokeStyle = COLOR.cyan; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(L, py(c.oracle_success_mean)); x.lineTo(w - R, py(c.oracle_success_mean)); x.stroke();
+  x.setLineDash([]);
+  x.fillStyle = COLOR.cyan; x.font = '700 ' + font(10); x.textAlign = 'right'; x.textBaseline = 'bottom';
+  x.fillText('◇ ORACLE ' + fmt(c.oracle_success_mean, 1), w - R - 4, py(c.oracle_success_mean) - 6);
+  function series(values, stds, color, dash, offset) {
+    x.strokeStyle = color; x.lineWidth = 2.5; x.setLineDash(dash);
+    x.beginPath(); values.forEach((v, i) => i ? x.lineTo(px(i), py(v)) : x.moveTo(px(i), py(v))); x.stroke();
+    x.setLineDash([]);
+    values.forEach((v, i) => {
+      const s = stds[i] || 0;
+      x.strokeStyle = color; x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(px(i), py(Math.min(yMax, v + s))); x.lineTo(px(i), py(Math.max(0, v - s))); x.stroke();
+      x.fillStyle = color; x.beginPath(); x.arc(px(i), py(v), 5, 0, 2 * Math.PI); x.fill();
+      x.fillStyle = COLOR.text; x.font = '700 ' + font(11); x.textAlign = 'center'; x.textBaseline = 'bottom';
+      x.fillText(fmt(v, 1), px(i), py(v) - offset);
+    });
+  }
+  series(c.open, c.open_std, COLOR.emerald, [], 10);
+  series(c.mpc, c.mpc_std, COLOR.violet, [7, 5], 24);
+  x.font = '700 ' + font(10); x.fillStyle = COLOR.text; x.textAlign = 'left'; x.textBaseline = 'top';
+  x.fillText('success_mean (true env) · ±std whiskers', L, 8);
+  x.fillText('○ open-loop ' + c.open.join(' → ') + '   △ receding/MPC ' + c.mpc.join(' → ') + '   ◇ oracle ' + fmt(c.oracle_success_mean, 1), L, 26);
+  el.setAttribute('aria-label', `Đường cong ngân sách T14: open-loop ${c.open.join(' → ')} (std ${c.open_std.map(s=>fmt(s,2)).join(', ')}), ` +
+    `MPC ${c.mpc.join(' → ')}, oracle ${fmt(c.oracle_success_mean,1)}; ${c.verdict}`);
+}
+function renderCurve() {
+  const c = studio.planning_curve;
+  $('curve-pill-model').textContent = 'T14 · ' + c.model + ' · ' + c.evaluation;
+  $('curve-pill-seeds').textContent = 'seeds ' + studio.seeds.join('..');
+  $('curve-legend').innerHTML =
+    `<span style="color:${COLOR.emerald}">━━ ○ open-loop: ${c.open.map(v=>fmt(v,1)).join(' → ')}</span>` +
+    `<span style="color:${COLOR.violet}">┄┄ △ receding / MPC: ${c.mpc.map(v=>fmt(v,1)).join(' → ')}</span>` +
+    `<span style="color:${COLOR.cyan}">·· ◇ oracle: ${fmt(c.oracle_success_mean,1)} (${c.verdict})</span>`;
+  $('curve-table').innerHTML = '<table><tr><th>budget</th><th>open-loop</th><th>MPC (receding)</th><th>oracle</th></tr>' +
+    c.points.map((p, i) => `<tr><td>${p.budget}</td>` +
+      `<td class="num">${fmt(p.open,1)} ± ${fmt(p.open_std,2)}</td>` +
+      `<td class="num">${fmt(p.mpc,1)} ± ${fmt(p.mpc_std,2)}</td>` +
+      `<td class="num">${fmt(c.oracle[i],1)}</td></tr>`).join('') + '</table>';
+  const b = studio.budget_ablation, te = studio.true_evaluation, mi = studio.metric_isolation;
+  $('curve-decomp').innerHTML = '<table><tr><th>nguồn</th><th>trường</th><th>giá trị</th></tr>' +
+    `<tr><td>T12</td><td>Linear small / large</td><td class="num">${fmt(b.Linear_small_true_success_mean,1)} / ${fmt(b.Linear_large_true_success_mean,1)}</td></tr>` +
+    `<tr><td>T12</td><td>Lifted small / large</td><td class="num">${fmt(b.Lifted_small_true_success_mean,1)} / ${fmt(b.Lifted_large_true_success_mean,1)}</td></tr>` +
+    `<tr><td>T12</td><td>RMSE 1 → 25 bước</td><td class="num">${fmt(b.lifted_rmse_1step,4)} → ${fmt(b.lifted_rmse_25step,4)}</td></tr>` +
+    `<tr><td>T11</td><td>4 planner / oracle (true env)</td><td class="num">${fmt(te.OpenUniform_true_success_mean,1)} / ${fmt(te.Oracle_true_success_mean,1)}</td></tr>` +
+    `<tr><td>T10</td><td>Uniform / SJ5Rho / Precision / Oracle</td><td class="num">${fmt(mi.Uniform_success_mean,1)} / ${fmt(mi.SJ5Rho_success_mean,1)} / ${fmt(mi.Precision_success_mean,1)} / ${fmt(mi.Oracle_success_mean,1)}</td></tr></table>`;
+  $('curve-interpret').innerHTML = `<b>${esc(studio['SJ-5'].status)}</b> · ${esc(c.limits)}` +
+    `<br/><br/>${esc(te.evaluation)} · horizon ${esc(te.horizon)}.`;
+  drawCurveChart();
+}
 </script>
 </body>
 </html>

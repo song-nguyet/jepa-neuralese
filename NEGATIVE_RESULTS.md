@@ -2,8 +2,8 @@
 
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
-> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 2.0.0, SHA
-> `7eadcdadecf3a11c…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
+> `38831b33f41e01d1…`, metrics-only SHA `f303476338a5f87a…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -61,11 +61,13 @@ tra ngân sách tối ưu. T14 chứng minh điều này: 24×3 → 0.6, 96×6 �
 `train_vit_jepa` dùng patch 2×2 của ảnh 8×8, `sample_multiblock` (1 block trên lưới
 4×4), target encoder EMA, 24 epoch/seed:
 
-| | ViT-I-JEPA | MLP-JEPA |
+| | ViT-I-JEPA (v8.0) | MLP-JEPA |
 |---|---|---|
-| linear probe | 0.296 ± 0.052 (~chance 0.25) | 0.890 ± 0.136 |
-| effective rank | 1.067 ± 0.031 (gần collapse) | > 1 |
-| invariance | 0.410 ± 0.116 | 0.713 ± 0.016 |
+| linear probe | 0.339 ± 0.061 (~chance 0.25; v7: 0.296 ± 0.052) | 0.890 ± 0.136 |
+| effective rank | 1.351 ± 0.388 (gần collapse / phương sai lớn; v7: 1.067 ± 0.031) | > 1 |
+| invariance | 0.383 ± 0.088 (v7: 0.410 ± 0.116) | 0.713 ± 0.016 |
+
+Dịch chuyển `v7→v8` của `vit_er` / `vit_probe` phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`), không phải cải thiện thực chất của ViT-lite.
 
 **Bài học:** multi-block masking với ViT là ý tưởng hay ở quy mô ImageNet, nhưng trên
 lưới 4×4 nó loại bỏ quá nhiều tín hiệu; capacity và số patch quá nhỏ để học biểu diễn

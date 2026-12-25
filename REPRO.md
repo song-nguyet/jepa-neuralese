@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v2.0.0
+# REPRO — jepa-neuralese v8.0.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -9,8 +9,8 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release                         # 23 tests (AD, spectral, world, bench)
-python3 -m unittest discover -s tests -v     # 4 tests (telemetry + studio static)
+cargo test --release --offline               # 26 tests (AD, spectral, world, bench)
+python3 -B -m unittest discover -s tests -v  # 9 tests (telemetry + studio static + studio data)
 ```
 
 ## 3. Sinh lại telemetry (quyết định mọi con số)
@@ -34,7 +34,7 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v1.9 thêm T9 đo SJ-1b bằng CCA content; schema `1.9.0`.
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 7.0.0, 15 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10/T11/T12/T13/T14). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` (CI chạy lại trước khi test để khớp libm nền tảng).
+Kết quả: `artifacts/telemetry.json` (schema 8.0.0, 15 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10/T11/T12/T13/T14). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio
@@ -42,7 +42,8 @@ Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 clang --target=wasm32 -nostdlib -O3 -Wl,--no-entry -Wl,--export-all \
   -o docs/jepa_studio.wasm wasm/jepa_studio.c
 cp artifacts/telemetry.json docs/telemetry.json
-# mở docs/index.html (GitHub Pages hoặc file://)
+python3 scripts/generate_studio_data.py
+# mở docs/index.html (GitHub Pages root = docs/, hoặc file://)
 ```
 Kiểm tra wasm nhanh bằng node:
 ```bash

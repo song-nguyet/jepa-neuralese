@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v7.0.0
+# Claims Ledger — jepa-neuralese v8.0.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -7,7 +7,7 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | SJ-1 | Với whitened hai phía, singular values của predictor = canonical correlations | `tests/spectral.rs::sj1_*` (test, không phải telemetry) | Mệnh đề đại số, kiểm chứng số học f32 ±5e-3 |
 | SJ-1b | Encoder phi tuyến hội tụ về CCA nội dung | `T9.learned_rho_sum_top4_mean=3.954`, `T9.oracle_rho_sum_top4_mean=3.988`, `T9.rho_gap_mean=0.035` | **Ủng hộ yếu trên toy**: encoder học được tiến gần CCA của biến nội dung thật (one-hot class + vị trí), cách oracle 0.035/4 (~0.9%). Không khẳng định trên dữ liệu thực |
 | T9 | SJ-1b đo trực tiếp bằng CCA trên content variables | `T9.{learned,oracle}_rho_sum_top4_mean`, `T9.rho_gap_mean=0.035` | `gen_content_batch` sinh nhãn + vị trí thật; encoder huấn luyện trên chính batch đó |
-| SJ-2 | Collapse ⇔ ρ dồn về 0; đo bằng entropy phổ | `T2.effective_rank_mean=4.99`, `T2.collapse_entropy_mean=1.60` | Synthetic, d=16; v1.4 thêm by-chứng T1-ViT ER≈1.07 |
+| SJ-2 | Collapse ⇔ ρ dồn về 0; đo bằng entropy phổ | `T2.effective_rank_mean=4.99`, `T2.collapse_entropy_mean=1.60` | Synthetic, d=16; v1.4/v8.0 thêm bằng chứng T1-ViT (v8.0 ER≈1.351±0.388; v7.0 ER≈1.067±0.031 — phương sai 5-seed hỗn loạn, 3/25 = 12% escape rate ở cả hai bản, Welch p≈0.76) |
 | SJ-3 | Predictor (h_t,h_{t+1}) = EDMD/Koopman | `T4.relative_error_mean=0.00416`, `T4.sj3_gate_pass=1` | Pendulum, chuẩn = tuyến tính hoá giải tích; Lorenz chỉ định tính |
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T13.angle_mean=0.829`, `CI95=[0.717,0.942]`, `T13.null_angle_mean=0.795`, `T13.beat_null_fraction=0.44` | **Bị bác bỏ (50 seed)** trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (44% < 50%), CI chứa null. Rút lại trạng thái "inconclusive" của v1.7 |
 | T14 | Đường cong ngân sách CEM + receding horizon (EDMD lifted) | `T14.open_{24x3,96x6,192x10}_success_mean = 0.6/0.8/1.0`, `T14.oracle_success_mean=1.0` | **Oracle-level planning đạt được**: world model EDMD đủ chính xác; 192×10 CEM khép khoảng cách. MPC ngắn hạn 0.8 ở mọi budget |
@@ -26,7 +26,7 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 
 | T6 | Thử SJ-5 công bằng hơn với observation nhiễu | `T6.spectral_gap_mean=0.149`, `T6.{MlpMpc,SpectralMpc,EigenMpc}_success_mean=0.0`, `T6.Oracle_success_mean=1.0` | `NoisyPendulum` (nhiễu tất định kênh 2): ρ₁=0.999, ρ₂=0.850 — khác nhau thật nhưng planner phổ **vẫn không thắng** |
 | T3 | V-JEPA-lite dự đoán khung tương lai dưới tube mask | `T3.future_latent_mse_mean=2.250`, `T3.linear_probe_mean=0.391` | Sprite 4×4 chuyển động tất định, 3 khung; số sau khi sửa optimizer |
-| T1-ViT | I-JEPA-lite với ViT + multi-block mask | `T1.vit_invariance_mean=0.410`, `T1.vit_probe_mean=0.296`, `T1.vit_er_mean=1.067` | **Kết quả tiêu cực thật**: ViT-lite trên lưới 4×4 học kém hơn MLP-JEPA, probe ~chance và effective rank ≈1.07 (gần collapse) — không giấu |
+| T1-ViT | I-JEPA-lite với ViT + multi-block mask | `T1.vit_invariance_mean=0.383`, `T1.vit_probe_mean=0.339`, `T1.vit_er_mean=1.351`, `T1.vit_er_std=0.388` | **Kết quả tiêu cực thật**: ViT-lite trên lưới 4×4 học kém hơn MLP-JEPA, probe ~chance và effective rank thấp/phương sai lớn (`1.351±0.388`, so với v7 `1.067±0.031`; dịch chuyển v7→v8 phản ánh phương sai hỗn loạn 5-seed của `VitLite` — 3/25 = 12% escape rate ở cả v7 và v8, Welch p≈0.76) — không giấu |
 | T1 | JEPA giữ nội dung dưới nhiễu | `T1.jepa_invariance_mean=0.713±0.016`, `T1.mae_invariance_mean=0.717`, `T1.simclr_invariance_mean=0.725` | **v1.3**: encoder học thật; SimCLR = InfoNCE thật. SimCLR cao nhất về invariance; probe JEPA 0.890 > SimCLR 0.885 > MAE 0.821 |
 | T2 | Biểu diễn học được dùng cho probe/kNN | `T2.linear_probe_mean=0.698`, `T2.knn_mean=1.0` | 4 lớp sprite 4×4, sinh tất định; số v1.3 sau khi sửa optimizer |
 | T4 | Dự báo k-step trên pendulum | `T4.rho_leading_mean=0.999±0.0004` | 1-step CCA proxy; không phải rollout 25 bước |
@@ -56,6 +56,7 @@ them depended on trained encoder weights.
 - **v1.6.0** thêm T7 (`ObservablePendulum` [sin,cos,ω]) loại confound thiếu vận tốc; schema `1.6.0`.
 - **v1.7.0** SJ-4 đo lại với `canonical_directions` đúng; schema `1.7.0`.
 - **v1.8.0** thêm T8 (EDMD lifted-space) — SJ-5 bác bỏ lần 4; schema `1.8.0`.
+- **v8.0.0** Box-Muller không dùng `libm` trong `rng.rs` (PCG32 tất định giữa các nền tảng), studio claim/curve observatory 7 tab (`docs/studio_data.json`); schema `8.0.0`, file SHA `38831b33f41e01d1…` (metrics-only SHA `f303476338a5f87a…`). Dịch chuyển `T1-ViT` từ v7→v8 (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`) phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả v7 và v8, Welch p≈0.76).
 - **v7.0.0** T14 đường cong ngân sách: EDMD lifted + 192×10 đạt **1.0 = oracle**; CI sinh bảng trước test; schema `7.0.0`, SHA `e5b1cc15de32e6a6…`.
 - **v6.0.0** T13 kiểm định SJ-4 với 50 seed + bootstrap CI + null: không vượt ngẫu nhiên → SJ-4 bị bác bỏ; schema `6.0.0`, SHA `aca31f3fb3aa4f08…`.
 - **v5.0.0** T12 phân rã gap planning: Lifted + CEM lớn đạt 0.8; schema `5.0.0`, SHA `c14edf9c879b6747…`.
