@@ -336,7 +336,12 @@ def build():
         "true_evaluation": true_evaluation,
         "budget_ablation": budget_ablation,
         "planning_curve": planning_curve,
-        "tasks": tasks,
+        # Exclude wall_clock_ms so the studio payload stays stable across runs
+        # (QA v8 issue #2): only metrics + metadata that affect claims.
+        "tasks": {
+            name: {"metrics": t["metrics"], "metadata": t.get("metadata", {})}
+            for name, t in tasks.items()
+        },
         # Aliases required by design spec §8; identical objects, no separate sources.
         "meta": {
             "schema_version": STUDIO_SCHEMA_VERSION,

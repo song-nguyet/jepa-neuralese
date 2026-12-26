@@ -444,9 +444,10 @@ We record four results that did \emph{not} work:
 \begin{enumerate}
   \item SJ-5 refuted four ways (Section~\ref{sec:sj5}).
   \item A ViT-lite I-JEPA with multi-block masks underperforms a tiny MLP JEPA
-        on $4\times4$ sprites: probe $0.296\approx$ chance and effective rank
-        $1.067$ (near collapse, Table~\ref{tab:t1}). Masking too aggressively
-        on a 16-patch grid removes the signal.
+        on $4\times4$ sprites: probe $0.339\pm0.061$ ($\approx$ chance) and
+        effective rank $1.351\pm0.388$ in v8 (vs $0.296$ and $1.067$ in v7;
+        the 5-seed variance is high, escape rate $3/25$). Masking too
+        aggressively on a 16-patch grid removes the signal.
   \item SJ-4 is refuted by a 50-seed bootstrap/null test: inferred residual
         latents carry signal but do not align with low-$\rho$ directions
         beyond chance.
