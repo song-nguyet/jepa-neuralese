@@ -3,6 +3,20 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.0.2] — 2026-12-26
+
+### Added
+- `PlanResult::predicted_success()` for historical predicted-cost benchmarks; `cem_plan`/`cem_plan_weighted` success now requires true simulated goal reach; regression test `cem_success_requires_reaching_the_simulated_goal`.
+- `success_metric` metadata on T5/T6/T7/T8/T10. Zero metric drift vs v8.0.1; schema remains `8.0.0`.
+
+## [v8.0.1] — 2026-12-26
+
+### Fixed
+- QA sync of schema `8.0.0` telemetry and paper tables; removed `wall_clock` from `docs/studio_data.json`.
+
+### Changed
+- Shipped company QA reports under tracked `docs/reports/v8/`.
+
 ## [v8.0.0] — 2026-12-25
 
 ### Added
@@ -143,9 +157,3 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 
 ### Note
 - Learning-derived numbers from this tag are withdrawn (see v1.3.0). Algebraic SJ-1/SJ-2/SJ-3 tests and env/planner results remain valid.
-
-## [v8.0.2] — 2026-12-26
-
-### Added
-- `PlanResult::predicted_success()` for historical predicted-cost benchmarks; `cem_plan`/`cem_plan_weighted` success now requires true simulated goal reach; regression test `cem_success_requires_reaching_the_simulated_goal`.
-- `success_metric` metadata on T5/T6/T7/T8/T10. Zero metric drift vs v8.0.1; schema remains `8.0.0`.
