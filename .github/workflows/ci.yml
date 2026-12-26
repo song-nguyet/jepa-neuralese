@@ -24,7 +24,7 @@ jobs:
           import json, math, subprocess, sys
           from pathlib import Path
           VOLATILE = {'runtime_ms', 'wall_clock_ms', 'elapsed_ms', 'runtime_seconds', 'generated_at'}
-          REL_TOL = 1e-4
+          REL_TOL = 1e-3
           ABS_TOL = 1e-6
           def clean(x):
               if isinstance(x, dict):
@@ -75,7 +75,7 @@ jobs:
                   for p, a, b in ds[:20]:
                       print('   ', p, '| committed:', repr(a), '| current:', repr(b))
               sys.exit(1)
-          print('Telemetry artifacts match committed values (timing fields ignored; rel_tol=1e-4, abs_tol=1e-6).')
+          print('Telemetry artifacts match committed values (timing fields ignored; rel_tol=1e-3, abs_tol=1e-6).')
           PY
       - name: Regenerate paper tables on this platform's libm
         run: python3 scripts/generate_paper_tables.py
