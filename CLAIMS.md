@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v8.0.0
+# Claims Ledger — jepa-neuralese v8.0.2
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -65,3 +65,4 @@ them depended on trained encoder weights.
 - **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.
+- **v8.0.2** tách `PlanResult::predicted_success()` (T5–T10 historical) khỏi `success` thật (T11–T14) + test regression `cem_success_requires_reaching_the_simulated_goal`; thêm `success_metric` vào metadata T5/T6/T7/T8/T10; **0 đổi metric**, schema vẫn `8.0.0`, SHA `d146b00ca1952499…`.

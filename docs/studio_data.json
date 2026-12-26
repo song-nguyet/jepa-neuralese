@@ -483,7 +483,8 @@
       },
       "metadata": {
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
-        "seeds": "0,1,2,3,4"
+        "seeds": "0,1,2,3,4",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       }
     },
     "T6": {
@@ -504,7 +505,8 @@
       },
       "metadata": {
         "env": "NoisyPendulum (second channel noise 0.4)",
-        "horizon": "25"
+        "horizon": "25",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       }
     },
     "T7": {
@@ -526,7 +528,8 @@
       },
       "metadata": {
         "env": "ObservablePendulum [sin,cos,omega]",
-        "horizon": "25"
+        "horizon": "25",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       }
     },
     "T8": {
@@ -544,7 +547,8 @@
       },
       "metadata": {
         "horizon": "25",
-        "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]"
+        "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       }
     },
     "T9": {
@@ -575,7 +579,8 @@
       },
       "metadata": {
         "horizon": "25",
-        "model": "LiftedModel (fixed across metrics)"
+        "model": "LiftedModel (fixed across metrics)",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       }
     },
     "T11": {

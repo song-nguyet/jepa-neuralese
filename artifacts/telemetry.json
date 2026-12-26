@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 5860.415
+      "wall_clock_ms": 6425.098
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 250.301
+      "wall_clock_ms": 275.391
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 100.586
+      "wall_clock_ms": 108.064
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.891
+      "wall_clock_ms": 0.892
     },
     "T4b": {
       "metrics": {
@@ -84,7 +84,7 @@
         "d": "16",
         "z_inference": "12 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 5.617
+      "wall_clock_ms": 6.219
     },
     "T5": {
       "metrics": {
@@ -139,9 +139,10 @@
       },
       "metadata": {
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
-        "seeds": "0,1,2,3,4"
+        "seeds": "0,1,2,3,4",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 22.024
+      "wall_clock_ms": 26.310
     },
     "T6": {
       "metrics": {
@@ -161,9 +162,10 @@
       },
       "metadata": {
         "env": "NoisyPendulum (second channel noise 0.4)",
-        "horizon": "25"
+        "horizon": "25",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 10.654
+      "wall_clock_ms": 12.404
     },
     "T7": {
       "metrics": {
@@ -184,9 +186,10 @@
       },
       "metadata": {
         "env": "ObservablePendulum [sin,cos,omega]",
-        "horizon": "25"
+        "horizon": "25",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 13.383
+      "wall_clock_ms": 15.472
     },
     "T8": {
       "metrics": {
@@ -203,9 +206,10 @@
       },
       "metadata": {
         "horizon": "25",
-        "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]"
+        "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 14.854
+      "wall_clock_ms": 15.784
     },
     "T9": {
       "metrics": {
@@ -219,7 +223,7 @@
       "metadata": {
         "content": "one-hot class(4) + normalized position(2)"
       },
-      "wall_clock_ms": 253.450
+      "wall_clock_ms": 267.818
     },
     "T10": {
       "metrics": {
@@ -236,9 +240,10 @@
       },
       "metadata": {
         "horizon": "25",
-        "model": "LiftedModel (fixed across metrics)"
+        "model": "LiftedModel (fixed across metrics)",
+        "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 12.308
+      "wall_clock_ms": 13.562
     },
     "T11": {
       "metrics": {
@@ -257,7 +262,7 @@
         "evaluation": "actions executed on true env (not model-predicted cost)",
         "horizon": "25"
       },
-      "wall_clock_ms": 42.582
+      "wall_clock_ms": 47.245
     },
     "T12": {
       "metrics": {
@@ -277,7 +282,7 @@
       "metadata": {
         "evaluation": "true environment rollout"
       },
-      "wall_clock_ms": 42.985
+      "wall_clock_ms": 47.212
     },
     "T13": {
       "metrics": {
@@ -295,7 +300,7 @@
       "metadata": {
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 54.177
+      "wall_clock_ms": 59.833
     },
     "T14": {
       "metrics": {
@@ -318,7 +323,7 @@
         "evaluation": "true environment",
         "model": "LiftedModel (EDMD)"
       },
-      "wall_clock_ms": 723.583
+      "wall_clock_ms": 797.002
     }
   }
 }

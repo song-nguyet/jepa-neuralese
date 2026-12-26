@@ -282,22 +282,22 @@ pub fn task_t5(seeds: &[u64], transitions: usize, horizon_short: usize, horizon_
                     PlannerKind::Random => {
                         let model = RandomWalkModel;
                         let r = cem_plan(&env, &model, h, 24, 3, seed);
-                        (r.success, r.final_cost)
+                        (r.predicted_success(), r.final_cost)
                     }
                     PlannerKind::PixelMpc | PlannerKind::MlpMpc => {
                         let model = LinearModel::fit(&traj, 2);
                         let r = cem_plan(&env, &model, h, 24, 3, seed);
-                        (r.success, r.final_cost)
+                        (r.predicted_success(), r.final_cost)
                     }
                     PlannerKind::SpectralMpc => {
                         let model = SpectralModel::fit(&traj, 2);
                         let r = cem_plan(&env, &model, h, 24, 3, seed);
-                        (r.success, r.final_cost)
+                        (r.predicted_success(), r.final_cost)
                     }
                     PlannerKind::EigenMpc => {
                         let model = EigenModel::fit(&traj, 2);
                         let r = cem_plan(&env, &model, h, 24, 3, seed);
-                        (r.success, r.final_cost)
+                        (r.predicted_success(), r.final_cost)
                     }
                 };
                 successes.push(if succ { 1.0 } else { 0.0 });
@@ -314,6 +314,7 @@ pub fn task_t5(seeds: &[u64], transitions: usize, horizon_short: usize, horizon_
     let mut md = BTreeMap::new();
     md.insert("seeds".into(), seeds.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(","));
     md.insert("sample_budget".into(), "24 samples x 3 CEM iterations, identical for all".into());
+    md.insert("success_metric".into(), "CEM: predicted model cost (<0.3); Oracle: true-environment rollout".into());
     TaskResult {
         name: "T5".into(), metrics, metadata: md,
         wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,
@@ -355,9 +356,9 @@ pub fn task_t6(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
             ("EigenMpc", PlannerKind::EigenMpc),
         ] {
             let succ = match kind {
-                PlannerKind::MlpMpc => cem_plan(&env2, &LinearModel::fit(&traj, 2), horizon, 24, 3, seed).success,
-                PlannerKind::SpectralMpc => cem_plan(&env2, &SpectralModel::fit(&traj, 2), horizon, 24, 3, seed).success,
-                PlannerKind::EigenMpc => cem_plan(&env2, &EigenModel::fit(&traj, 2), horizon, 24, 3, seed).success,
+                PlannerKind::MlpMpc => cem_plan(&env2, &LinearModel::fit(&traj, 2), horizon, 24, 3, seed).predicted_success(),
+                PlannerKind::SpectralMpc => cem_plan(&env2, &SpectralModel::fit(&traj, 2), horizon, 24, 3, seed).predicted_success(),
+                PlannerKind::EigenMpc => cem_plan(&env2, &EigenModel::fit(&traj, 2), horizon, 24, 3, seed).predicted_success(),
                 _ => false,
             };
             results.entry(name.to_string()).or_default().push(if succ { 1.0 } else { 0.0 });
@@ -377,6 +378,7 @@ pub fn task_t6(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
         metrics.insert(format!("{}_success_std", name), s);
     }
     let mut md = BTreeMap::new();
+    md.insert("success_metric".into(), "CEM: predicted model cost (<0.3); Oracle: true-environment rollout".into());
     md.insert("env".into(), "NoisyPendulum (second channel noise 0.4)".into());
     md.insert("horizon".into(), horizon.to_string());
     TaskResult {
@@ -409,10 +411,10 @@ pub fn task_t7(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
         let succ_oracle = oracle_plan(&env, horizon, 64, seed).success;
         results.entry("Oracle".into()).or_default().push(if succ_oracle { 1.0 } else { 0.0 });
         for (name, succ) in [
-            ("Random", cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).success),
-            ("MlpMpc", cem_plan(&env, &LinearModel::fit(&traj, 3), horizon, 24, 3, seed).success),
-            ("SpectralMpc", cem_plan(&env, &SpectralModel::fit(&traj, 3), horizon, 24, 3, seed).success),
-            ("EigenMpc", cem_plan(&env, &EigenModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+            ("Random", cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).predicted_success()),
+            ("MlpMpc", cem_plan(&env, &LinearModel::fit(&traj, 3), horizon, 24, 3, seed).predicted_success()),
+            ("SpectralMpc", cem_plan(&env, &SpectralModel::fit(&traj, 3), horizon, 24, 3, seed).predicted_success()),
+            ("EigenMpc", cem_plan(&env, &EigenModel::fit(&traj, 3), horizon, 24, 3, seed).predicted_success()),
         ] {
             results.entry(name.to_string()).or_default().push(if succ { 1.0 } else { 0.0 });
         }
@@ -430,6 +432,7 @@ pub fn task_t7(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
         metrics.insert(format!("{}_success_std", name), s);
     }
     let mut md = BTreeMap::new();
+    md.insert("success_metric".into(), "CEM: predicted model cost (<0.3); Oracle: true-environment rollout".into());
     md.insert("env".into(), "ObservablePendulum [sin,cos,omega]".into());
     md.insert("horizon".into(), horizon.to_string());
     TaskResult { name: "T7".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
@@ -446,10 +449,10 @@ pub fn task_t8(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
         let traj = collect_transitions(&mut env, seed, transitions);
         let succ = [
             ("Oracle", oracle_plan(&env, horizon, 64, seed).success),
-            ("Random", cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).success),
-            ("LinearMpc", cem_plan(&env, &LinearModel::fit(&traj, 3), horizon, 24, 3, seed).success),
-            ("LiftedMpc", cem_plan(&env, &LiftedModel::fit(&traj, 3), horizon, 24, 3, seed).success),
-            ("SpectralLiftedMpc", cem_plan(&env, &SpectralLiftedModel::fit(&traj, 3), horizon, 24, 3, seed).success),
+            ("Random", cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).predicted_success()),
+            ("LinearMpc", cem_plan(&env, &LinearModel::fit(&traj, 3), horizon, 24, 3, seed).predicted_success()),
+            ("LiftedMpc", cem_plan(&env, &LiftedModel::fit(&traj, 3), horizon, 24, 3, seed).predicted_success()),
+            ("SpectralLiftedMpc", cem_plan(&env, &SpectralLiftedModel::fit(&traj, 3), horizon, 24, 3, seed).predicted_success()),
         ];
         for (name, ok) in succ { results.entry(name.to_string()).or_default().push(if ok { 1.0 } else { 0.0 }); }
     }
@@ -460,6 +463,7 @@ pub fn task_t8(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
         metrics.insert(format!("{}_success_std", name), s);
     }
     let mut md = BTreeMap::new();
+    md.insert("success_metric".into(), "CEM: predicted model cost (<0.3); Oracle: true-environment rollout".into());
     md.insert("model".into(), "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]".into());
     md.insert("horizon".into(), horizon.to_string());
     TaskResult { name: "T8".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
@@ -553,9 +557,9 @@ pub fn task_t10(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
         let prec_w: Vec<f32> = sig2.iter().map(|s| (1.0 / (s + 1e-4)) / max_prec).collect();
 
         let succ = [
-            ("Uniform", cem_plan_weighted(&env, &model, &goal, &uniform, horizon, 24, 3, seed).success),
-            ("SJ5Rho", cem_plan_weighted(&env, &model, &goal, &rho_w, horizon, 24, 3, seed).success),
-            ("Precision", cem_plan_weighted(&env, &model, &goal, &prec_w, horizon, 24, 3, seed).success),
+            ("Uniform", cem_plan_weighted(&env, &model, &goal, &uniform, horizon, 24, 3, seed).predicted_success()),
+            ("SJ5Rho", cem_plan_weighted(&env, &model, &goal, &rho_w, horizon, 24, 3, seed).predicted_success()),
+            ("Precision", cem_plan_weighted(&env, &model, &goal, &prec_w, horizon, 24, 3, seed).predicted_success()),
             ("Oracle", oracle_plan(&env, horizon, 64, seed).success),
         ];
         for (name, ok) in succ { results.entry(name.to_string()).or_default().push(if ok { 1.0 } else { 0.0 }); }
@@ -570,6 +574,7 @@ pub fn task_t10(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     metrics.insert("precision_mean".into(), pm);
     metrics.insert("precision_std".into(), ps);
     let mut md = BTreeMap::new();
+    md.insert("success_metric".into(), "CEM: predicted model cost (<0.3); Oracle: true-environment rollout".into());
     md.insert("model".into(), "LiftedModel (fixed across metrics)".into());
     md.insert("horizon".into(), horizon.to_string());
     TaskResult { name: "T10".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }

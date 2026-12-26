@@ -15,6 +15,13 @@ fn smoke_tasks_produce_finite_telemetry() {
     }
     let t4 = results.iter().find(|r| r.name == "T4").unwrap();
     assert_eq!(t4.metrics["sj3_gate_pass"], 1.0, "SJ-3 gate must pass on pendulum");
+    for name in ["T5", "T6", "T7", "T8", "T10"] {
+        let task = results.iter().find(|r| r.name == name).unwrap();
+        assert_eq!(
+            task.metadata["success_metric"],
+            "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
+        );
+    }
 }
 
 #[test]

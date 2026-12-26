@@ -10,7 +10,7 @@ pub trait Env {
     fn observe(&self) -> Tensor;            // 1 x obs_dim
     fn goal(&self) -> Vec<f32>;
     fn goal_dist(&self) -> f32;             // lower is better
-    /// True-dynamics rollout used only by the oracle baseline.
+    /// True-dynamics rollout used to score plans without mutating the environment.
     fn simulate(&self, actions: &[f32]) -> f32;
     fn horizon_cost(&self, obs: &Tensor) -> f32;
     fn obs_dim(&self) -> usize;

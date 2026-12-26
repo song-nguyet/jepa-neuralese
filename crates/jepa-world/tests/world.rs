@@ -1,6 +1,7 @@
 use jepa_world::envs::{Env, Pendulum};
 use jepa_world::models::{collect_transitions, LinearModel, Model, SpectralModel};
-use jepa_world::planner::{cem_plan, oracle_plan};
+use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan};
+use jepa_core::tensor::Tensor;
 
 #[test]
 fn pendulum_is_deterministic_and_bounded() {
@@ -54,4 +55,28 @@ fn cem_rejects_zero_samples() {
     e.reset(1);
     let model = LinearModel::fit(&collect_transitions(&mut e, 1, 8), 2);
     let _ = cem_plan(&e, &model, 5, 0, 1, 1);
+}
+
+#[test]
+fn cem_success_requires_reaching_the_simulated_goal() {
+    struct OptimisticModel(Vec<f32>);
+
+    impl Model for OptimisticModel {
+        fn predict(&self, _obs: &Tensor, _action: f32) -> Tensor {
+            Tensor::from_rows(&[&self.0])
+        }
+    }
+
+    let env = Pendulum::new();
+    let goal = env.goal();
+    let model = OptimisticModel(goal.clone());
+    for plan in [
+        cem_plan(&env, &model, 1, 5, 1, 1),
+        cem_plan_weighted(&env, &model, &goal, &[1.0, 1.0], 1, 5, 1, 1),
+    ] {
+        assert_eq!(plan.final_cost, 0.0);
+        assert!(plan.predicted_success());
+        assert!(env.simulate(&plan.actions) >= 0.2);
+        assert!(!plan.success);
+    }
 }

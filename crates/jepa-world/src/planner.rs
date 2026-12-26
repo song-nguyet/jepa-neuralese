@@ -9,8 +9,17 @@ pub enum PlannerKind { Oracle, Random, PixelMpc, MlpMpc, SpectralMpc, EigenMpc }
 
 pub struct PlanResult {
     pub actions: Vec<f32>,
+    /// Whether the planned actions reach the goal in the simulator.
     pub success: bool,
+    /// The objective used to select the plan (model rollout cost for CEM).
     pub final_cost: f32,
+}
+
+impl PlanResult {
+    /// Historical CEM benchmark criterion, based only on predicted rollout cost.
+    pub fn predicted_success(&self) -> bool {
+        self.final_cost < 0.3 && self.actions.iter().all(|action| action.is_finite())
+    }
 }
 
 /// Oracle: uses the env's true horizon cost directly (cheating, upper bound).
@@ -75,7 +84,7 @@ pub fn cem_plan<E: Env, M: Model>(
             std[t] = (candidates[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
         }
     }
-    let success = best_cost < 0.3 && best_actions.iter().all(|a| a.is_finite());
+    let success = best_cost.is_finite() && env.simulate(&best_actions) < 0.2;
     PlanResult { actions: best_actions, success, final_cost: best_cost }
 }
 
@@ -133,6 +142,6 @@ pub fn cem_plan_weighted<E: Env, M: Model + ?Sized>(
             std[t] = (candidates[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
         }
     }
-    let success = best_cost < 0.3 && best_actions.iter().all(|a| a.is_finite());
+    let success = best_cost.is_finite() && env.simulate(&best_actions) < 0.2;
     PlanResult { actions: best_actions, success, final_cost: best_cost }
 }
