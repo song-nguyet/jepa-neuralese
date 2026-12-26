@@ -3,12 +3,12 @@
   "@type": "SoftwareSourceCode",
   "identifier": "jepa-neuralese",
   "name": "JEPA-Neuralese",
-  "version": "1.4.0",
-  "description": "Reproducible pocket JEPA lab (v2.0.0): CCA/Koopman spectral predictors, collapse spectra, latent world-model planning, video tube masking and VitLite multi-block I-JEPA training on deterministic synthetic tasks. Formal model on synthetic systems, not empirical neuralese evidence; learning numbers from v1.0.0-v1.2.0 are withdrawn (optimizer bug fixed in v1.3.0).",
+  "version": "8.0.2",
+  "description": "Reproducible pocket JEPA lab (v8.0.2, schema 8.0.0): CCA/Koopman spectral predictors (SJ-1–SJ-3), collapse spectra, video tube masking, VitLite negative result, SJ-4 refuted (50 seeds), and EDMD-lifted CEM planning (1.0 oracle at 192x10) plus true-success planner regression. Formal model on synthetic systems, not empirical neuralese evidence; learning numbers from v1.0.0-v1.2.0 are withdrawn (optimizer bug fixed in v1.3.0).",
   "license": "https://spdx.org/licenses/MIT",
   "author": [{"@type": "Person", "name": "Song Nguyệt"}],
   "codeRepository": "https://github.com/song-nguyet/jepa-neuralese",
   "dateCreated": "2026-12-19",
-  "dateModified": "2026-12-20",
+  "dateModified": "2026-12-26",
   "keywords": ["jepa", "cca", "koopman", "world-model"]
 }

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
 [![Live Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-38bdf8)](https://song-nguyet.github.io/jepa-neuralese/)
-[![Release](https://img.shields.io/badge/Release-v8.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v8.0.0)
+[![Release](https://img.shields.io/badge/Release-v8.0.2-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v8.0.2)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa)](LICENSE)
 
 > **Part of the Post-Language Scientific AI series (`@song-nguyet`).**
@@ -25,7 +25,9 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
 
-**v8.0 determinism & claim observatory:** `Pcg32::next_gauss` replaces `libm` calls with arithmetic-only Box-Muller helpers (`log_unit`, `newton_root`, `angle_pair`) locked by a golden-bit regression test; the Live Studio expands to 7 tabs driven by deterministic `docs/studio_data.json` (metrics-only SHA `f303476338a5f87a…`). Schema `8.0.0` (26 Rust tests, 9 Python tests). Note on `T1-ViT`: the `v7→v8` shift (`vit_probe_mean 0.296 → 0.339`, `vit_er_mean 1.067 → 1.351`, `vit_er_std 0.031 → 0.388`, `vit_invariance_mean 0.410 → 0.383`) reflects chaotic 5-seed `VitLite` variance — 3/25 = 12% escape rate in both `v7` and `v8`, Welch `p≈0.76` — not an architectural improvement.
+**v8.0 determinism & claim observatory:** `Pcg32::next_gauss` replaces `libm` calls with arithmetic-only Box-Muller helpers (`log_unit`, `newton_root`, `angle_pair`) locked by a golden-bit regression test; the Live Studio expands to 7 tabs driven by deterministic `docs/studio_data.json` (metrics-only SHA `f303476338a5f87a…`). Schema `8.0.0` (27 Rust tests, 9 Python tests). Note on `T1-ViT`: the `v7→v8` shift (`vit_probe_mean 0.296 → 0.339`, `vit_er_mean 1.067 → 1.351`, `vit_er_std 0.031 → 0.388`, `vit_invariance_mean 0.410 → 0.383`) reflects chaotic 5-seed `VitLite` variance — 3/25 = 12% escape rate in both `v7` and `v8`, Welch `p≈0.76` — not an architectural improvement.
+
+**v8.0.1–v8.0.2 maintenance:** QA sync of schema `8.0.0` telemetry/paper tables, `wall_clock` removed from `docs/studio_data.json`, company reports shipped under `docs/reports/v8/`, and a true-success planner regression (`cem_success_requires_reaching_the_simulated_goal`, `success_metric` metadata on T5/T6/T7/T8/T10, zero metric drift; schema remains `8.0.0`).
 
 **v7.0 planning closed:** the budget-scaling curve (T14) shows the EDMD lifted world model reaching **1.0 true success at 192×10 CEM** — matching the oracle — along 0.6 (24×3) → 0.8 (96×6) → 1.0 (192×10). The world model predicted by SJ-3 is sufficient; SJ-5's special metric was never necessary. Schema `7.0.0`.
 
@@ -68,7 +70,7 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 ## Quick start
 
 ```bash
-cargo test --release --offline                # 26 tests
+cargo test --release --offline                # 27 tests
 python3 -B -m unittest discover -s tests -v   # 9 tests
 cargo run --release --bin jepa-cli -- verify-all artifacts
 ```
