@@ -1,5 +1,8 @@
 # JEPA-NEURALESE
 
+> 📖 **[JEPA-Neuralese Explained — full scientific explainer (EN/VI) / Giải thích khoa học đầy đủ song ngữ Anh–Việt](https://song-nguyet.github.io/jepa-neuralese-explained.html)** ([mirror in this repo's Pages](https://song-nguyet.github.io/jepa-neuralese/explained.html))
+
+
 **Spectral Latent-Predictive Architectures, Collapse Spectra & Pocket-Scale World Models**
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
