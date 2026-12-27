@@ -41,7 +41,7 @@ Chuyển `jepa-neuralese` từ "tái lập được trên từng nền tảng" s
 
 ## 5. Tiêu chí nghiệm thu đo được (T2–T8)
 
-Mọi lệnh chạy tại `cd /data/user/0/ai.antigem/files/home/projects/jepa-neuralese` trừ khi ghi rõ đường dẫn khác. Đậu = mọi mệnh đề/ngưỡng của tiêu chí đều đúng.
+Mọi lệnh chạy tại thư mục gốc repo `jepa-neuralese` trừ khi ghi rõ đường dẫn khác. Đậu = mọi mệnh đề/ngưỡng của tiêu chí đều đúng.
 
 ### AC-01 · T2 · Gap report có nguồn cho mọi khoảng trống
 - `test -s docs/company/jepa-v8-gap-report.md`
@@ -97,13 +97,13 @@ Mọi lệnh chạy tại `cd /data/user/0/ai.antigem/files/home/projects/jepa-n
 - Workflow `release_matrix_and_pdf.yml` phát hành thành công `JEPA_Neuralese_Paper.pdf` + binary/wasm
 
 ### AC-12 · T8 · Hub satellite đúng 1 dòng, nhật ký công ty đầy đủ
-- `grep -c 'v8.0.0' /data/user/0/ai.antigem/files/home/projects/song-nguyet.github.io/CLAIMS.md` = **1** (dòng satellite mang SHA telemetry mới)
-- `git -C /data/user/0/ai.antigem/files/home/projects/song-nguyet.github.io diff --stat` chỉ đổi `CLAIMS.md`
+- `grep -c 'v8.0.0' ../song-nguyet.github.io/CLAIMS.md` = **1** (dòng satellite mang SHA telemetry mới)
+- `git -C ../song-nguyet.github.io diff --stat` chỉ đổi `CLAIMS.md`
 - `evolution/log.md`, `lessons/<role>.md`, `metrics.md` có mục `v8.0.0`
 
 ## 6. Ranh giới phạm vi
 
-- **Được phép sửa:** toàn bộ `/data/user/0/ai.antigem/files/home/projects/jepa-neuralese` (code, test, telemetry, docs, paper, assets, CI).
-- **Được phép ở T8 duy nhất:** đúng **1 dòng satellite** trong `/data/user/0/ai.antigem/files/home/projects/song-nguyet.github.io/CLAIMS.md` (cập nhật `v7.0.0 → v8.0.0`, SHA mới, không sửa phần Decalogy), cộng các file nhật ký tự tiến hoá được kế hoạch giao cho T8 (`evolution/log.md`, `lessons/<role>.md`, `metrics.md`).
+- **Được phép sửa:** toàn bộ repo `jepa-neuralese` (code, test, telemetry, docs, paper, assets, CI).
+- **Được phép ở T8 duy nhất:** đúng **1 dòng satellite** trong `../song-nguyet.github.io/CLAIMS.md` (cập nhật `v7.0.0 → v8.0.0`, SHA mới, không sửa phần Decalogy), cộng các file nhật ký tự tiến hoá được kế hoạch giao cho T8 (`evolution/log.md`, `lessons/<role>.md`, `metrics.md`).
 - **TUYỆT ĐỐI KHÔNG ĐỤNG:** `evolution/pending/current.md` (đang bị workstream Phase 0 chiếm dụng), `PHASE0.md`, `bench/` của `song-nguyet.github.io`, và mọi file khác của hub. `git diff --name-only` của hub tại T8 phải chỉ trả `CLAIMS.md`.
 - **Kiểm tra phạm vi bắt buộc ở T7:** đối chiếu `git diff --name-only` của cả hai repo trước khi QA `approved`.

@@ -14,6 +14,15 @@ class TestTelemetry(unittest.TestCase):
     def setUp(self):
         self.d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
 
+    def test_docs_use_portable_paths(self):
+        paths = list((ROOT / "docs").rglob("*.md")) + [ROOT / "README.md", ROOT / "REPRO.md"]
+        for path in paths:
+            self.assertNotIn(
+                "/data/user/",
+                path.read_text(encoding="utf-8"),
+                f"absolute workspace path leaked in {path.relative_to(ROOT)}",
+            )
+
     def test_schema(self):
         self.assertEqual(self.d["schema_version"], "8.0.0")
         self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14"})

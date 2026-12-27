@@ -100,7 +100,7 @@ $ python3 -m unittest discover -s tests -v
 Ran 9 tests in 0.575s — OK  # gồm test_studio_data_deterministic, test_studio_data_keys_and_values, test_studio_static
 
 $ clang --target=wasm32 -nostdlib -O3 -Wl,--no-entry -Wl,--export-all \
-    -o /data/user/0/ai.antigem/files/usr/tmp/opencode/jepa_studio_qa.wasm wasm/jepa_studio.c
+    -o jepa_studio_qa.wasm wasm/jepa_studio.c
 # build thành công; SHA khác committed (cc144c46… vs a4e2e724…) do môi trường clang,
 # nhưng node smoke trên CẢ HAI file cho output giống hệt:
 $ node -e "const fs=require('fs');WebAssembly.instantiate(fs.readFileSync('docs/jepa_studio.wasm')).then(({instance})=>{const e=instance.exports;e.seed(123n);const p=e.mask_sample(6,4),b=e.mem_base(),m=new Uint8Array(e.memory.buffer);let t=0,c=0;for(let i=0;i<36;i++){t+=m[b+p+i];c+=m[b+p+36+i]}console.log('target',t,'context',c,'cem',e.cem_step(-2,.5,25,64))})"

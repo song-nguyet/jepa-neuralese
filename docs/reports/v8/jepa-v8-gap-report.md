@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-24 · Tác giả: Vy (Researcher) · Nguồn kế hoạch: `evolution/pending/jepa-neuralese-v8.md:18`; brief: `docs/company/jepa-v8-brief.md:46-49`.
 - Baseline rà soát: tag `v7.0.0`, commit `23bb4d4`, telemetry schema `7.0.0` (`artifacts/telemetry.json:2`), 15 task `T1..T14` (`REPRO.md:37`, `tests/test_artifacts.py:19`), 5 tab Studio (`docs/index.html:52-58`).
-- Quy ước: mọi phát hiện mang `path:line` (tương đối gốc repo `/data/user/0/ai.antigem/files/home/projects/jepa-neuralese`); không đưa số liệu không có nguồn. Ký hiệu `Gxx` = phát hiện.
+- Quy ước: mọi phát hiện mang `path:line` tương đối theo thư mục gốc repo; không đưa số liệu không có nguồn. Ký hiệu `Gxx` = phát hiện.
 
 ---
 
