@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v8.0.3
+# Claims Ledger — jepa-neuralese v8.0.4
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -35,7 +35,7 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 
 ## Trạng thái bằng chứng
 - Hệ thống tổng hợp, kiểm chứng nội bộ, **formal-model studio** — không phải bằng chứng thực nghiệm về neuralese.
-- External independent reproductions: **0** (2026-12-19).
+- External independent reproductions: **0** (2026-12-21).
 ## ⚠️ Correction applying to v1.0.0–v1.2.0
 
 Versions `v1.0.0`–`v1.2.0` contained a **real bug**: `AdamW::step` replaced the
@@ -65,5 +65,6 @@ them depended on trained encoder weights.
 - **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.
-- **v8.0.3** sửa lỗi `collect_transitions` mutate env (giờ clone trước khi reset, nên `reset(seed+offset)` của planner không bị ghi đè) và các lỗi robustness/CLI/version; **metric planning thay đổi** (T5–T10, T12, T14: T14 open 192×10 1.0→0.8, không còn đạt oracle), schema vẫn `8.0.0`, file SHA `8d5c1428c6668f9e…`, metrics-only SHA `d068b2a577530b78…`.
+- **v8.0.4** đồng bộ `REPRO.md` (v8.0.4, 32 Rust/15 Python tests), lấy T4b `z_inference` từ `cfg.steps` (16 GD steps), thống nhất ngày bằng chứng `2026-12-21`, thêm test chống doc-drift; schema vẫn `8.0.0`, file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`.
+- **v8.0.3** sửa lỗi `collect_transitions` mutate env (giờ clone trước khi reset, nên `reset(seed+offset)` của planner không bị ghi đè) và các lỗi robustness/CLI/version; **metric planning thay đổi** (T5–T10, T12, T14: T14 open 192×10 1.0→0.8, không còn đạt oracle), schema vẫn `8.0.0`, file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`.
 - **v8.0.2** tách `PlanResult::predicted_success()` (T5–T10 historical) khỏi `success` thật (T11–T14) + test regression `cem_success_requires_reaching_the_simulated_goal`; thêm `success_metric` vào metadata T5/T6/T7/T8/T10; schema vẫn `8.0.0`, SHA `d146b00ca1952499…`.

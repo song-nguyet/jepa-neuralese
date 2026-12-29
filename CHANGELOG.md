@@ -3,6 +3,19 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.0.4] — 2026-12-29
+
+### Fixed
+- `crates/jepa-bench/src/tasks.rs`: T4b `z_inference` metadata now derives from `EbConfig.steps` (16 GD steps, matching code/docs) instead of the stale literal "12 GD steps".
+- `REPRO.md`: title/version updated to v8.0.4, test counts synced (32 Rust / 15 Python), T8/T10 history typo fixed, v8.0.3/v8.0.4 notes added.
+- External-reproduction date unified to `2026-12-21` across README, CLAIMS, NEGATIVE_RESULTS, assets and studio metadata.
+
+### Tests
+- Added assertions for T4b `z_inference` metadata, REPRO version header, and evidence-date consistency; version metadata synced to `8.0.4`.
+
+### Changed
+- Regenerated `artifacts/telemetry.json`, `docs/telemetry.json`, `paper/tables.tex`, `docs/studio_data.json`, assets; schema remains `8.0.0` (file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`).
+
 ## [v8.0.3] — 2026-12-29
 
 ### Fixed
@@ -17,7 +30,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - Added `collect_transitions_does_not_mutate_caller_env`, `predicted_success_rejects_non_finite_cost`, `cem_rejects_non_finite_model_predictions`, `cem_zero_horizon_and_single_sample_do_not_panic`, `solve_linear_handles_singular_systems_without_garbage`, CLI custom-path test, docs/artifacts telemetry sync test, version-consistency test, and extended `success_metric` metadata checks.
 
 ### Changed
-- Regenerated `artifacts/telemetry.json`, `docs/telemetry.json`, `paper/tables.tex`, `docs/studio_data.json`; synced CLAIMS.md, NEGATIVE_RESULTS.md, README.md, docs/theory.md and paper prose to the corrected metrics. Schema stays `8.0.0` (file SHA `8d5c1428c6668f9e…`, metrics-only SHA `d068b2a577530b78…`).
+- Regenerated `artifacts/telemetry.json`, `docs/telemetry.json`, `paper/tables.tex`, `docs/studio_data.json`; synced CLAIMS.md, NEGATIVE_RESULTS.md, README.md, docs/theory.md and paper prose to the corrected metrics. Schema stays `8.0.0` (file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`).
 
 ## [v8.0.2] — 2026-12-26
 

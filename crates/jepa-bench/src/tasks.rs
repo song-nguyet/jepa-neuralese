@@ -1,4 +1,4 @@
-//! Benchmark tasks T1/T2/T4/T4b/T5. Every task is deterministic given a seed
+//! Benchmark tasks T1–T14 (including T4b). Every task is deterministic given a seed
 //! and returns plain data suitable for JSON serialization.
 
 use std::collections::BTreeMap;
@@ -256,7 +256,7 @@ pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
     metrics.insert("sj4_exploratory".into(), 1.0);
     let mut md = BTreeMap::new();
     md.insert("d".into(), d.to_string());
-    md.insert("z_inference".into(), "12 GD steps on E(s_x,s_y,z)".into());
+    md.insert("z_inference".into(), format!("{} GD steps on E(s_x,s_y,z)", cfg.steps));
     TaskResult {
         name: "T4b".into(), metrics, metadata: md,
         wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,

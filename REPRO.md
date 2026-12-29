@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v8.0.0
+# REPRO — jepa-neuralese v8.0.4
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -9,8 +9,8 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release --offline               # 26 tests (AD, spectral, world, bench)
-python3 -B -m unittest discover -s tests -v  # 9 tests (telemetry + studio static + studio data)
+cargo test --release --offline               # 32 tests (AD, spectral, world, bench)
+python3 -B -m unittest discover -s tests -v  # 15 tests (telemetry + studio + CLI + version/docs)
 ```
 
 ## 3. Sinh lại telemetry (quyết định mọi con số)
@@ -30,8 +30,10 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v1.5 thêm T6 `NoisyPendulum` (ρ gap 0.149); schema `1.5.0`.
 - v1.6 thêm T7 `ObservablePendulum` [sin,cos,omega]; schema `1.6.0`.
 - v1.7 SJ-4 đo với `canonical_directions`; schema `1.7.0`.
-- v1.8 thêm T9/T10) EDMD lifted-space; schema `1.8.0`.
+- v1.8 thêm T8 (EDMD lifted-space) và T10 (metric isolation); schema `1.8.0`.
 - v1.9 thêm T9 đo SJ-1b bằng CCA content; schema `1.9.0`.
+- v8.0.3 sửa lỗi `collect_transitions` ghi đè reset env của planner → metric T5–T10/T12/T14 được sinh lại (T14 open-loop 0.6→0.8→0.8, dưới oracle 1.0).
+- v8.0.4 đồng bộ REPRO, metadata T4b (16 GD steps), ngày bằng chứng 2026-12-21 và test doc-drift.
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
 Kết quả: `artifacts/telemetry.json` (schema 8.0.0, 15 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10/T11/T12/T13/T14). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).

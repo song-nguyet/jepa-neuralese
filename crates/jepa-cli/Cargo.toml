@@ -1,6 +1,6 @@
 [package]
 name = "jepa-cli"
-version = "1.4.0"
+version = "8.0.4"
 edition = "2021"
 description = "JEPA-Neuralese CLI: verify-all telemetry, bench, export weights for studio"
 license = "MIT"

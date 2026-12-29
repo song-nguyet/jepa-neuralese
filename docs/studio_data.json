@@ -427,7 +427,7 @@
       },
       "metadata": {
         "d": "16",
-        "z_inference": "12 GD steps on E(s_x,s_y,z)"
+        "z_inference": "16 GD steps on E(s_x,s_y,z)"
       }
     },
     "T5": {

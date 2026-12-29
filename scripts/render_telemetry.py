@@ -14,7 +14,7 @@ d = ImageDraw.Draw(img)
 for y in range(H):
     t = y / H
     d.line([(0, y), (W, y)], fill=(int(11 + 10 * t), int(18 + 14 * t), int(36 + 26 * t)))
-d.text((60, 60), "JEPA-NEURALESE  v8.0.3", fill=(56, 189, 248))
+d.text((60, 60), "JEPA-NEURALESE  v8.0.4", fill=(56, 189, 248))
 d.text((60, 110), "Spectral Latent-Predictive Architectures,", fill=(238, 244, 255))
 d.text((60, 150), "Collapse Spectra & Pocket World Models", fill=(238, 244, 255))
 t2 = M["T2"]["metrics"]
@@ -31,7 +31,7 @@ for i, (k, v) in enumerate(cards):
     d.rounded_rectangle((x, 250, x + 270, 370), radius=14, fill=(15, 22, 40), outline=(37, 53, 92))
     d.text((x + 18, 275), k, fill=(142, 164, 210))
     d.text((x + 18, 310), v, fill=(52, 211, 153))
-d.text((60, 430), "Formal-model studio on synthetic systems · 0 external reproductions (2026-12-19)", fill=(142, 164, 210))
+d.text((60, 430), "Formal-model studio on synthetic systems · 0 external reproductions (2026-12-21)", fill=(142, 164, 210))
 d.text((60, 480), "zero-dep Rust · forward-only WASM · seeded telemetry", fill=(142, 164, 210))
 img.save(ROOT / "assets" / "social_preview_1280x640.png")
 

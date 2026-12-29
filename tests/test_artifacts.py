@@ -78,7 +78,23 @@ class TestTelemetry(unittest.TestCase):
         init = re.search(r'__version__ = "([^"]+)"', (root / "src" / "jepa_neuralese" / "__init__.py").read_text()).group(1)
         cff = re.search(r'^version: ([^\n]+)', (root / "CITATION.cff").read_text(), re.M).group(1).strip()
         codemeta = json.loads((root / "codemeta.json").read_text())["version"]
-        self.assertEqual({py, init, cff, codemeta}, {"8.0.3"})
+        repro = re.search(r'^# REPRO — jepa-neuralese v([^\n]+)', (root / "REPRO.md").read_text(), re.M).group(1).strip()
+        crates = {
+            re.search(r'^version = "([^"]+)"', (root / "crates" / c / "Cargo.toml").read_text(), re.M).group(1)
+            for c in ["jepa-core", "jepa-world", "jepa-bench", "jepa-cli"]
+        }
+        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"8.0.4"})
+
+    def test_t4b_metadata_matches_eb_config(self):
+        meta = self.d["tasks"]["T4b"]["metadata"]
+        self.assertEqual(meta["z_inference"], "16 GD steps on E(s_x,s_y,z)")
+
+    def test_evidence_date_consistent(self):
+        root = ROOT
+        for rel in ["README.md", "CLAIMS.md", "NEGATIVE_RESULTS.md"]:
+            text = (root / rel).read_text(encoding="utf-8")
+            self.assertIn("2026-12-21", text, f"{rel} should use the unified evidence date 2026-12-21")
+            self.assertNotIn("2026-12-19", text, f"{rel} still has the stale 2026-12-19 date")
 
     def test_docs_telemetry_matches_artifacts(self):
         def canonical(d):

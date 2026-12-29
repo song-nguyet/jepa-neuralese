@@ -29,6 +29,8 @@ fn smoke_tasks_produce_finite_telemetry() {
             "{name} is missing success_metric metadata"
         );
     }
+    let t4b = results.iter().find(|r| r.name == "T4b").unwrap();
+    assert_eq!(t4b.metadata["z_inference"], "16 GD steps on E(s_x,s_y,z)");
 }
 
 #[test]

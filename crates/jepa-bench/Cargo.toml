@@ -1,6 +1,6 @@
 [package]
 name = "jepa-bench"
-version = "1.4.0"
+version = "8.0.4"
 edition = "2021"
 description = "Pocket JEPA benchmarks T1/T2/T4/T4b/T5 on synthetic deterministic tasks"
 license = "MIT"
