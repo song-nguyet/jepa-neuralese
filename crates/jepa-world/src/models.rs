@@ -162,9 +162,29 @@ impl EigenModel {
         for (o, _, no) in transitions.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
         let xt = Tensor::from_vec(n, obs_dim, x);
         let yt = Tensor::from_vec(n, obs_dim, y);
-        let rho = canonical_correlations(&xt, &yt, 1e-4).rho;
         let cov = xt.centered().transpose().matmul(&xt.centered()).scale(1.0 / n as f32);
         let (_, vecs) = jacobi_eigh(&cov);
+        // Pair each covariance eigenvector with its own x->y correlation along
+        // that mode (canonical rho values are in a different basis and must
+        // not be paired with covariance eigenvectors by index).
+        let px = xt.centered().matmul(&vecs);
+        let py = yt.centered().matmul(&vecs);
+        let d = vecs.cols;
+        let mut rho = Vec::with_capacity(d);
+        for k in 0..d {
+            let mut num = 0.0f32;
+            let mut vx = 0.0f32;
+            let mut vy = 0.0f32;
+            for i in 0..n {
+                let a = px.get(i, k);
+                let b = py.get(i, k);
+                num += a * b;
+                vx += a * a;
+                vy += b * b;
+            }
+            let denom = (vx * vy).sqrt();
+            rho.push(if denom > 1e-12 { (num / denom).abs().clamp(0.0, 1.0) } else { 0.0 });
+        }
         EigenModel { base, basis: Some(vecs), rho }
     }
 }

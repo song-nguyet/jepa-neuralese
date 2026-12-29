@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 8383.476
+      "wall_clock_ms": 4939.236
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 314.974
+      "wall_clock_ms": 210.857
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 240.138
+      "wall_clock_ms": 82.979
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.678
+      "wall_clock_ms": 0.713
     },
     "T4b": {
       "metrics": {
@@ -84,16 +84,16 @@
         "d": "16",
         "z_inference": "16 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 5.893
+      "wall_clock_ms": 4.754
     },
     "T5": {
       "metrics": {
-        "EigenMpc_H25_cost_mean": 44.987495,
-        "EigenMpc_H25_cost_std": 13.460662,
+        "EigenMpc_H25_cost_mean": 44.84394,
+        "EigenMpc_H25_cost_std": 13.455749,
         "EigenMpc_H25_success_mean": 0,
         "EigenMpc_H25_success_std": 0,
-        "EigenMpc_H5_cost_mean": 3.6249511,
-        "EigenMpc_H5_cost_std": 1.4614547,
+        "EigenMpc_H5_cost_mean": 3.6231828,
+        "EigenMpc_H5_cost_std": 1.4585204,
         "EigenMpc_H5_success_mean": 0,
         "EigenMpc_H5_success_std": 0,
         "MlpMpc_H25_cost_mean": 45.05353,
@@ -142,7 +142,7 @@
         "seeds": "0,1,2,3,4",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 16.944
+      "wall_clock_ms": 18.211
     },
     "T6": {
       "metrics": {
@@ -165,7 +165,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 7.690
+      "wall_clock_ms": 10.312
     },
     "T7": {
       "metrics": {
@@ -189,7 +189,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 12.854
+      "wall_clock_ms": 10.926
     },
     "T8": {
       "metrics": {
@@ -209,7 +209,7 @@
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 12.742
+      "wall_clock_ms": 12.039
     },
     "T9": {
       "metrics": {
@@ -224,7 +224,7 @@
         "content": "one-hot class(4) + normalized position(2)",
         "evaluation": "held-out content batch (encoder trained on a disjoint batch)"
       },
-      "wall_clock_ms": 438.837
+      "wall_clock_ms": 212.164
     },
     "T10": {
       "metrics": {
@@ -244,7 +244,7 @@
         "model": "LiftedModel (fixed across metrics)",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 18.281
+      "wall_clock_ms": 11.129
     },
     "T11": {
       "metrics": {
@@ -264,7 +264,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2) for all planners"
       },
-      "wall_clock_ms": 145.867
+      "wall_clock_ms": 30.070
     },
     "T12": {
       "metrics": {
@@ -286,7 +286,7 @@
         "rmse_evaluation": "held-out last horizon (model fit on prefix)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 76.776
+      "wall_clock_ms": 33.234
     },
     "T13": {
       "metrics": {
@@ -304,7 +304,7 @@
       "metadata": {
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 77.114
+      "wall_clock_ms": 40.681
     },
     "T14": {
       "metrics": {
@@ -328,7 +328,7 @@
         "model": "LiftedModel (EDMD)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 903.959
+      "wall_clock_ms": 599.932
     }
   }
 }

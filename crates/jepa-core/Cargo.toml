@@ -1,6 +1,6 @@
 [package]
 name = "jepa-core"
-version = "8.1.1"
+version = "8.1.2"
 edition = "2021"
 description = "Zero-dependency pocket JEPA core: tensor + reverse-mode AD, masks, objectives (L2/VICReg/SIGReg), collapse diagnostics, and spectral (CCA/Koopman) solvers"
 license = "MIT"

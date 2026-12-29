@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.1.2] — 2026-12-29
+
+### Fixed
+- `jepa-world`: `EigenModel` now pairs each covariance eigenvector with the correlation along that mode (computed from centered projections) instead of pairing sorted canonical-correlation ρ values with covariance eigenvectors by index. Regression test `eigen_model_pairs_rho_with_its_covariance_eigenvector`.
+
+### Changed
+- Regenerated telemetry (only T5 `EigenMpc_*_cost_*` diagnostics change slightly; planning success unchanged); schema stays `8.0.0`, file SHA `f214747826b7c25d…`, metrics-only SHA `5f3d583b8235f7e7…`.
+
 ## [v8.1.1] — 2026-12-29
 
 ### Fixed
@@ -13,7 +21,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - Extended `smoke_tasks_produce_finite_telemetry` to require held-out metadata for T9/T12.
 
 ### Changed
-- Regenerated telemetry/docs/studio/assets: T9 learned 3.956 vs oracle 3.988, gap 0.032; T12 RMSE 0.0082/0.0990; schema stays `8.0.0` (file SHA `9ae9700ee71fa7e5…`, metrics-only SHA `e195fd3302ea0ee3…`).
+- Regenerated telemetry/docs/studio/assets: T9 learned 3.956 vs oracle 3.988, gap 0.032; T12 RMSE 0.0082/0.0990; schema stays `8.0.0` (file SHA `f214747826b7c25d…`, metrics-only SHA `5f3d583b8235f7e7…`).
 
 ## [v8.1.0] — 2026-12-29
 

@@ -1,5 +1,5 @@
 use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
-use jepa_world::models::{collect_transitions, LinearModel, Model, SpectralModel};
+use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
 use jepa_core::tensor::Tensor;
 
@@ -55,6 +55,27 @@ fn cem_rejects_zero_samples() {
     e.reset(1);
     let model = LinearModel::fit(&collect_transitions(&e, 1, 8), 2);
     let _ = cem_plan(&e, &model, 5, 0, 1, 1);
+}
+
+#[test]
+fn eigen_model_pairs_rho_with_its_covariance_eigenvector() {
+    // Covariance eigenvectors are axis-aligned: dim 0 has variance 4 and is
+    // uncorrelated across the step; dim 1 has variance 0.25 and rho = 1.
+    let mut transitions = Vec::new();
+    let pattern = [
+        ([2.0f32, 0.5f32], [1.0f32, 0.5f32]),
+        ([2.0, -0.5], [-1.0, -0.5]),
+        ([-2.0, 0.5], [1.0, 0.5]),
+        ([-2.0, -0.5], [-1.0, -0.5]),
+    ];
+    for _ in 0..20 {
+        for (x, y) in pattern.iter() {
+            transitions.push((x.to_vec(), 0.0f32, y.to_vec()));
+        }
+    }
+    let model = EigenModel::fit(&transitions, 2);
+    assert!(model.rho[0] < 0.2, "high-variance mode rho should be near 0, got {}", model.rho[0]);
+    assert!(model.rho[1] > 0.8, "correlated low-variance mode rho should be near 1, got {}", model.rho[1]);
 }
 
 #[test]
