@@ -32,7 +32,7 @@ VERDICTS = {
     "SJ-2": ("verified", "verified"),
     "SJ-3": ("verified", "verified"),
     "SJ-4": ("refuted", "Bị bác bỏ (50 seed)"),
-    "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning 1.0 = oracle"),
+    "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning dừng ở 0.8"),
 }
 VERDICT_MARKERS = {
     "SJ-1": "Mệnh đề đại số",
@@ -40,7 +40,7 @@ VERDICT_MARKERS = {
     "SJ-2": "Synthetic, d=16",
     "SJ-3": "Pendulum",
     "SJ-4": "Bị bác bỏ",
-    "SJ-5": "1.0 = oracle",
+    "SJ-5": "không đạt oracle",
 }
 EVIDENCE_REFS = {
     "SJ-1": ["tests/spectral.rs::sj1_*", "T4.analytic_rho", "T4.relative_error_mean"],
@@ -295,7 +295,10 @@ def build():
         "oracle": [oracle_mean] * len(points),
         "oracle_success_mean": oracle_mean,
         "oracle_std": oracle_std,
-        "verdict": "1.0 = oracle" if "1.0 = oracle" in claims_text else "unknown",
+        "verdict": (
+            "oracle reached" if abs(points[-1]["open"] - oracle_mean) < 1e-6
+            else f"{points[-1]['open']:.1f} < oracle {oracle_mean:.1f}"
+        ),
         "limits": rows["T14"]["limits"],
         # Design spec §8 alias view of the same values.
         "curve": {

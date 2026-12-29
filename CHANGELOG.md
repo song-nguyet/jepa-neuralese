@@ -3,6 +3,22 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.0.3] — 2026-12-29
+
+### Fixed
+- `jepa-world`: `Env: Clone` and `collect_transitions` now clones the env before resetting, so caller environments keep their `reset(seed + offset)` planning start state instead of the terminal state of data collection. This corrected planner metrics across T5–T10, T12 and T14 (T14 open-loop 192×10 changes 1.0 → 0.8; the v7.0 "1.0 = oracle" claim is withdrawn).
+- `planner.rs`: shared `PREDICTED_SUCCESS_COST` / `TRUE_SUCCESS_COST` constants, `actions_are_finite` / `reaches_goal` helpers, explicit finite-cost checks in `predicted_success()` and oracle/CEM `success`.
+- `models.rs`: Gauss-Jordan solver uses a rank pointer with partial pivoting; singular/free columns are pinned to 0 instead of emitting garbage; removed dead ridge assignment in `LinearModel::fit`.
+- `jepa-bench`: shared `SUCCESS_METRIC` metadata constant, `success_metric` added to T11/T12/T14; removed unused `_unused_rng_marker`.
+- Python CLI `verify <path>` now passes the given path to `claim_checks()`.
+- Version metadata synced to `8.0.3` across `pyproject.toml`, `CITATION.cff`, `codemeta.json`, `src/jepa_neuralese/__init__.py`, README badge and `scripts/render_telemetry.py`.
+
+### Tests
+- Added `collect_transitions_does_not_mutate_caller_env`, `predicted_success_rejects_non_finite_cost`, `cem_rejects_non_finite_model_predictions`, `cem_zero_horizon_and_single_sample_do_not_panic`, `solve_linear_handles_singular_systems_without_garbage`, CLI custom-path test, docs/artifacts telemetry sync test, version-consistency test, and extended `success_metric` metadata checks.
+
+### Changed
+- Regenerated `artifacts/telemetry.json`, `docs/telemetry.json`, `paper/tables.tex`, `docs/studio_data.json`; synced CLAIMS.md, NEGATIVE_RESULTS.md, README.md, docs/theory.md and paper prose to the corrected metrics. Schema stays `8.0.0` (file SHA `8d5c1428c6668f9e…`, metrics-only SHA `d068b2a577530b78…`).
+
 ## [v8.0.2] — 2026-12-26
 
 ### Added

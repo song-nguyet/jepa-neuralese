@@ -7,6 +7,21 @@ use jepa_core::rng::Pcg32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlannerKind { Oracle, Random, PixelMpc, MlpMpc, SpectralMpc, EigenMpc }
 
+/// Historical CEM benchmark criterion: predicted rollout cost below this.
+pub const PREDICTED_SUCCESS_COST: f32 = 0.3;
+/// True-environment goal distance threshold used for success.
+pub const TRUE_SUCCESS_COST: f32 = 0.2;
+
+/// Whether every action is a finite number.
+pub fn actions_are_finite(actions: &[f32]) -> bool {
+    actions.iter().all(|a| a.is_finite())
+}
+
+/// True iff the actions reach the goal in the real simulator.
+pub fn reaches_goal<E: Env>(env: &E, actions: &[f32]) -> bool {
+    actions_are_finite(actions) && env.simulate(actions) < TRUE_SUCCESS_COST
+}
+
 pub struct PlanResult {
     pub actions: Vec<f32>,
     /// Whether the planned actions reach the goal in the simulator.
@@ -18,7 +33,9 @@ pub struct PlanResult {
 impl PlanResult {
     /// Historical CEM benchmark criterion, based only on predicted rollout cost.
     pub fn predicted_success(&self) -> bool {
-        self.final_cost < 0.3 && self.actions.iter().all(|action| action.is_finite())
+        self.final_cost.is_finite()
+            && self.final_cost < PREDICTED_SUCCESS_COST
+            && actions_are_finite(&self.actions)
     }
 }
 
@@ -32,7 +49,8 @@ pub fn oracle_plan<E: Env>(env: &E, horizon: usize, samples: usize, seed: u64) -
         let c = env.simulate(&actions);
         if c < best.0 { best = (c, actions); }
     }
-    PlanResult { actions: best.1, success: best.0 < 0.2, final_cost: best.0 }
+    let success = best.0.is_finite() && actions_are_finite(&best.1) && best.0 < TRUE_SUCCESS_COST;
+    PlanResult { actions: best.1, success, final_cost: best.0 }
 }
 
 /// Model-based CEM planner. `model=None` means pixel/raw rollout via env clone.
@@ -84,7 +102,7 @@ pub fn cem_plan<E: Env, M: Model>(
             std[t] = (candidates[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
         }
     }
-    let success = best_cost.is_finite() && env.simulate(&best_actions) < 0.2;
+    let success = best_cost.is_finite() && reaches_goal(env, &best_actions);
     PlanResult { actions: best_actions, success, final_cost: best_cost }
 }
 
@@ -142,6 +160,6 @@ pub fn cem_plan_weighted<E: Env, M: Model + ?Sized>(
             std[t] = (candidates[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
         }
     }
-    let success = best_cost.is_finite() && env.simulate(&best_actions) < 0.2;
+    let success = best_cost.is_finite() && reaches_goal(env, &best_actions);
     PlanResult { actions: best_actions, success, final_cost: best_cost }
 }

@@ -8,13 +8,14 @@ from . import claim_checks, load_telemetry
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "verify"
     if cmd == "verify":
-        d = load_telemetry(sys.argv[2] if len(sys.argv) > 2 else None)
+        path = sys.argv[2] if len(sys.argv) > 2 else None
+        d = load_telemetry(path)
         print("schema:", d["schema_version"])
         for name, task in d["tasks"].items():
             print(f"[{name}] wall_clock_ms={task['wall_clock_ms']:.1f}")
             for k, v in sorted(task["metrics"].items()):
                 print(f"  {k:<34} {v:.6f}")
-        checks = claim_checks()
+        checks = claim_checks(path)
         failed = [k for k, ok in checks.items() if not ok]
         for k, ok in checks.items():
             print(f"  {k:<34} {'PASS' if ok else 'FAIL'}")

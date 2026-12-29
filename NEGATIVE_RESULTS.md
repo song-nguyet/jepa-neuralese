@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `38831b33f41e01d1…`, metrics-only SHA `f303476338a5f87a…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `8d5c1428c6668f9e…`, metrics-only SHA `d068b2a577530b78…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -16,10 +16,10 @@ Bốn lần thử, bốn lần thất bại:
 
 | Task | Điều kiện | MLP / learned | Spectral / Eigen | Oracle |
 |---|---|---|---|---|
-| T5 | pendulum, ρ₁≈ρ₂≈1 | 0.2 | 0.2 | **1.0** |
+| T5 | pendulum, ρ₁≈ρ₂≈1 | 0.0 | 0.0 | **1.0** |
 | T6 | `NoisyPendulum`, ρ gap 0.149 | 0.0 | 0.0 | **1.0** |
-| T7 | `ObservablePendulum` `[sin,cos,ω]` | 0.2 | 0.2 | **1.0** |
-| T8 | EDMD lifted-space (10 observables) | 0.2 | 0.2 | **1.0** |
+| T7 | `ObservablePendulum` `[sin,cos,ω]` | 0.0 | 0.0 | **1.0** |
+| T8 | EDMD lifted-space (10 observables) | 0.0 | 0.0 | **1.0** |
 
 **Hiệu chỉnh phương pháp luận (v4.0):** các bảng trên đo success bằng *chi phí dự báo của chính model*, trong khi oracle dùng `simulate()` thật — so sánh không công bằng. T11 chạy action thật trên môi trường:
 
@@ -35,26 +35,29 @@ Planner học được thực ra giải được task **60%**, cao hơn nhiều 
 
 ---
 
-## 2. Planning reaches 0.8 with adequate budget (v5.0)
+## 2. Planning plateaus at 0.8, below oracle 1.0 (v8.0.3)
 
-T11 showed learned planners reach 0.6 true success (oracle 1.0). T12 decomposes
-the remaining gap by scaling CEM budget and model class, always grading on true
-rollout:
+T11 showed learned planners reach 0.6 true success (oracle 1.0). T12 varies the
+CEM budget ($24\times3$ vs $96\times6$) and the model class, always grading on
+true rollout. After the v8.0.3 state-reset fix (planners now start from a
+freshly reset env at `seed+offset`, not the terminal state of data collection):
 
 | Model | Budget 24×3 | Budget 96×6 |
 |---|---|---|
-| Linear | 0.6 | 0.6 |
-| EDMD Lifted | 0.6 | **0.8** |
+| Linear | 1.0 | 0.8 |
+| EDMD Lifted | 0.6 | 0.8 |
 | Oracle | 1.0 | 1.0 |
 
 Lifted 1-step RMSE is $0.0058$, growing to $0.0424$ over 25 open-loop steps
 ($\approx7\times$ error accumulation). T14 extends the curve to $192\times10$
-CEM and reaches **$1.0$ true success, matching the oracle**. The dominant
-bottleneck was therefore CEM optimisation budget, not world-model accuracy:
-the SJ-3 lifted model is sufficient, and no special SJ-5 metric is needed.
+CEM: open-loop $0.6 \to 0.8 \to 0.8$, receding MPC $0.8$ at every budget,
+oracle $1.0$. With five fixed seeds these differences are discrete and noisy;
+the earlier v7.0 claim that $192\times10$ reaches $1.0$ = oracle was a
+consequence of the env-state bug and is withdrawn. The remaining planning gap
+to oracle is open.
 
-**Bài học:** trước khi kết luận một world model hay metric "thất bại", phải kiểm
-tra ngân sách tối ưu. T14 chứng minh điều này: 24×3 → 0.6, 96×6 → 0.8, 192×10 → **1.0 = oracle**.
+**Bài học:** sửa lỗi trạng thái khởi đầu env làm thay đổi kết luận; luôn kiểm
+tra rằng planner và oracle thực sự bắt đầu từ cùng một reset state.
 
 ## 3. I-JEPA với ViT-lite thua MLP-JEPA trên sprite 4×4
 

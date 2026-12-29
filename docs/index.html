@@ -174,7 +174,7 @@
 <div class="view" id="v-curve" role="tabpanel" aria-labelledby="nav-curve">
   <div class="toolbar"><span class="pill" id="curve-pill-model">T14 · LiftedModel (EDMD)</span><span class="pill" id="curve-pill-seeds">seeds 0..4</span></div>
   <div class="card"><div class="card-hdr"><span>Đường cong ngân sách CEM · true environment</span><span>samples×iters</span></div>
-    <canvas id="curve-main" width="640" height="320" role="img" aria-label="Đường cong ngân sách T14 0.6 sang 0.8 sang 1.0, MPC 0.8, oracle 1.0"></canvas>
+    <canvas id="curve-main" width="640" height="320" role="img" aria-label="Đường cong ngân sách T14 0.6 sang 0.8 sang 0.8, MPC 0.8, oracle 1.0"></canvas>
     <div class="legend" id="curve-legend"></div>
   </div>
   <div class="split">
@@ -551,7 +551,7 @@ function renderClaims() {
   drawClaimsCharts();
 }
 
-// --- tab 7: Planning Curve (T14 0.6 → 0.8 → 1.0 + inset T12/T11/T10) ---
+// --- tab 7: Planning Curve (T14 0.6 → 0.8 → 0.8 + inset T12/T11/T10) ---
 function drawCurveChart() {
   if (!studio) return;
   const c = studio.planning_curve, el = $('curve-main');

@@ -42,10 +42,10 @@ task; SJ-4 is \emph{refuted} by a 50-seed bootstrap/null test. Planning
 results were corrected in v4.0: earlier success flags used the model's own
 predicted cost; with true-environment evaluation all learned planners reach
 $0.6$ success against oracle $1.0$, and SJ-5's $\rho$-metric advantage
-disappears. A budget ablation (v5.0) then shows that the EDMD lifted world
-model with a larger CEM search reaches $0.8$ true success, identifying
-optimisation budget -- not model accuracy -- as the remaining bottleneck. T14 then closes
-that gap: 192×10 CEM reaches $1.0$, matching the oracle. This is a
+disappears. After the v8.0.3 env-state correction, the budget ablation and
+T14 curve show open-loop CEM plateauing at $0.8$ on five seeds
+($0.6 \to 0.8 \to 0.8$), still below oracle $1.0$; an earlier $1.0$ claim was a
+planner-start-state bug and is withdrawn. This is a
 formal-model studio on synthetic systems, not empirical evidence about
 neuralese or real language agents.
 \end{abstract}
@@ -330,17 +330,17 @@ We tested this four times, removing a different potential confound each time:
 
 \begin{enumerate}
   \item \textbf{T5}: partial observation $[\sin\theta,\cos\theta]$,
-        $\rho_1\approx\rho_2\approx1$. All learned planners $0.2$, oracle $1.0$.
+        $\rho_1\approx\rho_2\approx1$. All learned planners $0.0$, oracle $1.0$.
   \item \textbf{T6}: $\mathtt{NoisyPendulum}$ makes the correlations differ
         ($\rho_1=0.999$, $\rho_2=0.850$, gap $0.149$). Spectral/eigen planners
         $0.0$, oracle $1.0$ -- so equal $\rho$ was not the cause.
   \item \textbf{T7}: $\mathtt{ObservablePendulum}$ supplies full state
         $[\sin\theta,\cos\theta,\omega]$, removing hidden velocity. Learned
-        planners rise to $0.2$ but spectral still ties MLP, oracle $1.0$.
+        learned planners stay at $0.0$ but spectral still ties MLP, oracle $1.0$.
   \item \textbf{T8}: EDMD lifted-space world model on the 10-observable
         dictionary $[\sin,\cos,\omega,\sin\cos,\sin^2,\cos^2,\omega^2,
         \sin\omega,\cos\omega,1]$ -- exactly the model SJ-3 predicts.
-        Linear, lifted and spectral-lifted planners all $0.2$, oracle $1.0$.
+        Linear, lifted and spectral-lifted planners all $0.0$, oracle $1.0$.
 \end{enumerate}
 
 \begin{remark}
@@ -381,9 +381,9 @@ $\sigma_{y,k}^2=\sigma_{xy,k}^2/\sigma_{x,k}^2+\sigma_k^2$, giving
 $\rho_k=1-\tfrac12\sigma_k^2/\sigma_{y,k}^2+O(\sigma_k^4)$.
 \end{proof}
 
-Empirically (Table~\ref{tab:t10}), uniform weights succeed in $0.2$ of seeds
-while both $1-\rho_k$ and precision weights succeed in $0.4$; neither reaches
-the oracle's $1.0$. We initially read this as a partial rescue of SJ-5.
+Empirically (Table~\ref{tab:t10}), uniform weights succeed in $0.0$ of seeds,
+SJ-5 weights in $0.2$, and precision weights in $0.0$; the oracle reaches $0.8$.
+We initially read the earlier metric gap as a partial rescue of SJ-5.
 
 \subsection{Methodological correction: true-environment evaluation}
 That reading was premature. The success flag in T5--T10 was computed from the
@@ -396,20 +396,19 @@ numbers suggested, but SJ-5's metric confers no final-success benefit. We
 retract the partial-rehabilitation claim of the previous section: the $0.4$ vs
 $0.2$ gap was a measurement artifact, not a property of the metric.
 
-\subsection{Budget ablation: closing half the remaining gap}
+\subsection{Budget ablation: a noisy plateau below oracle}
 T12 varies the CEM budget ($24\times3$ vs $96\times6$) and the model class,
-always grading on true rollout. The EDMD lifted model with the larger search
-budget reaches $0.8$ success, while the linear model stays at $0.6$ for both
-budgets (Table~\ref{tab:t12}). One-step lifted RMSE is $0.0058$, rising to
-$0.0424$ over 25 open-loop steps. The dominant remaining bottleneck is thus
-CEM optimisation budget rather than model accuracy: the world model predicted
-by SJ-3 works, provided the planner is given enough samples. This also shows
-that earlier negative planning results were partly budget-limited.
-T14 completes the curve: with the same lifted model, open-loop CEM scales
-$0.6$ ($24\times3$) $\to$ $0.8$ ($96\times6$) $\to$ $1.0$ ($192\times10$),
-matching the oracle exactly (Table~\ref{tab:t14}). The world model predicted
-by SJ-3 is therefore sufficient for oracle-level planning on this system;
-no special $\rho$-metric is required.
+always grading on true rollout. After the v8.0.3 env-state fix the EDMD lifted
+model improves from $0.6$ to $0.8$ success, while the linear model goes from
+$1.0$ to $0.8$ (Table~\ref{tab:t12}). One-step lifted RMSE is $0.0058$, rising
+to $0.0424$ over 25 open-loop steps. With only five fixed seeds these discrete
+differences are noisy, so no strong claim about budget versus model capacity is
+justified. T14 extends the curve: with the same lifted model, open-loop CEM
+gives $0.6$ ($24\times3$) $\to$ $0.8$ ($96\times6$) $\to$ $0.8$
+($192\times10$), with receding MPC at $0.8$ and oracle $1.0$
+(Table~\ref{tab:t14}). The earlier v7.0 claim that $192\times10$ matches the
+oracle at $1.0$ was an artifact of planners starting from the terminal state of
+data collection; it is withdrawn. The remaining gap to oracle planning is open.
 
 \section{Direct test of SJ-1b}
 \label{sec:sj1b}

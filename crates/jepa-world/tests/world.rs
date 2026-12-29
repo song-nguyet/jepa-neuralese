@@ -1,6 +1,6 @@
-use jepa_world::envs::{Env, Pendulum};
+use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
 use jepa_world::models::{collect_transitions, LinearModel, Model, SpectralModel};
-use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan};
+use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
 use jepa_core::tensor::Tensor;
 
 #[test]
@@ -55,6 +55,65 @@ fn cem_rejects_zero_samples() {
     e.reset(1);
     let model = LinearModel::fit(&collect_transitions(&mut e, 1, 8), 2);
     let _ = cem_plan(&e, &model, 5, 0, 1, 1);
+}
+
+#[test]
+fn collect_transitions_does_not_mutate_caller_env() {
+    let mut p = Pendulum::new();
+    p.reset(42);
+    let before = p.observe().data;
+    let _ = collect_transitions(&mut p, 7, 25);
+    assert_eq!(p.observe().data, before, "Pendulum was mutated by data collection");
+
+    let mut n = NoisyPendulum::new(0.4);
+    n.reset(42);
+    let before = n.observe().data;
+    let _ = collect_transitions(&mut n, 7, 25);
+    assert_eq!(n.observe().data, before, "NoisyPendulum was mutated by data collection");
+
+    let mut o = ObservablePendulum::new();
+    o.reset(42);
+    let before = o.observe().data;
+    let _ = collect_transitions(&mut o, 7, 25);
+    assert_eq!(o.observe().data, before, "ObservablePendulum was mutated by data collection");
+}
+
+#[test]
+fn predicted_success_rejects_non_finite_cost() {
+    let p = PlanResult { actions: vec![0.0], success: false, final_cost: f32::NEG_INFINITY };
+    assert!(!p.predicted_success());
+    let p = PlanResult { actions: vec![0.0], success: false, final_cost: f32::NAN };
+    assert!(!p.predicted_success());
+}
+
+#[test]
+fn cem_rejects_non_finite_model_predictions() {
+    struct NanModel;
+    impl Model for NanModel {
+        fn predict(&self, obs: &Tensor, _action: f32) -> Tensor {
+            let mut t = obs.clone();
+            t.data[0] = f32::NAN;
+            t
+        }
+    }
+    let env = Pendulum::new();
+    let plan = cem_plan(&env, &NanModel, 1, 5, 1, 1);
+    assert!(plan.actions.iter().all(|a| a.is_finite()));
+    assert!(!plan.success);
+    assert!(!plan.predicted_success());
+}
+
+#[test]
+fn cem_zero_horizon_and_single_sample_do_not_panic() {
+    let mut env = Pendulum::new();
+    env.reset(3);
+    let model = LinearModel::fit(&collect_transitions(&mut env, 3, 10), 2);
+    let plan = cem_plan(&env, &model, 0, 1, 1, 1);
+    assert!(plan.actions.is_empty());
+    assert_eq!(plan.final_cost, 0.0);
+    let weighted = cem_plan_weighted(&env, &model, &env.goal(), &[1.0, 1.0], 0, 1, 1, 1);
+    assert!(weighted.actions.is_empty());
+    assert_eq!(weighted.final_cost, 0.0);
 }
 
 #[test]

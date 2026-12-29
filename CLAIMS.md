@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v8.0.2
+# Claims Ledger — jepa-neuralese v8.0.3
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -10,19 +10,19 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | SJ-2 | Collapse ⇔ ρ dồn về 0; đo bằng entropy phổ | `T2.effective_rank_mean=4.99`, `T2.collapse_entropy_mean=1.60` | Synthetic, d=16; v1.4/v8.0 thêm bằng chứng T1-ViT (v8.0 ER≈1.351±0.388; v7.0 ER≈1.067±0.031 — phương sai 5-seed hỗn loạn, 3/25 = 12% escape rate ở cả hai bản, Welch p≈0.76) |
 | SJ-3 | Predictor (h_t,h_{t+1}) = EDMD/Koopman | `T4.relative_error_mean=0.00416`, `T4.sj3_gate_pass=1` | Pendulum, chuẩn = tuyến tính hoá giải tích; Lorenz chỉ định tính |
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T13.angle_mean=0.829`, `CI95=[0.717,0.942]`, `T13.null_angle_mean=0.795`, `T13.beat_null_fraction=0.44` | **Bị bác bỏ (50 seed)** trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (44% < 50%), CI chứa null. Rút lại trạng thái "inconclusive" của v1.7 |
-| T14 | Đường cong ngân sách CEM + receding horizon (EDMD lifted) | `T14.open_{24x3,96x6,192x10}_success_mean = 0.6/0.8/1.0`, `T14.oracle_success_mean=1.0` | **Oracle-level planning đạt được**: world model EDMD đủ chính xác; 192×10 CEM khép khoảng cách. MPC ngắn hạn 0.8 ở mọi budget |
+| T14 | Đường cong ngân sách CEM + receding horizon (EDMD lifted) | `T14.open_{24x3,96x6,192x10}_success_mean = 0.6/0.8/0.8`, `T14.oracle_success_mean=1.0` | **Chưa đạt oracle**: open-loop 0.6 → 0.8 → 0.8 (192×10 dừng ở 0.8, **không đạt oracle 1.0** sau khi sửa lỗi reset trạng thái env); MPC ngắn hạn 0.8 ở mọi budget |
 
 | T13 | Kiểm định thống kê SJ-4 (50 seed + bootstrap + null) | `T13.*` ở trên | 2000 bootstrap resamples, null = hướng ngẫu nhiên cùng không gian; `z_norm=0.103` (z có tín hiệu nhưng sai hướng) |
 
-| SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T11.*_true_success_mean`, `T14.open_192x10_success_mean=1.0` | Metric ρ không vượt uniform dưới đánh giá thật; **nhưng EDMD lifted + budget đủ đạt 1.0 = oracle** (T14) → world model SJ-3 đủ cho planning, không cần metric đặc biệt |
-| T12 | Phân rã khoảng cách 0.6→1.0 bằng ngân sách CEM | `T12.{Linear,Lifted}_{small,large}_true_success_mean`, `T12.lifted_rmse_{1step,25step}` | Lifted 96×6 đạt **0.8** true success; Linear 0.6 cả hai ngân sách; RMSE 0.0058→0.0424 qua 25 bước → nút thắt chính là **ngân sách tối ưu**, không phải model |
+| SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T11.*_true_success_mean`, `T14.open_192x10_success_mean=0.8` | Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.8, **không đạt oracle 1.0** → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 5 seed |
+| T12 | Phân rã khoảng cách planning theo ngân sách CEM | `T12.{Linear,Lifted}_{small,large}_true_success_mean`, `T12.lifted_rmse_{1step,25step}` | Lifted 0.6→0.8 (24×3→96×6); Linear 1.0→0.8; RMSE 0.0058→0.0424 qua 25 bước. 5 seed rời rạc nên **không kết luận đơn giản** budget hay model là nút thắt duy nhất |
 
 | T11 | Đánh giá planner bằng môi trường thật + receding horizon | `T11.{Open,Mpc}{Uniform,Rho}_true_success_mean=0.6`, `T11.Oracle_true_success_mean=1.0` | Hiệu chỉnh phương pháp luận: action được execute thật thay vì chấm bằng cost nội bộ |
 
-| T10 | Cô lập metric planning (cùng EDMD lifted model) | `T10.Uniform_success_mean=0.2`, `T10.SJ5Rho_success_mean=0.4`, `T10.Precision_success_mean=0.4`, `T10.Oracle_success_mean=1.0` | `ρ_k = 1 − c·σ_k² + o(σ_k²)` nên `1−ρ_k ∝ precision` khi nhiễu nhỏ |
+| T10 | Cô lập metric planning (cùng EDMD lifted model) | `T10.Uniform_success_mean=0.0`, `T10.SJ5Rho_success_mean=0.2`, `T10.Precision_success_mean=0.0`, `T10.Oracle_success_mean=0.8` | `ρ_k = 1 − c·σ_k² + o(σ_k²)` nên `1−ρ_k ∝ precision` khi nhiễu nhỏ |
 
-| T8 | SJ-5 với world model EDMD lifted-space | `T8.{LinearMpc,LiftedMpc,SpectralLiftedMpc,Oracle}_success_mean = 0.2/0.2/0.2/1.0` | Đúng future work đã hứa: basis `[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`; spectral-EDMD vẫn bằng lifted thường |
-| T7 | SJ-5 với trạng thái quan sát đầy đủ [sin,cos,ω] | `T7.rho_leading_mean=0.9996`, `T7.rho_last_mean=0.9493`, `T7.{MlpMpc,SpectralMpc,EigenMpc}_success_mean=0.2`, `T7.Oracle_success_mean=1.0` | Hidden velocity là confound thật (0.0→0.2) nhưng **không phải nguyên nhân chính**; spectral vẫn = MLP |
+| T8 | SJ-5 với world model EDMD lifted-space | `T8.{LinearMpc,LiftedMpc,SpectralLiftedMpc,Oracle}_success_mean = 0.0/0.0/0.0/1.0` | Đúng future work đã hứa: basis `[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`; spectral-EDMD vẫn bằng lifted thường |
+| T7 | SJ-5 với trạng thái quan sát đầy đủ [sin,cos,ω] | `T7.rho_leading_mean=0.9996`, `T7.rho_last_mean=0.9493`, `T7.{MlpMpc,SpectralMpc,EigenMpc}_success_mean=0.0`, `T7.Oracle_success_mean=1.0` | Hidden velocity là confound thật nhưng **không phải nguyên nhân chính**; spectral vẫn = MLP (0.0 trong run này) |
 
 | T6 | Thử SJ-5 công bằng hơn với observation nhiễu | `T6.spectral_gap_mean=0.149`, `T6.{MlpMpc,SpectralMpc,EigenMpc}_success_mean=0.0`, `T6.Oracle_success_mean=1.0` | `NoisyPendulum` (nhiễu tất định kênh 2): ρ₁=0.999, ρ₂=0.850 — khác nhau thật nhưng planner phổ **vẫn không thắng** |
 | T3 | V-JEPA-lite dự đoán khung tương lai dưới tube mask | `T3.future_latent_mse_mean=2.250`, `T3.linear_probe_mean=0.391` | Sprite 4×4 chuyển động tất định, 3 khung; số sau khi sửa optimizer |
@@ -65,4 +65,5 @@ them depended on trained encoder weights.
 - **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.
-- **v8.0.2** tách `PlanResult::predicted_success()` (T5–T10 historical) khỏi `success` thật (T11–T14) + test regression `cem_success_requires_reaching_the_simulated_goal`; thêm `success_metric` vào metadata T5/T6/T7/T8/T10; **0 đổi metric**, schema vẫn `8.0.0`, SHA `d146b00ca1952499…`.
+- **v8.0.3** sửa lỗi `collect_transitions` mutate env (giờ clone trước khi reset, nên `reset(seed+offset)` của planner không bị ghi đè) và các lỗi robustness/CLI/version; **metric planning thay đổi** (T5–T10, T12, T14: T14 open 192×10 1.0→0.8, không còn đạt oracle), schema vẫn `8.0.0`, file SHA `8d5c1428c6668f9e…`, metrics-only SHA `d068b2a577530b78…`.
+- **v8.0.2** tách `PlanResult::predicted_success()` (T5–T10 historical) khỏi `success` thật (T11–T14) + test regression `cem_success_requires_reaching_the_simulated_goal`; thêm `success_metric` vào metadata T5/T6/T7/T8/T10; schema vẫn `8.0.0`, SHA `d146b00ca1952499…`.

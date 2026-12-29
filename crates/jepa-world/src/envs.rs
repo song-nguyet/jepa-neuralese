@@ -4,7 +4,7 @@
 use jepa_core::tensor::Tensor;
 use jepa_core::rng::Pcg32;
 
-pub trait Env {
+pub trait Env: Clone {
     fn reset(&mut self, seed: u64);
     fn step(&mut self, action: f32) -> f32; // returns immediate reward
     fn observe(&self) -> Tensor;            // 1 x obs_dim
@@ -18,6 +18,7 @@ pub trait Env {
 }
 
 /// Pendulum swing-up between [-1, 1] (theta normalized), action torque in [-2,2].
+#[derive(Clone)]
 pub struct Pendulum {
     theta: f32,
     omega: f32,
@@ -72,6 +73,7 @@ impl Env for Pendulum {
 /// Pendulum whose second observation channel carries deterministic noise.
 /// This makes the two canonical correlations genuinely different (ρ₁ ≫ ρ₂),
 /// the precondition for SJ-5's ρ-weighted planner to mean anything.
+#[derive(Clone)]
 pub struct NoisyPendulum {
     inner: Pendulum,
     noise_std: f32,
@@ -106,6 +108,7 @@ impl Env for NoisyPendulum {
 /// Pendulum with a **fully observable** state: [sin θ, cos θ, ω].
 /// The original 2-D observation hid velocity, making one-step prediction
 /// underdetermined — a likely confound in the earlier SJ-5 tests.
+#[derive(Clone)]
 pub struct ObservablePendulum {
     theta: f32,
     omega: f32,

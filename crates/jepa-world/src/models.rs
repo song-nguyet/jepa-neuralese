@@ -37,10 +37,8 @@ impl LinearModel {
         let yt = Tensor::from_vec(n, obs_dim, y);
         let xtx = xt.transpose().matmul(&xt);
         let xty = xt.transpose().matmul(&yt);
-        let mut ridge = Tensor::eye(d).scale(1e-3);
-        let sol = solve_linear(&xtx.add(&ridge.scale(1.0)), &xty);
-        ridge = xtx;
-        let _ = ridge;
+        let ridge = Tensor::eye(d).scale(1e-3);
+        let sol = solve_linear(&xtx.add(&ridge), &xty);
         LinearModel { w: sol }
     }
 }
@@ -53,23 +51,46 @@ fn solve_linear(a: &Tensor, b: &Tensor) -> Tensor {
         for j in 0..n { aug.set(i, j, a.get(i, j)); }
         for j in 0..m { aug.set(i, n + j, b.get(i, j)); }
     }
+    // Gauss-Jordan elimination with partial pivoting. Singular/free columns are
+    // left out of `pivot_rows` and pinned to 0 in the solution, so the routine
+    // never divides by a tiny pivot or emits garbage from an unnormalised row.
+    let mut pivot_rows: Vec<Option<usize>> = vec![None; n];
+    let mut rank = 0usize;
     for col in 0..n {
-        let mut piv = col;
-        for r in (col + 1)..n { if aug.get(r, col).abs() > aug.get(piv, col).abs() { piv = r; } }
-        for j in 0..(n + m) {
-            let t = aug.get(col, j); aug.set(col, j, aug.get(piv, j)); aug.set(piv, j, t);
+        let mut piv = None;
+        let mut best = 1e-10f32;
+        for r in rank..n {
+            let v = aug.get(r, col).abs();
+            if v > best { best = v; piv = Some(r); }
         }
-        let p = aug.get(col, col);
-        if p.abs() < 1e-10 { continue; }
-        for j in 0..(n + m) { aug.set(col, j, aug.get(col, j) / p); }
+        let piv = match piv { Some(r) => r, None => continue };
+        if piv != rank {
+            for j in 0..(n + m) {
+                let t = aug.get(rank, j);
+                aug.set(rank, j, aug.get(piv, j));
+                aug.set(piv, j, t);
+            }
+        }
+        let p = aug.get(rank, col);
+        for j in 0..(n + m) { aug.set(rank, j, aug.get(rank, j) / p); }
         for r in 0..n {
-            if r == col { continue; }
+            if r == rank { continue; }
             let f = aug.get(r, col);
-            for j in 0..(n + m) { let v = aug.get(r, j) - f * aug.get(col, j); aug.set(r, j, v); }
+            if f == 0.0 { continue; }
+            for j in 0..(n + m) {
+                let v = aug.get(r, j) - f * aug.get(rank, j);
+                aug.set(r, j, v);
+            }
         }
+        pivot_rows[col] = Some(rank);
+        rank += 1;
     }
     let mut out = Tensor::zeros(n, m);
-    for i in 0..n { for j in 0..m { out.set(i, j, aug.get(i, n + j)); } }
+    for col in 0..n {
+        if let Some(r) = pivot_rows[col] {
+            for j in 0..m { out.set(col, j, aug.get(r, n + j)); }
+        }
+    }
     out
 }
 
@@ -273,9 +294,12 @@ impl Model for SpectralLiftedModel {
     }
 }
 
-pub fn collect_transitions<E: Env>(env: &mut E, seed: u64, n: usize) -> Vec<(Vec<f32>, f32, Vec<f32>)> {
+/// Collect `n` random-action transitions from `env` reset with `seed`.
+/// Clones the env first, so the caller's env state is never mutated.
+pub fn collect_transitions<E: Env>(env: &E, seed: u64, n: usize) -> Vec<(Vec<f32>, f32, Vec<f32>)> {
     let mut rng = Pcg32::new(seed);
     let mut out = Vec::with_capacity(n);
+    let mut env = env.clone();
     env.reset(seed);
     for _ in 0..n {
         let (lo, hi) = env.action_range();
@@ -286,4 +310,28 @@ pub fn collect_transitions<E: Env>(env: &mut E, seed: u64, n: usize) -> Vec<(Vec
         out.push((before, a, after));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::solve_linear;
+    use jepa_core::tensor::Tensor;
+
+    #[test]
+    fn solve_linear_handles_singular_systems_without_garbage() {
+        // Column 0 is all zero: x0 is a free variable. Duplicate last row.
+        let a = Tensor::from_vec(3, 3, vec![0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0]);
+        let b = Tensor::from_vec(3, 1, vec![5.0, 1.0, 1.0]);
+        let x = solve_linear(&a, &b);
+        assert!(x.is_finite(), "singular system produced non-finite solution");
+        let residual = a.matmul(&x).add(&b.scale(-1.0));
+        assert!(
+            residual.data.iter().all(|v| v.abs() < 1e-5),
+            "singular system did not satisfy the consistent rows: {:?}",
+            residual.data
+        );
+        assert!(x.get(0, 0).abs() < 1e-6, "free singular variable should be pinned to 0");
+        assert!((x.get(1, 0) - 5.0).abs() < 1e-5, "x1 should equal 5, got {}", x.get(1, 0));
+        assert!((x.get(2, 0) - 1.0).abs() < 1e-5, "x2 should equal 1, got {}", x.get(2, 0));
+    }
 }

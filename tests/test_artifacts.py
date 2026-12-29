@@ -71,6 +71,37 @@ class TestTelemetry(unittest.TestCase):
         self.assertTrue(self._has_number(text, t["T1"]["metrics"]["vit_probe_mean"]))
         self.assertTrue(self._has_number(text, t["T6"]["metrics"]["spectral_gap_mean"]))
 
+    def test_version_metadata_consistent(self):
+        import re
+        root = ROOT
+        py = re.search(r'^version = "([^"]+)"', (root / "pyproject.toml").read_text(), re.M).group(1)
+        init = re.search(r'__version__ = "([^"]+)"', (root / "src" / "jepa_neuralese" / "__init__.py").read_text()).group(1)
+        cff = re.search(r'^version: ([^\n]+)', (root / "CITATION.cff").read_text(), re.M).group(1).strip()
+        codemeta = json.loads((root / "codemeta.json").read_text())["version"]
+        self.assertEqual({py, init, cff, codemeta}, {"8.0.3"})
+
+    def test_docs_telemetry_matches_artifacts(self):
+        artifacts = (ROOT / "artifacts" / "telemetry.json").read_text(encoding="utf-8")
+        docs = (ROOT / "docs" / "telemetry.json").read_text(encoding="utf-8")
+        self.assertEqual(docs, artifacts, "docs/telemetry.json is out of sync with artifacts/telemetry.json")
+
+    def test_cli_verify_uses_given_path_for_claims(self):
+        import os
+        import subprocess
+        import tempfile
+        d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
+        d["tasks"]["T2"]["metrics"]["linear_probe_mean"] = 0.0
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad_telemetry.json"
+            bad.write_text(json.dumps(d), encoding="utf-8")
+            env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+            proc = subprocess.run(
+                [sys.executable, "-m", "jepa_neuralese.cli", "verify", str(bad)],
+                capture_output=True, text=True, env=env,
+            )
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("FAILED", proc.stdout)
+
     def test_studio_static(self):
         import re
         html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
@@ -138,7 +169,7 @@ class TestTelemetry(unittest.TestCase):
         self.assertLess(ci["beat_null_fraction"], ci["beat_null_threshold"])
         curve = d["planning_curve"]
         self.assertEqual([p["budget"] for p in curve["points"]], ["24×3", "96×6", "192×10"])
-        self.assertEqual([p["open"] for p in curve["points"]], [0.6, 0.8, 1.0])
+        self.assertEqual([p["open"] for p in curve["points"]], [0.6, 0.8, 0.8])
         self.assertEqual([p["mpc"] for p in curve["points"]], [0.8, 0.8, 0.8])
         self.assertEqual(curve["oracle_success_mean"], 1.0)
 

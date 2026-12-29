@@ -22,6 +22,13 @@ fn smoke_tasks_produce_finite_telemetry() {
             "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
         );
     }
+    for name in ["T11", "T12", "T14"] {
+        let task = results.iter().find(|r| r.name == name).unwrap();
+        assert!(
+            task.metadata.get("success_metric").is_some(),
+            "{name} is missing success_metric metadata"
+        );
+    }
 }
 
 #[test]
