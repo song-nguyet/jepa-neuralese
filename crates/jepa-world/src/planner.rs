@@ -108,6 +108,7 @@ pub fn cem_plan<E: Env, M: Model>(
 
 /// CEM planner with an explicit dimension-weighted goal distance.
 /// Holds the world model and sampling budget fixed so only the metric changes.
+#[allow(clippy::too_many_arguments)]
 pub fn cem_plan_weighted<E: Env, M: Model + ?Sized>(
     env: &E,
     model: &M,

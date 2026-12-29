@@ -1,4 +1,5 @@
 //! Deterministic PCG32 generator (no external crates, no OS entropy, no libm).
+#![allow(clippy::approx_constant, clippy::excessive_precision)]
 //! Same seed => identical IEEE-754 f32 stream on every platform: the backbone of all
 //! reproducibility claims in this repository.
 

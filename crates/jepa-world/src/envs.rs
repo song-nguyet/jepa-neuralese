@@ -26,6 +26,10 @@ pub struct Pendulum {
     goal_theta: f32,
 }
 
+impl Default for Pendulum {
+    fn default() -> Self { Self::new() }
+}
+
 impl Pendulum {
     pub fn new() -> Self { Pendulum { theta: 0.0, omega: 0.0, dt: 0.1, goal_theta: 1.0 } }
     pub fn set_goal(&mut self, g: f32) { self.goal_theta = g; }
@@ -84,6 +88,7 @@ impl NoisyPendulum {
     pub fn new(noise_std: f32) -> Self {
         NoisyPendulum { inner: Pendulum::new(), noise_std, step: 0 }
     }
+    #[allow(clippy::excessive_precision)]
     fn noise(&self) -> f32 {
         let x = (self.step as f32 * 12.9898).sin() * 43758.5453;
         (x - x.floor()) * 2.0 - 1.0
@@ -114,6 +119,10 @@ pub struct ObservablePendulum {
     omega: f32,
     dt: f32,
     goal_theta: f32,
+}
+
+impl Default for ObservablePendulum {
+    fn default() -> Self { Self::new() }
 }
 
 impl ObservablePendulum {

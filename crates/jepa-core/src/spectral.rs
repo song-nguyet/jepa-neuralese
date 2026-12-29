@@ -174,7 +174,7 @@ fn orthonormal_basis(a: &Tensor) -> Tensor {
         let mut v: Vec<f32> = (0..n).map(|i| a.get(i, col)).collect();
         for prev in 0..col {
             let dot: f32 = (0..n).map(|i| v[i] * q.get(i, prev)).sum();
-            for i in 0..n { v[i] -= dot * q.get(i, prev); }
+            for (i, vi) in v.iter_mut().enumerate() { *vi -= dot * q.get(i, prev); }
         }
         let norm: f32 = v.iter().map(|x| x * x).sum::<f32>().sqrt();
         if norm > 1e-8 { for i in 0..n { q.data[i * k + col] = v[i] / norm; } }

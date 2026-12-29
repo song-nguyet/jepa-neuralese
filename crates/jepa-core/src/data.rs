@@ -96,15 +96,14 @@ pub fn gen_video(rng: &mut Pcg32, frames: usize) -> (Tensor, usize) {
             if *v > 0.0 {
                 let gx = (idx % 4) as i32 + xoff;
                 let gy = (idx / 4) as i32 + yoff;
-                if gx >= 0 && gx < 4 && gy >= 0 && gy < 4 { f[(gy * 4 + gx) as usize] = 1.0; }
+                if (0..4).contains(&gx) && (0..4).contains(&gy) { f[(gy * 4 + gx) as usize] = 1.0; }
             }
         }
         data.extend(f);
         xoff += vx; yoff += vy;
-        if xoff < -1 || xoff > 3 { /* bounce by flipping next step */ }
         // simple reflect within [-1,3]
-        if xoff < -1 { xoff = 0; } if xoff > 3 { xoff = 2; }
-        if yoff < -1 { yoff = 0; } if yoff > 3 { yoff = 2; }
+        if xoff < -1 { xoff = 0; } else if xoff > 3 { xoff = 2; }
+        if yoff < -1 { yoff = 0; } else if yoff > 3 { yoff = 2; }
     }
     (Tensor::from_vec(1, frames * 16, data), label)
 }
@@ -147,7 +146,7 @@ pub fn linear_probe(feats: &Tensor, labels: &[usize], classes: usize, steps: usi
         for (g, wi) in grad.iter().zip(&mut w) { *wi += lr * g / n as f32; }
     }
     let mut correct = 0;
-    for i in 0..n {
+    for (i, &label) in labels.iter().enumerate().take(n) {
         let row = feats.row(i);
         let mut best = 0usize;
         let mut best_score = f32::NEG_INFINITY;
@@ -155,7 +154,7 @@ pub fn linear_probe(feats: &Tensor, labels: &[usize], classes: usize, steps: usi
             let s: f32 = (0..d).map(|j| row[j] * w[c * d + j]).sum();
             if s > best_score { best_score = s; best = c; }
         }
-        if best == labels[i] { correct += 1; }
+        if best == label { correct += 1; }
     }
     correct as f32 / n as f32
 }
@@ -163,7 +162,7 @@ pub fn linear_probe(feats: &Tensor, labels: &[usize], classes: usize, steps: usi
 pub fn knn_accuracy(train: &Tensor, train_labels: &[usize], test: &Tensor, test_labels: &[usize], k: usize) -> f32 {
     if train.rows == 0 || test.rows == 0 { return 0.0; }
     let mut correct = 0;
-    for i in 0..test.rows {
+    for (i, &test_label) in test_labels.iter().enumerate().take(test.rows) {
         let mut dists: Vec<(f32, usize)> = (0..train.rows)
             .map(|j| {
                 let d: f32 = test.row(i).iter().zip(train.row(j)).map(|(a, b)| (a - b) * (a - b)).sum();
@@ -174,7 +173,7 @@ pub fn knn_accuracy(train: &Tensor, train_labels: &[usize], test: &Tensor, test_
         let mut votes = [0usize; 4];
         for (_, lab) in dists.into_iter().take(k) { votes[lab] += 1; }
         let pred = votes.iter().enumerate().max_by_key(|(_, v)| *v).map(|(c, _)| c).unwrap();
-        if pred == test_labels[i] { correct += 1; }
+        if pred == test_label { correct += 1; }
     }
     correct as f32 / test.rows as f32
 }

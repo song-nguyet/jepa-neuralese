@@ -13,6 +13,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - name: Run zero-dependency Rust tests
         run: cargo test --release
+      - name: Clippy lints
+        run: cargo clippy --workspace --release --all-targets -- -D warnings
       - name: Generate and verify telemetry
         run: |
           cargo build --release

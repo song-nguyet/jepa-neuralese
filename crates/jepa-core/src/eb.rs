@@ -27,6 +27,7 @@ impl Default for EbConfig {
 ///
 /// - `s_x`, `s_y`: N x d context / target embeddings (target is stop-gradient).
 /// - `w`: (d + k) x d predictor weight, `b`: 1 x d predictor bias.
+///
 /// Returns the inferred `z` as an N x k tensor.
 pub fn infer_z(s_x: &Tensor, s_y: &Tensor, w: &Tensor, b: &Tensor, cfg: &EbConfig) -> Tensor {
     let n = s_x.rows;
@@ -116,10 +117,10 @@ pub fn fit_predictor(s_x: &Tensor, s_y: &Tensor, residual_dim: usize, ridge: f32
     let ymean = s_y.col_means();
     let xmean = s_x.col_means();
     let mut b = vec![0.0f32; s_y.cols];
-    for j in 0..s_y.cols {
+    for (j, bj) in b.iter_mut().enumerate() {
         let mut s = ymean[j];
-        for i in 0..d { s -= xmean[i] * w.get(i, j); }
-        b[j] = s;
+        for (i, &xm) in xmean.iter().enumerate().take(d) { s -= xm * w.get(i, j); }
+        *bj = s;
     }
     (w, Tensor::from_vec(1, s_y.cols, b))
 }

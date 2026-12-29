@@ -80,7 +80,7 @@ impl VitLite {
         let h = add(&tokens, &self.out.forward(&att));
         let count = mask.iter().filter(|b| **b).count().max(1) as f32;
         // Zero invalid rows through a fixed mask matrix (no manual value surgery).
-        let mut w = vec![0.0f32; mask.len() * 1];
+        let mut w = vec![0.0f32; mask.len()];
         for (i, m) in mask.iter().enumerate() { w[i] = if *m { 1.0 } else { 0.0 }; }
         let mask_var = Var::new(crate::tensor::Tensor::from_vec(mask.len(), 1, w));
         // (n x 1)^T (n x d) -> (1 x d), scaled by 1/count

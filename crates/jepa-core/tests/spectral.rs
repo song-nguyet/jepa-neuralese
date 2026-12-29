@@ -1,3 +1,5 @@
+#![allow(clippy::approx_constant)]
+
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, jacobi_eigh, principal_angles, whitening};
 use jepa_core::tensor::Tensor;

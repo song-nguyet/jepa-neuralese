@@ -56,7 +56,7 @@ fn solve_linear(a: &Tensor, b: &Tensor) -> Tensor {
     // never divides by a tiny pivot or emits garbage from an unnormalised row.
     let mut pivot_rows: Vec<Option<usize>> = vec![None; n];
     let mut rank = 0usize;
-    for col in 0..n {
+    for (col, pivot_slot) in pivot_rows.iter_mut().enumerate() {
         let mut piv = None;
         let mut best = 1e-10f32;
         for r in rank..n {
@@ -82,12 +82,12 @@ fn solve_linear(a: &Tensor, b: &Tensor) -> Tensor {
                 aug.set(r, j, v);
             }
         }
-        pivot_rows[col] = Some(rank);
+        *pivot_slot = Some(rank);
         rank += 1;
     }
     let mut out = Tensor::zeros(n, m);
-    for col in 0..n {
-        if let Some(r) = pivot_rows[col] {
+    for (col, row) in pivot_rows.iter().enumerate() {
+        if let Some(r) = *row {
             for j in 0..m { out.set(col, j, aug.get(r, n + j)); }
         }
     }

@@ -66,8 +66,8 @@ fn train_jepa_rng(rng: &mut Pcg32, view1: &Tensor, view2: &Tensor, labels: &[usi
     let emb = enc.forward(&Var::new((*view1).clone())).value().clone();
     let emb_b = enc.forward(&Var::new((*view2).clone())).value().clone();
     let diag = jepa_core::diagnostics::diagnostics(&emb);
-    let probe = linear_probe(&emb, &labels, 4, 60, 0.1);
-    let knn = knn_accuracy(&emb, &labels, &emb, &labels, 3);
+    let probe = linear_probe(&emb, labels, 4, 60, 0.1);
+    let knn = knn_accuracy(&emb, labels, &emb, labels, 3);
     TrainResult {
         embeddings: emb, embeddings_b: emb_b, probe, knn,
         er: diag.effective_rank, kappa: diag.spectral_entropy,

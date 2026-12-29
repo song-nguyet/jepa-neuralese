@@ -23,7 +23,7 @@ fn oracle_beats_random_in_latent_cost() {
     let mut e = Pendulum::new();
     e.reset(7);
     let oracle = oracle_plan(&e, 25, 64, 7);
-    let traj = collect_transitions(&mut e, 7, 400);
+    let traj = collect_transitions(&e, 7, 400);
     let lin = LinearModel::fit(&traj, 2);
     let learned = cem_plan(&e, &lin, 25, 24, 3, 7);
     assert!(oracle.final_cost < learned.final_cost, "oracle {} vs learned {}", oracle.final_cost, learned.final_cost);
@@ -34,7 +34,7 @@ fn oracle_beats_random_in_latent_cost() {
 fn spectral_model_is_stable_and_comparable() {
     let mut e = Pendulum::new();
     e.reset(3);
-    let traj = collect_transitions(&mut e, 3, 400);
+    let traj = collect_transitions(&e, 3, 400);
     let m = SpectralModel::fit(&traj, 2);
     let obs = e.observe();
     let mut cur = obs.clone();
@@ -53,7 +53,7 @@ fn spectral_model_is_stable_and_comparable() {
 fn cem_rejects_zero_samples() {
     let mut e = Pendulum::new();
     e.reset(1);
-    let model = LinearModel::fit(&collect_transitions(&mut e, 1, 8), 2);
+    let model = LinearModel::fit(&collect_transitions(&e, 1, 8), 2);
     let _ = cem_plan(&e, &model, 5, 0, 1, 1);
 }
 
@@ -62,19 +62,19 @@ fn collect_transitions_does_not_mutate_caller_env() {
     let mut p = Pendulum::new();
     p.reset(42);
     let before = p.observe().data;
-    let _ = collect_transitions(&mut p, 7, 25);
+    let _ = collect_transitions(&p, 7, 25);
     assert_eq!(p.observe().data, before, "Pendulum was mutated by data collection");
 
     let mut n = NoisyPendulum::new(0.4);
     n.reset(42);
     let before = n.observe().data;
-    let _ = collect_transitions(&mut n, 7, 25);
+    let _ = collect_transitions(&n, 7, 25);
     assert_eq!(n.observe().data, before, "NoisyPendulum was mutated by data collection");
 
     let mut o = ObservablePendulum::new();
     o.reset(42);
     let before = o.observe().data;
-    let _ = collect_transitions(&mut o, 7, 25);
+    let _ = collect_transitions(&o, 7, 25);
     assert_eq!(o.observe().data, before, "ObservablePendulum was mutated by data collection");
 }
 
@@ -107,7 +107,7 @@ fn cem_rejects_non_finite_model_predictions() {
 fn cem_zero_horizon_and_single_sample_do_not_panic() {
     let mut env = Pendulum::new();
     env.reset(3);
-    let model = LinearModel::fit(&collect_transitions(&mut env, 3, 10), 2);
+    let model = LinearModel::fit(&collect_transitions(&env, 3, 10), 2);
     let plan = cem_plan(&env, &model, 0, 1, 1, 1);
     assert!(plan.actions.is_empty());
     assert_eq!(plan.final_cost, 0.0);

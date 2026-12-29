@@ -168,7 +168,7 @@ pub fn task_t4(seeds: &[u64], transitions: usize) -> TaskResult {
     for &seed in seeds {
         let mut env = Pendulum::new();
         env.reset(seed);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let n = traj.len().min(500);
         let mut x = Vec::with_capacity(n * 2);
         let mut y = Vec::with_capacity(n * 2);
@@ -214,7 +214,7 @@ pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
     for &seed in seeds {
         let mut env = Pendulum::new();
         env.reset(seed);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let n = traj.len().min(400);
         let mut x = Vec::with_capacity(n * 2);
         let mut y = Vec::with_capacity(n * 2);
@@ -277,7 +277,7 @@ pub fn task_t5(seeds: &[u64], transitions: usize, horizon_short: usize, horizon_
             for &seed in seeds {
                 let mut env = Pendulum::new();
                 env.reset(seed + 500);
-                let traj = collect_transitions(&mut env, seed, transitions);
+                let traj = collect_transitions(&env, seed, transitions);
                 let (succ, cost) = match kind {
                     PlannerKind::Oracle => {
                         let r = oracle_plan(&env, h, 64, seed);
@@ -336,7 +336,7 @@ pub fn task_t6(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
     for &seed in seeds {
         let mut env = NoisyPendulum::new(0.4);
         env.reset(seed + 600);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let n = traj.len().min(500);
         let mut x = Vec::with_capacity(n * 2);
         let mut y = Vec::with_capacity(n * 2);
@@ -401,7 +401,7 @@ pub fn task_t7(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
     for &seed in seeds {
         let mut env = ObservablePendulum::new();
         env.reset(seed + 900);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let n = traj.len().min(500);
         let mut x = Vec::with_capacity(n * 3);
         let mut y = Vec::with_capacity(n * 3);
@@ -450,7 +450,7 @@ pub fn task_t8(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult 
     for &seed in seeds {
         let mut env = ObservablePendulum::new();
         env.reset(seed + 1100);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let succ = [
             ("Oracle", oracle_plan(&env, horizon, 64, seed).success),
             ("Random", cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).predicted_success()),
@@ -530,7 +530,7 @@ pub fn task_t10(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     for &seed in seeds {
         let mut env = ObservablePendulum::new();
         env.reset(seed + 1500);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let n = traj.len().min(500);
         let mut x = Vec::with_capacity(n * 3);
         let mut y = Vec::with_capacity(n * 3);
@@ -594,7 +594,7 @@ pub fn task_t11(seeds: &[u64], transitions: usize, horizon: usize, short_h: usiz
     for &seed in seeds {
         let mut env = ObservablePendulum::new();
         env.reset(seed + 1800);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let model = LiftedModel::fit(&traj, 3);
         let rho = canonical_correlations(
             &Tensor::from_vec(traj.len().min(500), 3, traj.iter().take(500).flat_map(|(o, _, _)| o.clone()).collect()),
@@ -648,7 +648,7 @@ pub fn task_t12(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     for &seed in seeds {
         let mut env = ObservablePendulum::new();
         env.reset(seed + 2100);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let lin = LinearModel::fit(&traj, 3);
         let lifted = LiftedModel::fit(&traj, 3);
         let uniform = vec![1.0f32; 3];
@@ -711,7 +711,7 @@ pub fn task_t13(n_seeds: usize, transitions: usize) -> TaskResult {
         let s = seed as u64;
         let mut env = Pendulum::new();
         env.reset(s);
-        let traj = collect_transitions(&mut env, s, transitions);
+        let traj = collect_transitions(&env, s, transitions);
         let n = traj.len().min(400);
         let mut x = Vec::with_capacity(n * 2);
         let mut y = Vec::with_capacity(n * 2);
@@ -780,7 +780,7 @@ pub fn task_t14(seeds: &[u64], transitions: usize, horizon: usize, short_h: usiz
     for &seed in seeds {
         let mut env = ObservablePendulum::new();
         env.reset(seed + 2500);
-        let traj = collect_transitions(&mut env, seed, transitions);
+        let traj = collect_transitions(&env, seed, transitions);
         let lifted = LiftedModel::fit(&traj, 3);
         let uniform = vec![1.0f32; 3];
         for (label, samples, iters) in [

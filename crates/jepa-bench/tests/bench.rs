@@ -25,7 +25,7 @@ fn smoke_tasks_produce_finite_telemetry() {
     for name in ["T11", "T12", "T14"] {
         let task = results.iter().find(|r| r.name == name).unwrap();
         assert!(
-            task.metadata.get("success_metric").is_some(),
+            task.metadata.contains_key("success_metric"),
             "{name} is missing success_metric metadata"
         );
     }
