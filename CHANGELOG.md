@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.1.0] — 2026-12-29
+
+### Fixed
+- `jepa-world`: `Pendulum::step` and `ObservablePendulum::step` now use real gravity torque `ω' = a − 0.5·sin(θ)` instead of the gravity-free `−0.5·sin(ω)` term, matching the T4 analytic linearisation. Regression test `pendulum_has_gravity_restoring_torque`.
+
+### Changed
+- All dynamics-dependent telemetry regenerated (schema stays `8.0.0`): T4 relative error 0.0042 → 0.0028; T4b low-ρ angle 0.526 → 0.725; T6 spectral gap 0.149 → 0.117; T7 ρ_last 0.949 → 0.987; T13 angle 0.829 → 0.894, CI [0.780, 1.002], null 0.862, beat null 48% (still refuted); T11 open 0.6 → 0.2 / MPC 0.6; T12 Lifted 0.2/0.2, Linear 0.0/0.2, RMSE 0.0073 → 0.1204; T14 open 0.6→0.4→0.2 at 192×10, MPC 0.8, oracle 1.0. Docs/paper/claims/studio synced; file SHA `78c8ecfc9a2e4569…`, metrics-only SHA `1b967f49d80dcf8c…`.
+
 ## [v8.0.4] — 2026-12-29
 
 ### Fixed

@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `78c8ecfc9a2e4569…`, metrics-only SHA `1b967f49d80dcf8c…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -17,7 +17,7 @@ Bốn lần thử, bốn lần thất bại:
 | Task | Điều kiện | MLP / learned | Spectral / Eigen | Oracle |
 |---|---|---|---|---|
 | T5 | pendulum, ρ₁≈ρ₂≈1 | 0.0 | 0.0 | **1.0** |
-| T6 | `NoisyPendulum`, ρ gap 0.149 | 0.0 | 0.0 | **1.0** |
+| T6 | `NoisyPendulum`, ρ gap 0.117 | 0.0 | 0.0 | **1.0** |
 | T7 | `ObservablePendulum` `[sin,cos,ω]` | 0.0 | 0.0 | **1.0** |
 | T8 | EDMD lifted-space (10 observables) | 0.0 | 0.0 | **1.0** |
 
@@ -25,39 +25,43 @@ Bốn lần thử, bốn lần thất bại:
 
 | Planner (cùng EDMD model) | True success H=25 |
 |---|---|
-| Open-loop uniform / ρ | 0.6 / 0.6 |
+| Open-loop uniform / ρ | 0.2 / 0.2 |
 | Receding-horizon uniform / ρ | 0.6 / 0.6 |
 | Oracle | 1.0 |
 
-Planner học được thực ra giải được task **60%**, cao hơn nhiều con số 0.2/0.4 đã báo. Nhưng **lợi thế metric ρ biến mất** dưới đánh giá thật: mọi metric bằng nhau. Vậy "metric sensitivity" của T10 là artifact của phép đo; SJ-5 không có lợi thế thật về success cuối cùng.
+Sau khi sửa dynamics pendulum thành gravity thật `ω' = a − 0.5·sin(θ)` (v8.1.0), planner receding-horizon đạt **60%**, open-loop chỉ **20%**. **Lợi thế metric ρ vẫn biến mất** dưới đánh giá thật: mọi metric bằng nhau. Vậy "metric sensitivity" của T10 là artifact của phép đo; SJ-5 không có lợi thế thật về success cuối cùng.
 
-**Bài học thiết kế:** luôn đánh giá planner bằng kết quả môi trường thật, không bằng cost nội bộ của world model. Khoảng cách còn lại tới oracle (0.6 → 1.0) là bài toán mở.
+**Bài học thiết kế:** luôn đánh giá planner bằng kết quả môi trường thật, không bằng cost nội bộ của world model. Khoảng cách còn lại tới oracle (0.6 → 1.0 cho MPC) là bài toán mở.
 
 ---
 
-## 2. Planning plateaus at 0.8, below oracle 1.0 (v8.0.3)
+## 2. Planning stays below oracle on the real pendulum (v8.1.0 corrected)
 
-T11 showed learned planners reach 0.6 true success (oracle 1.0). T12 varies the
-CEM budget ($24\times3$ vs $96\times6$) and the model class, always grading on
-true rollout. After the v8.0.3 state-reset fix (planners now start from a
-freshly reset env at `seed+offset`, not the terminal state of data collection):
+> **Corrections:** v8.0.3 fixed `collect_transitions` mutating the caller env
+> (it silently overrode the planner's `reset(seed + offset)`); v8.1.0 fixed the
+> pendulum dynamics to include gravity (`ω' = a − 0.5·sin(θ)` instead of the
+> gravity-free `sin(ω)` term). All dynamics-dependent numbers below are from
+> the corrected environment. Earlier 1.0 = oracle claims are withdrawn.
+
+T12 varies CEM budget and model class, always grading on true rollout (5 seeds):
 
 | Model | Budget 24×3 | Budget 96×6 |
 |---|---|---|
-| Linear | 1.0 | 0.8 |
-| EDMD Lifted | 0.6 | 0.8 |
+| Linear | 0.0 | 0.2 |
+| EDMD Lifted | 0.2 | 0.2 |
 | Oracle | 1.0 | 1.0 |
 
-Lifted 1-step RMSE is $0.0058$, growing to $0.0424$ over 25 open-loop steps
-($\approx7\times$ error accumulation). T14 extends the curve to $192\times10$
-CEM: open-loop $0.6 \to 0.8 \to 0.8$, receding MPC $0.8$ at every budget,
-oracle $1.0$. With five fixed seeds these differences are discrete and noisy;
-the earlier v7.0 claim that $192\times10$ reaches $1.0$ = oracle was a
-consequence of the env-state bug and is withdrawn. The remaining planning gap
-to oracle is open.
+Lifted 1-step RMSE is $0.0073$, growing to $0.1204$ over 25 open-loop steps
+($\approx16\times$ error accumulation). With only 5 seeds the counts are noisy
+and low: neither budget nor model class closes the gap. T14 extends the curve
+to $192\times10$ CEM: open-loop 0.6 (24×3) → 0.4 (96×6) → 0.2 (192×10),
+receding MPC 0.8 at every budget, oracle 1.0. More CEM budget does not help
+open-loop planning on this harder pendulum; the gap to oracle remains open.
 
-**Bài học:** sửa lỗi trạng thái khởi đầu env làm thay đổi kết luận; luôn kiểm
-tra rằng planner và oracle thực sự bắt đầu từ cùng một reset state.
+**Bài học:** sau khi sửa cả reset trạng thái và gravity, luận điểm "ngân sách đủ
+để đạt oracle" không còn đứng vững: T14 open-loop giảm từ 0.6 xuống 0.2 khi tăng
+ngân sách (5 seed, nhiễu), MPC 0.8 dưới oracle 1.0; cần nhiều seed hơn và một
+planner/objective tốt hơn.
 
 ## 3. I-JEPA với ViT-lite thua MLP-JEPA trên sprite 4×4
 
@@ -82,17 +86,17 @@ có ích. Đây là negative result có giá trị cho SJ-2: collapse xảy ra t
 
 `z` được inference thật bằng 16 bước reverse-mode GD trên
 `E = Σ‖P([s_x|z])−s_y‖² + λ‖z‖²`, với predictor Ridge và cột `z` khởi tạo tất định.
-Trên 5 seed, góc tới hướng canonical ρ thấp là 0.526 ± 0.343 rad — gợi ý nhưng không kết luận.
+Trên 5 seed, góc tới hướng canonical ρ thấp là 0.725 ± 0.443 rad — gợi ý nhưng không kết luận.
 
 T13 lặp với **50 seed**, 2000 bootstrap resamples và null = hướng ngẫu nhiên:
 
 | Thước đo | Giá trị |
 |---|---|
-| Góc trung bình | 0.829 rad |
-| CI 95% | [0.717, 0.942] |
-| Null (ngẫu nhiên) | 0.795 rad |
-| Tỉ lệ z thắng null | 44% (< 50%) |
-| `z_norm` | 0.103 |
+| Góc trung bình | 0.894 rad |
+| CI 95% | [0.780, 1.002] |
+| Null (ngẫu nhiên) | 0.862 rad |
+| Tỉ lệ z thắng null | 48% (< 50%) |
+| `z_norm` | 0.271 |
 
 `z` có tín hiệu nhưng **không căn chỉnh tốt hơn ngẫu nhiên** → SJ-4 bị bác bỏ trên pendulum tổng hợp.
 

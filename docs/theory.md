@@ -35,17 +35,17 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 ## Chương 11 — v1.2: đo lại T1 và eigenfunction planner
 `training::invariance_score` thay kNN bão hoà bằng tỉ lệ `dist(E(x),E(x_nuisance)) / dist(E(x_i),E(x_{i+1}))`; kết quả **0.725** cho cả MAE/SimCLR/JEPA — không còn bão hoà nhưng cũng không có người thắng. `EigenModel` dùng mode Koopman ρ-weighted; trong T5 vẫn bằng MLP-MPC (0.0 ở H=25).
 
-## Chương 24 — T14: đường cong ngân sách dừng dưới oracle (sửa v8.0.3)
-Đường cong ngân sách với EDMD lifted model: open-loop CEM 24×3 → 0.6, 96×6 → 0.8, **192×10 → 0.8**; receding MPC 0.8 ở mọi budget; oracle 1.0. Sau khi sửa lỗi reset state env ở v8.0.3, claim cũ "192×10 = 1.0 = oracle" bị rút lại — world model SJ-3 khả dụng nhưng ngân sách này **chưa đủ** khép khoảng cách tới oracle; không cần metric ρ đặc biệt.
+## Chương 24 — T14: đường cong ngân sách dưới oracle (sửa v8.0.3 + v8.1.0)
+Đường cong ngân sách với EDMD lifted model trên pendulum gravity thật: open-loop CEM 24×3 → 0.6, 96×6 → 0.4, **192×10 → 0.2**; receding MPC 0.8 ở mọi budget; oracle 1.0. Claim cũ "192×10 = 1.0 = oracle" bị rút lại — world model SJ-3 khả dụng nhưng ngân sách này **chưa đủ** khép khoảng cách tới oracle; không cần metric ρ đặc biệt.
 
 ## Chương 23 — T13: SJ-4 bị bác bỏ có thống kê (v6.0)
-5 seed là không đủ. T13 chạy 50 seed + 2000 bootstrap resamples + null hướng ngẫu nhiên: góc **0.829**, CI95 **[0.717, 0.942]**, null **0.795**, z thắng null **44%** (< 50%). `z_norm=0.103` → z mang tín hiệu nhưng **không căn chỉnh** với low-ρ. SJ-4 bị bác bỏ, không còn "inconclusive".
+5 seed là không đủ. T13 chạy 50 seed + 2000 bootstrap resamples + null hướng ngẫu nhiên (pendulum gravity thật v8.1.0): góc **0.894**, CI95 **[0.780, 1.002]**, null **0.862**, z thắng null **48%** (< 50%). `z_norm=0.271` → z mang tín hiệu nhưng **không căn chỉnh** với low-ρ. SJ-4 bị bác bỏ, không còn "inconclusive".
 
-## Chương 22 — T12: ngân sách CEM và model (sửa v8.0.3)
-T12 đổi ngân sách CEM (24×3 → 96×6) và model (Linear vs EDMD Lifted), luôn chấm bằng môi trường thật: Linear 1.0 → 0.8; Lifted 0.6 → **0.8**; oracle 1.0. RMSE lifted 1 bước 0.0058 → 25 bước 0.0424 (~7×). Với 5 seed rời rạc, không kết luận đơn giản budget hay model là nút thắt duy nhất.
+## Chương 22 — T12: ngân sách CEM và model (sửa v8.0.3 + v8.1.0)
+T12 đổi ngân sách CEM (24×3 → 96×6) và model (Linear vs EDMD Lifted), luôn chấm bằng môi trường thật: Linear 0.0 → 0.2; Lifted 0.2 → 0.2; oracle 1.0. RMSE lifted 1 bước 0.0073 → 25 bước 0.1204 (~16×). Với 5 seed rời rạc, không kết luận đơn giản budget hay model là nút thắt duy nhất.
 
 ## Chương 21 — T11: đánh giá thật, không chấm bằng cost nội bộ (v4.0)
-Các planner trước báo success từ *cost dự báo của chính model*, oracle dùng `simulate()` thật — không công bằng. T11 execute action thật và thêm MPC tái lập kế hoạch: mọi planner học được **0.6**, oracle **1.0**; ρ không hơn uniform. Lợi thế metric ở T10 là artifact phép đo. Bài học: luôn đánh giá planner bằng môi trường thật.
+Các planner trước báo success từ *cost dự báo của chính model*, oracle dùng `simulate()` thật — không công bằng. T11 execute action thật và thêm MPC tái lập kế hoạch (pendulum gravity thật v8.1.0): open-loop **0.2**, MPC **0.6**, oracle **1.0**; ρ không hơn uniform. Lợi thế metric ở T10 là artifact phép đo. Bài học: luôn đánh giá planner bằng môi trường thật.
 
 ## Chương 20 — T10: cô lập metric planning (v3.0, số sửa v8.0.3)
 Bốn lần bác bỏ SJ-5 trước đổi **cả world model lẫn metric**. T10 giữ cố định EDMD lifted model, chỉ đổi trọng số: Euclid `1` → 0.0, SJ-5 `1−ρₖ` → **0.2**, precision `1/σₖ²` → **0.0**, oracle 0.8. Proposition: `ρₖ = 1 − c·σₖ² + o(σₖ²)` nên `1−ρₖ` xấp xỉ inverse-variance; lợi thế metric ở T10 từng bị xác định là artifact phép đo khi đánh giá bằng môi trường thật (T11).
@@ -63,7 +63,7 @@ Bốn lần bác bỏ SJ-5 trước đổi **cả world model lẫn metric**. T1
 Pendulum ban đầu chỉ quan sát `[sin θ, cos θ]` — thiếu ω nên dự báo 1 bước không xác định. `ObservablePendulum` trả `[sin θ, cos θ, ω]`. Kết quả: learned planner 0.0, spectral/eigen vẫn bằng MLP và oracle 1.0. SJ-5 không được ủng hộ dù đã loại confound.
 
 ## Chương 15 — T6: ρ phân hoá vẫn không cứu SJ-5 (v1.5)
-`NoisyPendulum` thêm nhiễu tất định vào kênh quan sát thứ hai → ρ₁=0.999, ρ₂=0.850, gap 0.149. Dù trọng số phổ giờ có ý nghĩa, spectral-MPC và EigenMpc vẫn **0.0 success** ở H=25, bằng MLP-MPC; oracle 1.0. SJ-5 bị bác bỏ thêm một lần, không phải do ρ bằng nhau.
+`NoisyPendulum` thêm nhiễu tất định vào kênh quan sát thứ hai → ρ₁=0.994, ρ₂=0.877, gap 0.117. Dù trọng số phổ giờ có ý nghĩa, spectral-MPC và EigenMpc vẫn **0.0 success** ở H=25, bằng MLP-MPC; oracle 1.0. SJ-5 bị bác bỏ thêm một lần, không phải do ρ bằng nhau.
 
 ## Chương 14 — I-JEPA với ViT thật (v1.4)
 `train_vit_jepa` dùng `VitLite` trên patch 2×2 của ảnh 8×8, `sample_multiblock` 4→1 block, EMA target và stochastic updates. Trên lưới 4×4 này ViT **thua MLP-JEPA**: probe 0.296 (~chance), ER 1.067 (gần collapse), invariance 0.410. Đây là negative result thật, liên quan trực tiếp SJ-2.

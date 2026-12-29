@@ -32,7 +32,7 @@ VERDICTS = {
     "SJ-2": ("verified", "verified"),
     "SJ-3": ("verified", "verified"),
     "SJ-4": ("refuted", "Bị bác bỏ (50 seed)"),
-    "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning dừng ở 0.8"),
+    "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning dưới oracle"),
 }
 VERDICT_MARKERS = {
     "SJ-1": "Mệnh đề đại số",

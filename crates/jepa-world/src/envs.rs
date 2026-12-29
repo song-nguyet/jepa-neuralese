@@ -43,8 +43,7 @@ impl Env for Pendulum {
     }
     fn step(&mut self, action: f32) -> f32 {
         let a = action.clamp(-2.0, 2.0);
-        let alpha = self.omega;
-        self.omega += (a - 0.5 * alpha.sin()) * self.dt;
+        self.omega += (a - 0.5 * self.theta.sin()) * self.dt;
         self.theta += self.omega * self.dt;
         while self.theta > std::f32::consts::PI { self.theta -= 2.0 * std::f32::consts::PI; }
         while self.theta < -std::f32::consts::PI { self.theta += 2.0 * std::f32::consts::PI; }
@@ -137,7 +136,7 @@ impl Env for ObservablePendulum {
     }
     fn step(&mut self, action: f32) -> f32 {
         let a = action.clamp(-2.0, 2.0);
-        self.omega += (a - 0.5 * self.omega.sin()) * self.dt;
+        self.omega += (a - 0.5 * self.theta.sin()) * self.dt;
         self.theta += self.omega * self.dt;
         while self.theta > std::f32::consts::PI { self.theta -= 2.0 * std::f32::consts::PI; }
         while self.theta < -std::f32::consts::PI { self.theta += 2.0 * std::f32::consts::PI; }

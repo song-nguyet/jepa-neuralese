@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 5437.867
+      "wall_clock_ms": 5535.546
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 238.162
+      "wall_clock_ms": 210.122
     },
     "T3": {
       "metrics": {
@@ -53,73 +53,73 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 89.799
+      "wall_clock_ms": 79.204
     },
     "T4": {
       "metrics": {
         "analytic_rho": 0.995,
-        "relative_error_mean": 0.0041625006,
-        "relative_error_std": 0.00034954114,
-        "rho_leading_mean": 0.9991417,
-        "rho_leading_std": 0.00034779342,
+        "relative_error_mean": 0.0027945533,
+        "relative_error_std": 0.0008377883,
+        "rho_leading_mean": 0.99602044,
+        "rho_leading_std": 0.0027175879,
         "sj3_gate_pass": 1
       },
       "metadata": {
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.721
+      "wall_clock_ms": 0.687
     },
     "T4b": {
       "metrics": {
-        "lowrho_angle_mean": 0.5255612,
-        "lowrho_angle_std": 0.34292415,
-        "principal_angle_mean": 0.57072854,
-        "principal_angle_std": 0.47495368,
+        "lowrho_angle_mean": 0.7246691,
+        "lowrho_angle_std": 0.4432679,
+        "principal_angle_mean": 0.8783921,
+        "principal_angle_std": 0.4518909,
         "sj4_exploratory": 1,
-        "z_norm_mean": 0.10191487,
-        "z_norm_std": 0.010624355
+        "z_norm_mean": 0.22904558,
+        "z_norm_std": 0.07787064
       },
       "metadata": {
         "d": "16",
         "z_inference": "16 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 5.006
+      "wall_clock_ms": 4.960
     },
     "T5": {
       "metrics": {
-        "EigenMpc_H25_cost_mean": 17.872139,
-        "EigenMpc_H25_cost_std": 11.961351,
+        "EigenMpc_H25_cost_mean": 44.987495,
+        "EigenMpc_H25_cost_std": 13.460662,
         "EigenMpc_H25_success_mean": 0,
         "EigenMpc_H25_success_std": 0,
-        "EigenMpc_H5_cost_mean": 3.5849495,
-        "EigenMpc_H5_cost_std": 2.2878315,
-        "EigenMpc_H5_success_mean": 0.2,
-        "EigenMpc_H5_success_std": 0.4,
-        "MlpMpc_H25_cost_mean": 17.870106,
-        "MlpMpc_H25_cost_std": 11.963115,
+        "EigenMpc_H5_cost_mean": 3.6249511,
+        "EigenMpc_H5_cost_std": 1.4614547,
+        "EigenMpc_H5_success_mean": 0,
+        "EigenMpc_H5_success_std": 0,
+        "MlpMpc_H25_cost_mean": 45.05353,
+        "MlpMpc_H25_cost_std": 13.467851,
         "MlpMpc_H25_success_mean": 0,
         "MlpMpc_H25_success_std": 0,
-        "MlpMpc_H5_cost_mean": 3.5847554,
-        "MlpMpc_H5_cost_std": 2.287659,
-        "MlpMpc_H5_success_mean": 0.2,
-        "MlpMpc_H5_success_std": 0.4,
-        "Oracle_H25_cost_mean": 0.0064384937,
-        "Oracle_H25_cost_std": 0.0070637623,
+        "MlpMpc_H5_cost_mean": 3.6243775,
+        "MlpMpc_H5_cost_std": 1.4660966,
+        "MlpMpc_H5_success_mean": 0,
+        "MlpMpc_H5_success_std": 0,
+        "Oracle_H25_cost_mean": 0.013638264,
+        "Oracle_H25_cost_std": 0.014136223,
         "Oracle_H25_success_mean": 1,
         "Oracle_H25_success_std": 0,
-        "Oracle_H5_cost_mean": 0.36353126,
-        "Oracle_H5_cost_std": 0.23037454,
+        "Oracle_H5_cost_mean": 0.34242693,
+        "Oracle_H5_cost_std": 0.21529506,
         "Oracle_H5_success_mean": 0.4,
         "Oracle_H5_success_std": 0.48989797,
-        "PixelMpc_H25_cost_mean": 17.870106,
-        "PixelMpc_H25_cost_std": 11.963115,
+        "PixelMpc_H25_cost_mean": 45.05353,
+        "PixelMpc_H25_cost_std": 13.467851,
         "PixelMpc_H25_success_mean": 0,
         "PixelMpc_H25_success_std": 0,
-        "PixelMpc_H5_cost_mean": 3.5847554,
-        "PixelMpc_H5_cost_std": 2.287659,
-        "PixelMpc_H5_success_mean": 0.2,
-        "PixelMpc_H5_success_std": 0.4,
+        "PixelMpc_H5_cost_mean": 3.6243775,
+        "PixelMpc_H5_cost_std": 1.4660966,
+        "PixelMpc_H5_success_mean": 0,
+        "PixelMpc_H5_success_std": 0,
         "Random_H25_cost_mean": 18.24422,
         "Random_H25_cost_std": 11.585025,
         "Random_H25_success_mean": 0.2,
@@ -128,21 +128,21 @@
         "Random_H5_cost_std": 2.3170047,
         "Random_H5_success_mean": 0.2,
         "Random_H5_success_std": 0.4,
-        "SpectralMpc_H25_cost_mean": 17.868788,
-        "SpectralMpc_H25_cost_std": 11.960653,
+        "SpectralMpc_H25_cost_mean": 44.988384,
+        "SpectralMpc_H25_cost_std": 13.455773,
         "SpectralMpc_H25_success_mean": 0,
         "SpectralMpc_H25_success_std": 0,
-        "SpectralMpc_H5_cost_mean": 3.58475,
-        "SpectralMpc_H5_cost_std": 2.2875974,
-        "SpectralMpc_H5_success_mean": 0.2,
-        "SpectralMpc_H5_success_std": 0.4
+        "SpectralMpc_H5_cost_mean": 3.625274,
+        "SpectralMpc_H5_cost_std": 1.4616059,
+        "SpectralMpc_H5_success_mean": 0,
+        "SpectralMpc_H5_success_std": 0
       },
       "metadata": {
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
         "seeds": "0,1,2,3,4",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 17.510
+      "wall_clock_ms": 17.323
     },
     "T6": {
       "metrics": {
@@ -154,18 +154,18 @@
         "Oracle_success_std": 0,
         "SpectralMpc_success_mean": 0,
         "SpectralMpc_success_std": 0,
-        "rho_leading_mean": 0.9987675,
-        "rho_leading_std": 0.00047055617,
-        "rho_second_mean": 0.84982234,
-        "rho_second_std": 0.034886613,
-        "spectral_gap_mean": 0.14894515
+        "rho_leading_mean": 0.99436694,
+        "rho_leading_std": 0.004544347,
+        "rho_second_mean": 0.8771682,
+        "rho_second_std": 0.035751224,
+        "spectral_gap_mean": 0.117198765
       },
       "metadata": {
         "env": "NoisyPendulum (second channel noise 0.4)",
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 8.499
+      "wall_clock_ms": 8.521
     },
     "T7": {
       "metrics": {
@@ -179,17 +179,17 @@
         "Random_success_std": 0,
         "SpectralMpc_success_mean": 0,
         "SpectralMpc_success_std": 0,
-        "rho_last_mean": 0.94932956,
-        "rho_last_std": 0.0058896905,
-        "rho_leading_mean": 0.9995656,
-        "rho_leading_std": 0.00008746816
+        "rho_last_mean": 0.9870416,
+        "rho_last_std": 0.0026004591,
+        "rho_leading_mean": 0.99825877,
+        "rho_leading_std": 0.00062944036
       },
       "metadata": {
         "env": "ObservablePendulum [sin,cos,omega]",
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 10.279
+      "wall_clock_ms": 10.229
     },
     "T8": {
       "metrics": {
@@ -209,7 +209,7 @@
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 11.711
+      "wall_clock_ms": 11.649
     },
     "T9": {
       "metrics": {
@@ -223,27 +223,27 @@
       "metadata": {
         "content": "one-hot class(4) + normalized position(2)"
       },
-      "wall_clock_ms": 213.728
+      "wall_clock_ms": 211.293
     },
     "T10": {
       "metrics": {
         "Oracle_success_mean": 0.8,
-        "Oracle_success_std": 0.40000004,
+        "Oracle_success_std": 0.4,
         "Precision_success_mean": 0,
         "Precision_success_std": 0,
         "SJ5Rho_success_mean": 0.2,
         "SJ5Rho_success_std": 0.4,
         "Uniform_success_mean": 0,
         "Uniform_success_std": 0,
-        "precision_mean": 4359.5947,
-        "precision_std": 148.82465
+        "precision_mean": 3615.9688,
+        "precision_std": 199.56952
       },
       "metadata": {
         "horizon": "25",
         "model": "LiftedModel (fixed across metrics)",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 10.320
+      "wall_clock_ms": 10.225
     },
     "T11": {
       "metrics": {
@@ -251,10 +251,10 @@
         "MpcRho_true_success_std": 0.48989794,
         "MpcUniform_true_success_mean": 0.6,
         "MpcUniform_true_success_std": 0.48989794,
-        "OpenRho_true_success_mean": 0.6,
-        "OpenRho_true_success_std": 0.48989794,
-        "OpenUniform_true_success_mean": 0.6,
-        "OpenUniform_true_success_std": 0.48989794,
+        "OpenRho_true_success_mean": 0.2,
+        "OpenRho_true_success_std": 0.40000004,
+        "OpenUniform_true_success_mean": 0.2,
+        "OpenUniform_true_success_std": 0.40000004,
         "Oracle_true_success_mean": 1,
         "Oracle_true_success_std": 0
       },
@@ -263,46 +263,46 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2) for all planners"
       },
-      "wall_clock_ms": 38.249
+      "wall_clock_ms": 34.697
     },
     "T12": {
       "metrics": {
-        "Lifted_large_true_success_mean": 0.8,
-        "Lifted_large_true_success_std": 0.4,
-        "Lifted_small_true_success_mean": 0.6,
-        "Lifted_small_true_success_std": 0.48989794,
-        "Linear_large_true_success_mean": 0.8,
+        "Lifted_large_true_success_mean": 0.2,
+        "Lifted_large_true_success_std": 0.40000004,
+        "Lifted_small_true_success_mean": 0.2,
+        "Lifted_small_true_success_std": 0.40000004,
+        "Linear_large_true_success_mean": 0.2,
         "Linear_large_true_success_std": 0.40000004,
-        "Linear_small_true_success_mean": 1,
+        "Linear_small_true_success_mean": 0,
         "Linear_small_true_success_std": 0,
-        "lifted_rmse_1step": 0.005823411,
-        "lifted_rmse_1step_std": 0.0019479039,
-        "lifted_rmse_25step": 0.042436928,
-        "lifted_rmse_25step_std": 0.03556928
+        "lifted_rmse_1step": 0.0072961776,
+        "lifted_rmse_1step_std": 0.00025920718,
+        "lifted_rmse_25step": 0.120442174,
+        "lifted_rmse_25step_std": 0.02534963
       },
       "metadata": {
         "evaluation": "true environment rollout",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 34.888
+      "wall_clock_ms": 34.573
     },
     "T13": {
       "metrics": {
-        "angle_ci95_hi": 0.94229144,
-        "angle_ci95_lo": 0.7168023,
-        "angle_mean": 0.8286345,
-        "angle_std": 0.42826942,
-        "beat_null_fraction": 0.44,
+        "angle_ci95_hi": 1.0023543,
+        "angle_ci95_lo": 0.7803773,
+        "angle_mean": 0.89387155,
+        "angle_std": 0.41235146,
+        "beat_null_fraction": 0.48,
         "n_seeds": 50,
-        "null_angle_mean": 0.7952707,
-        "null_angle_std": 0.46273136,
-        "z_norm_mean": 0.10343767,
-        "z_norm_std": 0.018134102
+        "null_angle_mean": 0.86171144,
+        "null_angle_std": 0.41558057,
+        "z_norm_mean": 0.27097455,
+        "z_norm_std": 0.09643369
       },
       "metadata": {
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 50.768
+      "wall_clock_ms": 47.649
     },
     "T14": {
       "metrics": {
@@ -312,12 +312,12 @@
         "mpc_24x3_success_std": 0.4,
         "mpc_96x6_success_mean": 0.8,
         "mpc_96x6_success_std": 0.4,
-        "open_192x10_success_mean": 0.8,
-        "open_192x10_success_std": 0.4,
+        "open_192x10_success_mean": 0.2,
+        "open_192x10_success_std": 0.40000004,
         "open_24x3_success_mean": 0.6,
         "open_24x3_success_std": 0.48989794,
-        "open_96x6_success_mean": 0.8,
-        "open_96x6_success_std": 0.4,
+        "open_96x6_success_mean": 0.4,
+        "open_96x6_success_std": 0.48989797,
         "oracle_success_mean": 1,
         "oracle_success_std": 0
       },
@@ -326,7 +326,7 @@
         "model": "LiftedModel (EDMD)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 649.253
+      "wall_clock_ms": 584.651
     }
   }
 }

@@ -83,7 +83,7 @@ class TestTelemetry(unittest.TestCase):
             re.search(r'^version = "([^"]+)"', (root / "crates" / c / "Cargo.toml").read_text(), re.M).group(1)
             for c in ["jepa-core", "jepa-world", "jepa-bench", "jepa-cli"]
         }
-        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"8.0.4"})
+        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"8.1.0"})
 
     def test_t4b_metadata_matches_eb_config(self):
         meta = self.d["tasks"]["T4b"]["metadata"]
@@ -104,13 +104,13 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(raw.count('"version"'), 1, "duplicate version key in codemeta.json")
         self.assertEqual(raw.count('"description"'), 1, "duplicate description key in codemeta.json")
         cm = json.loads(raw)
-        self.assertEqual(cm["version"], "8.0.4")
+        self.assertEqual(cm["version"], "8.1.0")
         self.assertEqual(cm.get("dateModified"), "2026-12-29")
         self.assertNotIn("1.0 oracle at 192x10", cm["description"])
         # zenodo: version and description must track the release.
         z = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
-        self.assertEqual(z["version"], "8.0.4")
-        self.assertIn("0.8", z["description"])
+        self.assertEqual(z["version"], "8.1.0")
+        self.assertIn("0.2", z["description"])
         self.assertNotIn("1.0 oracle at 192x10", z["description"])
 
     def test_docs_telemetry_matches_artifacts(self):
@@ -229,7 +229,7 @@ class TestTelemetry(unittest.TestCase):
         self.assertLess(ci["beat_null_fraction"], ci["beat_null_threshold"])
         curve = d["planning_curve"]
         self.assertEqual([p["budget"] for p in curve["points"]], ["24×3", "96×6", "192×10"])
-        self.assertEqual([p["open"] for p in curve["points"]], [0.6, 0.8, 0.8])
+        self.assertEqual([p["open"] for p in curve["points"]], [0.6, 0.4, 0.2])
         self.assertEqual([p["mpc"] for p in curve["points"]], [0.8, 0.8, 0.8])
         self.assertEqual(curve["oracle_success_mean"], 1.0)
 

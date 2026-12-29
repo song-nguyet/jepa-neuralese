@@ -58,6 +58,24 @@ fn cem_rejects_zero_samples() {
 }
 
 #[test]
+fn pendulum_has_gravity_restoring_torque() {
+    // Real pendulum: omega' = action - 0.5 * sin(theta), not sin(omega).
+    let mut env = ObservablePendulum::new();
+    env.reset(0);
+    let before = env.observe().data.clone();
+    let theta = before[0].atan2(before[1]);
+    let omega = before[2];
+    env.step(0.0);
+    let after = env.observe().data;
+    let expected_omega = omega + (-0.5 * theta.sin()) * 0.1;
+    assert!(
+        (after[2] - expected_omega).abs() < 1e-5,
+        "gravity should depend on theta: got omega={}, expected {}",
+        after[2], expected_omega
+    );
+}
+
+#[test]
 fn collect_transitions_does_not_mutate_caller_env() {
     let mut p = Pendulum::new();
     p.reset(42);
