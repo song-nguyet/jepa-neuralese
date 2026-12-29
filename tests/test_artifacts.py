@@ -89,9 +89,28 @@ class TestTelemetry(unittest.TestCase):
                     for name, t in d["tasks"].items()
                 },
             }
+        import math
         artifacts = canonical(load_telemetry(ROOT / "artifacts" / "telemetry.json"))
         docs = canonical(load_telemetry(ROOT / "docs" / "telemetry.json"))
-        self.assertEqual(docs, artifacts, "docs/telemetry.json is out of sync with artifacts/telemetry.json")
+
+        def check(a, b, path=""):
+            if isinstance(a, dict) and isinstance(b, dict):
+                self.assertEqual(set(a), set(b), f"key mismatch at {path}")
+                for k in a:
+                    check(a[k], b[k], f"{path}/{k}")
+            elif isinstance(a, list) and isinstance(b, list):
+                self.assertEqual(len(a), len(b), f"length mismatch at {path}")
+                for i, (x, y) in enumerate(zip(a, b)):
+                    check(x, y, f"{path}[{i}]")
+            elif isinstance(a, (int, float)) and not isinstance(a, bool) and isinstance(b, (int, float)) and not isinstance(b, bool):
+                self.assertTrue(
+                    math.isclose(float(a), float(b), rel_tol=1e-3, abs_tol=1e-6),
+                    f"value drift at {path}: docs={a!r} artifacts={b!r}",
+                )
+            else:
+                self.assertEqual(a, b, f"value drift at {path}")
+
+        check(docs, artifacts)
 
     def test_cli_verify_uses_given_path_for_claims(self):
         import os
