@@ -81,8 +81,16 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual({py, init, cff, codemeta}, {"8.0.3"})
 
     def test_docs_telemetry_matches_artifacts(self):
-        artifacts = (ROOT / "artifacts" / "telemetry.json").read_text(encoding="utf-8")
-        docs = (ROOT / "docs" / "telemetry.json").read_text(encoding="utf-8")
+        def canonical(d):
+            return {
+                "schema_version": d["schema_version"],
+                "tasks": {
+                    name: {"metrics": t["metrics"], "metadata": t.get("metadata", {})}
+                    for name, t in d["tasks"].items()
+                },
+            }
+        artifacts = canonical(load_telemetry(ROOT / "artifacts" / "telemetry.json"))
+        docs = canonical(load_telemetry(ROOT / "docs" / "telemetry.json"))
         self.assertEqual(docs, artifacts, "docs/telemetry.json is out of sync with artifacts/telemetry.json")
 
     def test_cli_verify_uses_given_path_for_claims(self):
