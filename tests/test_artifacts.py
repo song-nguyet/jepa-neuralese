@@ -96,6 +96,23 @@ class TestTelemetry(unittest.TestCase):
             self.assertIn("2026-12-21", text, f"{rel} should use the unified evidence date 2026-12-21")
             self.assertNotIn("2026-12-19", text, f"{rel} still has the stale 2026-12-19 date")
 
+    def test_json_metadata_clean_and_current(self):
+        import json
+        root = ROOT
+        # codemeta: valid JSON, no duplicate keys from manual conflict resolution.
+        raw = (root / "codemeta.json").read_text(encoding="utf-8")
+        self.assertEqual(raw.count('"version"'), 1, "duplicate version key in codemeta.json")
+        self.assertEqual(raw.count('"description"'), 1, "duplicate description key in codemeta.json")
+        cm = json.loads(raw)
+        self.assertEqual(cm["version"], "8.0.4")
+        self.assertEqual(cm.get("dateModified"), "2026-12-29")
+        self.assertNotIn("1.0 oracle at 192x10", cm["description"])
+        # zenodo: version and description must track the release.
+        z = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
+        self.assertEqual(z["version"], "8.0.4")
+        self.assertIn("0.8", z["description"])
+        self.assertNotIn("1.0 oracle at 192x10", z["description"])
+
     def test_docs_telemetry_matches_artifacts(self):
         def canonical(d):
             return {
