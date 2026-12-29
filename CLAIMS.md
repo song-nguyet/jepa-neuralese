@@ -1,12 +1,12 @@
-# Claims Ledger — jepa-neuralese v8.1.0
+# Claims Ledger — jepa-neuralese v8.1.1
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
 | ID | Tuyên bố | Artifact field | Giới hạn / verdict |
 |----|----------|----------------|--------------------|
 | SJ-1 | Với whitened hai phía, singular values của predictor = canonical correlations | `tests/spectral.rs::sj1_*` (test, không phải telemetry) | Mệnh đề đại số, kiểm chứng số học f32 ±5e-3 |
-| SJ-1b | Encoder phi tuyến hội tụ về CCA nội dung | `T9.learned_rho_sum_top4_mean=3.954`, `T9.oracle_rho_sum_top4_mean=3.988`, `T9.rho_gap_mean=0.035` | **Ủng hộ yếu trên toy**: encoder học được tiến gần CCA của biến nội dung thật (one-hot class + vị trí), cách oracle 0.035/4 (~0.9%). Không khẳng định trên dữ liệu thực |
-| T9 | SJ-1b đo trực tiếp bằng CCA trên content variables | `T9.{learned,oracle}_rho_sum_top4_mean`, `T9.rho_gap_mean=0.035` | `gen_content_batch` sinh nhãn + vị trí thật; encoder huấn luyện trên chính batch đó |
+| SJ-1b | Encoder phi tuyến hội tụ về CCA nội dung | `T9.learned_rho_sum_top4_mean=3.956`, `T9.oracle_rho_sum_top4_mean=3.988`, `T9.rho_gap_mean=0.032` | **Ủng hộ yếu trên toy**: encoder học được tiến gần CCA của biến nội dung thật (one-hot class + vị trí), cách oracle 0.032/4 (~0.8%), chấm trên batch held-out (v8.1.1). Không khẳng định trên dữ liệu thực |
+| T9 | SJ-1b đo trực tiếp bằng CCA trên content variables | `T9.{learned,oracle}_rho_sum_top4_mean`, `T9.rho_gap_mean=0.032` | `gen_content_batch` sinh nhãn + vị trí thật; encoder huấn luyện trên batch train, CCA chấm trên batch held-out rời (v8.1.1) |
 | SJ-2 | Collapse ⇔ ρ dồn về 0; đo bằng entropy phổ | `T2.effective_rank_mean=4.99`, `T2.collapse_entropy_mean=1.60` | Synthetic, d=16; v1.4/v8.0 thêm bằng chứng T1-ViT (v8.0 ER≈1.351±0.388; v7.0 ER≈1.067±0.031 — phương sai 5-seed hỗn loạn, 3/25 = 12% escape rate ở cả hai bản, Welch p≈0.76) |
 | SJ-3 | Predictor (h_t,h_{t+1}) = EDMD/Koopman | `T4.relative_error_mean=0.00279`, `T4.sj3_gate_pass=1` | Pendulum (v8.1.0: gravity thật `a - 0.5·sin(θ)`), chuẩn = tuyến tính hoá giải tích; Lorenz chỉ định tính |
 | SJ-4 | z của EB-JEPA căn chỉnh với không gian con ρ thấp | `T13.angle_mean=0.894`, `CI95=[0.780,1.002]`, `T13.null_angle_mean=0.862`, `T13.beat_null_fraction=0.48` | **Bị bác bỏ (50 seed)** trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (48% < 50%), CI chứa null. Rút lại trạng thái "inconclusive" của v1.7 |
@@ -15,7 +15,7 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | T13 | Kiểm định thống kê SJ-4 (50 seed + bootstrap + null) | `T13.*` ở trên | 2000 bootstrap resamples, null = hướng ngẫu nhiên cùng không gian; `z_norm=0.271` (z có tín hiệu nhưng sai hướng) |
 
 | SJ-5 | Planner phổ thắng MLP-MPC ở horizon dài | `T11.*_true_success_mean`, `T14.open_192x10_success_mean=0.2` | Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.2, **không đạt oracle 1.0** → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 5 seed |
-| T12 | Phân rã khoảng cách planning theo ngân sách CEM | `T12.{Linear,Lifted}_{small,large}_true_success_mean`, `T12.lifted_rmse_{1step,25step}` | Lifted 0.2→0.2 (24×3→96×6); Linear 0.0→0.2; RMSE 0.0073→0.1204 qua 25 bước. 5 seed rời rạc nên **không kết luận đơn giản** budget hay model là nút thắt duy nhất |
+| T12 | Phân rã khoảng cách planning theo ngân sách CEM | `T12.{Linear,Lifted}_{small,large}_true_success_mean`, `T12.lifted_rmse_{1step,25step}` | Lifted 0.2→0.2 (24×3→96×6); Linear 0.0→0.2; RMSE held-out 0.0082→0.0990 qua 25 bước (model fit trên prefix, chấm trên suffix cuối — v8.1.1). 5 seed rời rạc nên **không kết luận đơn giản** budget hay model là nút thắt duy nhất |
 
 | T11 | Đánh giá planner bằng môi trường thật + receding horizon | `T11.{Open,Mpc}{Uniform,Rho}_true_success_mean = 0.2/0.6`, `T11.Oracle_true_success_mean=1.0` | Hiệu chỉnh phương pháp luận: action được execute thật thay vì chấm bằng cost nội bộ; pendulum gravity thật từ v8.1.0 |
 
@@ -65,6 +65,7 @@ them depended on trained encoder weights.
 - **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.
+- **v8.1.1** chuyển T9 sang CCA held-out (batch test rời), T12 RMSE sang held-out suffix (fit prefix), bỏ field chết `SpectralModel.whitener`; T9 3.956/3.988 gap 0.032, T12 RMSE 0.0082→0.0990; schema vẫn `8.0.0`, file SHA `9ae9700ee71fa7e5…`, metrics-only SHA `e195fd3302ea0ee3…`.
 - **v8.1.0** sửa dynamics `Pendulum`/`ObservablePendulum` thành gravity thật `ω' = a − 0.5·sin(θ)` (trước là `sin(ω)`, không có gravity), khớp tuyến tính hoá T4; sinh lại toàn bộ metric dynamics (T4/T4b/T6/T7/T10–T14: T14 open 0.6→0.4→0.2, T11 open 0.2/MPC 0.6, T13 angle 0.894 vẫn bị bác bỏ); schema vẫn `8.0.0`, file SHA `78c8ecfc9a2e4569…`, metrics-only SHA `1b967f49d80dcf8c…`.
 - **v8.0.4** đồng bộ `REPRO.md` (v8.0.4, 32 Rust/15 Python tests), lấy T4b `z_inference` từ `cfg.steps` (16 GD steps), thống nhất ngày bằng chứng `2026-12-21`, thêm test chống doc-drift; schema vẫn `8.0.0`, file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`.
 - **v8.0.3** sửa lỗi `collect_transitions` mutate env (giờ clone trước khi reset, nên `reset(seed+offset)` của planner không bị ghi đè) và các lỗi robustness/CLI/version; **metric planning thay đổi** (T5–T10, T12, T14: T14 open 192×10 1.0→0.8, không còn đạt oracle), schema vẫn `8.0.0`, file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`.

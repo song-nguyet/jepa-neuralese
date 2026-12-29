@@ -12,7 +12,7 @@ use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
-use crate::training::{invariance_score, train_jepa, train_jepa_data, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
+use crate::training::{invariance_score, train_jepa, train_jepa_data_eval, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
 use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
 
 pub type Metrics = BTreeMap<String, f32>;
@@ -494,9 +494,15 @@ pub fn task_t9(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
         let labels: Vec<usize> = (0..n).map(|i| {
             (0..4).max_by_key(|c| content.get(i, *c) as usize).unwrap()
         }).collect();
-        let trained = train_jepa_data(seed + 4400, &images, &view2, &labels, d, epochs);
-        let learned = canonical_correlations(&trained.embeddings, &content, 1e-4);
-        let oracle = canonical_correlations(&images, &content, 1e-4);
+        // Held-out evaluation batch: encoder trains on `images`, CCA is scored
+        // on a disjoint batch generated from the same content distribution.
+        let mut rng_eval = Pcg32::new(seed + 5500);
+        let (eval_images, eval_content) = gen_content_batch(&mut rng_eval, n);
+        let (_trained, eval_emb) = train_jepa_data_eval(
+            seed + 4400, &images, &view2, &labels, &eval_images, d, epochs,
+        );
+        let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
+        let oracle = canonical_correlations(&eval_images, &eval_content, 1e-4);
         let k = 4usize.min(learned.rho.len());
         let lsum: f32 = learned.rho[..k].iter().sum();
         let osum: f32 = oracle.rho[..k].iter().sum();
@@ -516,6 +522,7 @@ pub fn task_t9(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     metrics.insert("rho_gap_std".into(), gs);
     let mut md = BTreeMap::new();
     md.insert("content".into(), "one-hot class(4) + normalized position(2)".into());
+    md.insert("evaluation".into(), "held-out content batch (encoder trained on a disjoint batch)".into());
     TaskResult { name: "T9".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
@@ -656,9 +663,12 @@ pub fn task_t12(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
         let n = traj.len();
         let start = n.saturating_sub(horizon);
         let suffix = (n - start).max(1) as f32;
+        // Held-out RMSE diagnostic: fit a separate lifted model on the prefix
+        // and score one-step / 25-step rollout error on the unseen suffix.
+        let lifted_eval = LiftedModel::fit(&traj[..start], 3);
         let mut e1 = 0.0f32;
         for (o, a, no) in traj.iter().skip(start) {
-            let p = lifted.predict(&Tensor::from_vec(1, 3, o.clone()), *a);
+            let p = lifted_eval.predict(&Tensor::from_vec(1, 3, o.clone()), *a);
             for k in 0..3 { let d = p.data[k] - no[k]; e1 += d * d; }
         }
         rmse1.push((e1 / (suffix * 3.0)).sqrt());
@@ -666,7 +676,7 @@ pub fn task_t12(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
         let mut cur = Tensor::from_vec(1, 3, traj[start].0.clone());
         let mut e25 = 0.0f32;
         for (_, a, no) in traj.iter().skip(start) {
-            cur = lifted.predict(&cur, *a);
+            cur = lifted_eval.predict(&cur, *a);
             for k in 0..3 { let d = cur.data[k] - no[k]; e25 += d * d; }
         }
         rmse25.push((e25 / (suffix * 3.0)).sqrt());
@@ -693,6 +703,7 @@ pub fn task_t12(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     metrics.insert("lifted_rmse_25step_std".into(), r25s);
     let mut md = BTreeMap::new();
     md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("rmse_evaluation".into(), "held-out last horizon (model fit on prefix)".into());
     md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
     TaskResult { name: "T12".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }

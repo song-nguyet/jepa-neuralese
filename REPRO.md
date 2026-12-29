@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v8.1.0
+# REPRO — jepa-neuralese v8.1.1
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -35,6 +35,7 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v8.0.3 sửa lỗi `collect_transitions` ghi đè reset env của planner → metric T5–T10/T12/T14 được sinh lại (T14 open-loop 0.6→0.8→0.8, dưới oracle 1.0).
 - v8.0.4 đồng bộ REPRO, metadata T4b (16 GD steps), ngày bằng chứng 2026-12-21 và test doc-drift.
 - v8.1.0 sửa dynamics `Pendulum`/`ObservablePendulum` thành `ω' = a − 0.5·sin(θ)` (gravity thật), khớp tuyến tính hoá T4; metric dynamics được sinh lại (T14 open 0.6→0.4→0.2, T13 angle 0.894 vẫn bị bác bỏ).
+- v8.1.1 T9 CCA held-out (gap 0.032), T12 RMSE held-out (0.0082→0.0990), bỏ `SpectralModel.whitener`.
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
 Kết quả: `artifacts/telemetry.json` (schema 8.0.0, 15 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10/T11/T12/T13/T14). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).

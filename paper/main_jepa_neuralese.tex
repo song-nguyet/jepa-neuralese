@@ -402,7 +402,7 @@ T12 varies the CEM budget ($24\times3$ vs $96\times6$) and the model class,
 always grading on true rollout. After the v8.0.3 env-state fix and v8.1.0
 gravity correction, the EDMD lifted model stays at $0.2$ success at both
 budgets, while the linear model goes from $0.0$ to $0.2$
-(Table~\ref{tab:t12}). One-step lifted RMSE is $0.0073$, rising to $0.1204$
+(Table~\ref{tab:t12}). On the held-out final horizon, one-step lifted RMSE is $0.0082$, rising to $0.0990$
 over 25 open-loop steps. With only five fixed seeds these discrete differences
 are noisy and low, so no strong claim about budget versus model capacity is
 justified. T14 extends the curve: with the same lifted model, open-loop CEM
@@ -420,8 +420,9 @@ spectrum of the true content variables. T9 makes this measurable: sprite
 batches carry explicit content $(c,\text{ox},\text{oy})$ encoded as one-hot
 class plus normalised offsets. We train JEPA on those exact batches, compute
 $\rho$ between the learned embeddings and content, and compare with CCA of raw
-pixels and content. The top-four sums are $3.9537\pm0.0205$ (learned) versus
-$3.9883\pm0.0003$ (oracle), a gap of $0.0346$ out of $4$ (Table~\ref{tab:t9}).
+pixels and content. On a held-out content batch, the top-four sums are
+$3.9556\pm0.0196$ (learned) versus $3.9881\pm0.0007$ (oracle), a gap of $0.0325$
+out of $4$ (Table~\ref{tab:t9}).
 This is \emph{weak support on a synthetic toy}: it does not imply the claim
 for natural images or large models.
 

@@ -25,17 +25,41 @@ pub struct TrainResult {
 pub fn train_jepa(seed: u64, n: usize, d: usize, epochs: usize) -> TrainResult {
     let mut rng = Pcg32::new(seed);
     let (view1, view2, labels) = gen_batch(&mut rng, n, 0.15);
-    train_jepa_rng(&mut rng, &view1, &view2, &labels, d, epochs)
+    train_jepa_rng(&mut rng, &view1, &view2, &labels, None, d, epochs).0
 }
 
 /// Same loop as `train_jepa` but on caller-supplied views/labels, so experiments
 /// can align learned embeddings with known content variables.
 pub fn train_jepa_data(seed: u64, view1: &Tensor, view2: &Tensor, labels: &[usize], d: usize, epochs: usize) -> TrainResult {
     let mut rng = Pcg32::new(seed);
-    train_jepa_rng(&mut rng, view1, view2, labels, d, epochs)
+    train_jepa_rng(&mut rng, view1, view2, labels, None, d, epochs).0
 }
 
-fn train_jepa_rng(rng: &mut Pcg32, view1: &Tensor, view2: &Tensor, labels: &[usize], d: usize, epochs: usize) -> TrainResult {
+/// Train on `(view1, view2, labels)` and also encode a disjoint held-out view
+/// with the final encoder, for leakage-free CCA evaluation.
+pub fn train_jepa_data_eval(
+    seed: u64,
+    view1: &Tensor,
+    view2: &Tensor,
+    labels: &[usize],
+    eval_view1: &Tensor,
+    d: usize,
+    epochs: usize,
+) -> (TrainResult, Tensor) {
+    let mut rng = Pcg32::new(seed);
+    let (res, eval) = train_jepa_rng(&mut rng, view1, view2, labels, Some(eval_view1), d, epochs);
+    (res, eval.expect("eval embeddings requested"))
+}
+
+fn train_jepa_rng(
+    rng: &mut Pcg32,
+    view1: &Tensor,
+    view2: &Tensor,
+    labels: &[usize],
+    eval_view1: Option<&Tensor>,
+    d: usize,
+    epochs: usize,
+) -> (TrainResult, Option<Tensor>) {
     let enc = MlpEncoder::new(rng, 16, 32, d, 1);
     let pred = jepa_core::layers::Linear::new(rng, d, d);
     let mut params = enc.params();
@@ -65,14 +89,15 @@ fn train_jepa_rng(rng: &mut Pcg32, view1: &Tensor, view2: &Tensor, labels: &[usi
     // embeddings from final encoder
     let emb = enc.forward(&Var::new((*view1).clone())).value().clone();
     let emb_b = enc.forward(&Var::new((*view2).clone())).value().clone();
+    let eval_emb = eval_view1.map(|v| enc.forward(&Var::new(v.clone())).value().clone());
     let diag = jepa_core::diagnostics::diagnostics(&emb);
     let probe = linear_probe(&emb, labels, 4, 60, 0.1);
     let knn = knn_accuracy(&emb, labels, &emb, labels, 3);
-    TrainResult {
+    (TrainResult {
         embeddings: emb, embeddings_b: emb_b, probe, knn,
         er: diag.effective_rank, kappa: diag.spectral_entropy,
         final_loss, diverged, steps,
-    }
+    }, eval_emb)
 }
 
 fn add_losses(a: &Var, b: &Var) -> Var {

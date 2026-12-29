@@ -42,7 +42,7 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 5 seed là không đủ. T13 chạy 50 seed + 2000 bootstrap resamples + null hướng ngẫu nhiên (pendulum gravity thật v8.1.0): góc **0.894**, CI95 **[0.780, 1.002]**, null **0.862**, z thắng null **48%** (< 50%). `z_norm=0.271` → z mang tín hiệu nhưng **không căn chỉnh** với low-ρ. SJ-4 bị bác bỏ, không còn "inconclusive".
 
 ## Chương 22 — T12: ngân sách CEM và model (sửa v8.0.3 + v8.1.0)
-T12 đổi ngân sách CEM (24×3 → 96×6) và model (Linear vs EDMD Lifted), luôn chấm bằng môi trường thật: Linear 0.0 → 0.2; Lifted 0.2 → 0.2; oracle 1.0. RMSE lifted 1 bước 0.0073 → 25 bước 0.1204 (~16×). Với 5 seed rời rạc, không kết luận đơn giản budget hay model là nút thắt duy nhất.
+T12 đổi ngân sách CEM (24×3 → 96×6) và model (Linear vs EDMD Lifted), luôn chấm bằng môi trường thật: Linear 0.0 → 0.2; Lifted 0.2 → 0.2; oracle 1.0. RMSE lifted held-out 1 bước 0.0082 → 25 bước 0.0990 (~12×). Với 5 seed rời rạc, không kết luận đơn giản budget hay model là nút thắt duy nhất.
 
 ## Chương 21 — T11: đánh giá thật, không chấm bằng cost nội bộ (v4.0)
 Các planner trước báo success từ *cost dự báo của chính model*, oracle dùng `simulate()` thật — không công bằng. T11 execute action thật và thêm MPC tái lập kế hoạch (pendulum gravity thật v8.1.0): open-loop **0.2**, MPC **0.6**, oracle **1.0**; ρ không hơn uniform. Lợi thế metric ở T10 là artifact phép đo. Bài học: luôn đánh giá planner bằng môi trường thật.
@@ -51,7 +51,7 @@ Các planner trước báo success từ *cost dự báo của chính model*, ora
 Bốn lần bác bỏ SJ-5 trước đổi **cả world model lẫn metric**. T10 giữ cố định EDMD lifted model, chỉ đổi trọng số: Euclid `1` → 0.0, SJ-5 `1−ρₖ` → **0.2**, precision `1/σₖ²` → **0.0**, oracle 0.8. Proposition: `ρₖ = 1 − c·σₖ² + o(σₖ²)` nên `1−ρₖ` xấp xỉ inverse-variance; lợi thế metric ở T10 từng bị xác định là artifact phép đo khi đánh giá bằng môi trường thật (T11).
 
 ## Chương 19 — T9: SJ-1b đo trực tiếp (v1.9)
-`gen_content_batch` giờ trả biến nội dung thật (one-hot class + vị trí). Encoder được huấn luyện trên chính batch đó, rồi so CCA của nó với CCA oracle của pixel thô: tổng 4 ρ₁₋₄ học được **3.954** vs oracle **3.988** — cách **0.035**. SJ-1b có bằng chứng ủng hộ yếu trên toy này, không khẳng định trên dữ liệu thực.
+`gen_content_batch` trả biến nội dung thật (one-hot class + vị trí). Encoder huấn luyện trên batch train, CCA chấm trên batch held-out rời (v8.1.1): tổng 4 ρ₁₋₄ học được **3.956** vs oracle **3.988** — cách **0.032**. SJ-1b có bằng chứng ủng hộ yếu trên toy này, không khẳng định trên dữ liệu thực.
 
 ## Chương 18 — T8: EDMD lifted-space, future work đã làm (v1.8)
 `LiftedModel` nâng observation lên 10 observables rồi fit dynamics tuyến tính (đúng SJ-3); `SpectralLiftedModel` thêm trọng số ρ. Kết quả H=25: LinearMpc = LiftedMpc = SpectralLiftedMpc = 0.0, Oracle = 1.0. SJ-5 bị bác bỏ lần thứ tư — ngay cả với world model mà lý thuyết dự đoán là đúng.

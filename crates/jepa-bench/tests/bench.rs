@@ -31,6 +31,10 @@ fn smoke_tasks_produce_finite_telemetry() {
     }
     let t4b = results.iter().find(|r| r.name == "T4b").unwrap();
     assert_eq!(t4b.metadata["z_inference"], "16 GD steps on E(s_x,s_y,z)");
+    let t9 = results.iter().find(|r| r.name == "T9").unwrap();
+    assert!(t9.metadata.get("evaluation").map(|v| v.contains("held-out")).unwrap_or(false));
+    let t12 = results.iter().find(|r| r.name == "T12").unwrap();
+    assert!(t12.metadata.get("rmse_evaluation").map(|v| v.contains("held-out")).unwrap_or(false));
 }
 
 #[test]

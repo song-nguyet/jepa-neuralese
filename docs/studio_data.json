@@ -1,7 +1,7 @@
 {
   "schema_version": "8.0.0",
   "source_schema_version": "8.0.0",
-  "telemetry_sha256": "1b967f49d80dcf8c845f29087f53bd5012ca3b72f967d84c5528045325337e2e",
+  "telemetry_sha256": "e195fd3302ea0ee3239a4532a20752eaedbaa3e0dc5489f9aeff8822a793903c",
   "seeds": [
     0,
     1,
@@ -62,19 +62,19 @@
     "status": "Ủng hộ yếu trên toy",
     "label": "Ủng hộ yếu trên toy",
     "claim": "Encoder phi tuyến hội tụ về CCA nội dung",
-    "evidence": "T9.learned_rho_sum_top4_mean=3.954, T9.oracle_rho_sum_top4_mean=3.988, T9.rho_gap_mean=0.035",
+    "evidence": "T9.learned_rho_sum_top4_mean=3.956, T9.oracle_rho_sum_top4_mean=3.988, T9.rho_gap_mean=0.032",
     "evidence_refs": [
       "T9.learned_rho_sum_top4_mean",
       "T9.oracle_rho_sum_top4_mean",
       "T9.rho_gap_mean"
     ],
-    "limits": "gen_content_batch sinh nhãn + vị trí thật; encoder huấn luyện trên chính batch đó",
-    "learned_rho_sum_top4_mean": 3.9537282,
-    "learned_rho_sum_top4_std": 0.02055791,
-    "oracle_rho_sum_top4_mean": 3.9883473,
-    "oracle_rho_sum_top4_std": 0.00034826974,
-    "rho_gap_mean": 0.034619235,
-    "rho_gap_std": 0.02076932,
+    "limits": "gen_content_batch sinh nhãn + vị trí thật; encoder huấn luyện trên batch train, CCA chấm trên batch held-out rời (v8.1.1)",
+    "learned_rho_sum_top4_mean": 3.9556146,
+    "learned_rho_sum_top4_std": 0.01958888,
+    "oracle_rho_sum_top4_mean": 3.9880936,
+    "oracle_rho_sum_top4_std": 0.00073440355,
+    "rho_gap_mean": 0.032479428,
+    "rho_gap_std": 0.019133853,
     "content": "one-hot class(4) + normalized position(2)"
   },
   "SJ-2": {
@@ -212,14 +212,14 @@
     "limits": "v1.1: z inference thật (16 bước GD), không còn stub"
   },
   "sj1b_cca": {
-    "learned_rho_sum_top4_mean": 3.9537282,
-    "learned_rho_sum_top4_std": 0.02055791,
-    "oracle_rho_sum_top4_mean": 3.9883473,
-    "oracle_rho_sum_top4_std": 0.00034826974,
-    "rho_gap_mean": 0.034619235,
-    "rho_gap_std": 0.02076932,
+    "learned_rho_sum_top4_mean": 3.9556146,
+    "learned_rho_sum_top4_std": 0.01958888,
+    "oracle_rho_sum_top4_mean": 3.9880936,
+    "oracle_rho_sum_top4_std": 0.00073440355,
+    "rho_gap_mean": 0.032479428,
+    "rho_gap_std": 0.019133853,
     "content": "one-hot class(4) + normalized position(2)",
-    "limits": "gen_content_batch sinh nhãn + vị trí thật; encoder huấn luyện trên chính batch đó"
+    "limits": "gen_content_batch sinh nhãn + vị trí thật; encoder huấn luyện trên batch train, CCA chấm trên batch held-out rời (v8.1.1)"
   },
   "metric_isolation": {
     "Uniform_success_mean": 0,
@@ -260,12 +260,12 @@
     "Lifted_small_true_success_std": 0.40000004,
     "Lifted_large_true_success_mean": 0.2,
     "Lifted_large_true_success_std": 0.40000004,
-    "lifted_rmse_1step": 0.0072961776,
-    "lifted_rmse_1step_std": 0.00025920718,
-    "lifted_rmse_25step": 0.120442174,
-    "lifted_rmse_25step_std": 0.02534963,
+    "lifted_rmse_1step": 0.00815238,
+    "lifted_rmse_1step_std": 0.0006450279,
+    "lifted_rmse_25step": 0.098995775,
+    "lifted_rmse_25step_std": 0.054381557,
     "evaluation": "true environment rollout",
-    "limits": "Lifted 0.2→0.2 (24×3→96×6); Linear 0.0→0.2; RMSE 0.0073→0.1204 qua 25 bước. 5 seed rời rạc nên không kết luận đơn giản budget hay model là nút thắt duy nhất"
+    "limits": "Lifted 0.2→0.2 (24×3→96×6); Linear 0.0→0.2; RMSE held-out 0.0082→0.0990 qua 25 bước (model fit trên prefix, chấm trên suffix cuối — v8.1.1). 5 seed rời rạc nên không kết luận đơn giản budget hay model là nút thắt duy nhất"
   },
   "planning_curve": {
     "model": "LiftedModel (EDMD)",
@@ -553,15 +553,16 @@
     },
     "T9": {
       "metrics": {
-        "learned_rho_sum_top4_mean": 3.9537282,
-        "learned_rho_sum_top4_std": 0.02055791,
-        "oracle_rho_sum_top4_mean": 3.9883473,
-        "oracle_rho_sum_top4_std": 0.00034826974,
-        "rho_gap_mean": 0.034619235,
-        "rho_gap_std": 0.02076932
+        "learned_rho_sum_top4_mean": 3.9556146,
+        "learned_rho_sum_top4_std": 0.01958888,
+        "oracle_rho_sum_top4_mean": 3.9880936,
+        "oracle_rho_sum_top4_std": 0.00073440355,
+        "rho_gap_mean": 0.032479428,
+        "rho_gap_std": 0.019133853
       },
       "metadata": {
-        "content": "one-hot class(4) + normalized position(2)"
+        "content": "one-hot class(4) + normalized position(2)",
+        "evaluation": "held-out content batch (encoder trained on a disjoint batch)"
       }
     },
     "T10": {
@@ -612,13 +613,14 @@
         "Linear_large_true_success_std": 0.40000004,
         "Linear_small_true_success_mean": 0,
         "Linear_small_true_success_std": 0,
-        "lifted_rmse_1step": 0.0072961776,
-        "lifted_rmse_1step_std": 0.00025920718,
-        "lifted_rmse_25step": 0.120442174,
-        "lifted_rmse_25step_std": 0.02534963
+        "lifted_rmse_1step": 0.00815238,
+        "lifted_rmse_1step_std": 0.0006450279,
+        "lifted_rmse_25step": 0.098995775,
+        "lifted_rmse_25step_std": 0.054381557
       },
       "metadata": {
         "evaluation": "true environment rollout",
+        "rmse_evaluation": "held-out last horizon (model fit on prefix)",
         "success_metric": "True environment rollout cost (<0.2)"
       }
     },
@@ -665,7 +667,7 @@
   },
   "meta": {
     "schema_version": "8.0.0",
-    "telemetry_sha256": "1b967f49d80dcf8c845f29087f53bd5012ca3b72f967d84c5528045325337e2e",
+    "telemetry_sha256": "e195fd3302ea0ee3239a4532a20752eaedbaa3e0dc5489f9aeff8822a793903c",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
@@ -693,19 +695,19 @@
       "status": "Ủng hộ yếu trên toy",
       "label": "Ủng hộ yếu trên toy",
       "claim": "Encoder phi tuyến hội tụ về CCA nội dung",
-      "evidence": "T9.learned_rho_sum_top4_mean=3.954, T9.oracle_rho_sum_top4_mean=3.988, T9.rho_gap_mean=0.035",
+      "evidence": "T9.learned_rho_sum_top4_mean=3.956, T9.oracle_rho_sum_top4_mean=3.988, T9.rho_gap_mean=0.032",
       "evidence_refs": [
         "T9.learned_rho_sum_top4_mean",
         "T9.oracle_rho_sum_top4_mean",
         "T9.rho_gap_mean"
       ],
-      "limits": "gen_content_batch sinh nhãn + vị trí thật; encoder huấn luyện trên chính batch đó",
-      "learned_rho_sum_top4_mean": 3.9537282,
-      "learned_rho_sum_top4_std": 0.02055791,
-      "oracle_rho_sum_top4_mean": 3.9883473,
-      "oracle_rho_sum_top4_std": 0.00034826974,
-      "rho_gap_mean": 0.034619235,
-      "rho_gap_std": 0.02076932,
+      "limits": "gen_content_batch sinh nhãn + vị trí thật; encoder huấn luyện trên batch train, CCA chấm trên batch held-out rời (v8.1.1)",
+      "learned_rho_sum_top4_mean": 3.9556146,
+      "learned_rho_sum_top4_std": 0.01958888,
+      "oracle_rho_sum_top4_mean": 3.9880936,
+      "oracle_rho_sum_top4_std": 0.00073440355,
+      "rho_gap_mean": 0.032479428,
+      "rho_gap_std": 0.019133853,
       "content": "one-hot class(4) + normalized position(2)"
     },
     "SJ-2": {

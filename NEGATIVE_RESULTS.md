@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `78c8ecfc9a2e4569…`, metrics-only SHA `1b967f49d80dcf8c…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `9ae9700ee71fa7e5…`, metrics-only SHA `e195fd3302ea0ee3…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -51,8 +51,8 @@ T12 varies CEM budget and model class, always grading on true rollout (5 seeds):
 | EDMD Lifted | 0.2 | 0.2 |
 | Oracle | 1.0 | 1.0 |
 
-Lifted 1-step RMSE is $0.0073$, growing to $0.1204$ over 25 open-loop steps
-($\approx16\times$ error accumulation). With only 5 seeds the counts are noisy
+Lifted held-out 1-step RMSE is $0.0082$, growing to $0.0990$ over 25 open-loop steps
+($\approx12\times$ error accumulation; model fit on prefix, scored on the final unseen horizon, v8.1.1). With only 5 seeds the counts are noisy
 and low: neither budget nor model class closes the gap. T14 extends the curve
 to $192\times10$ CEM: open-loop 0.6 (24×3) → 0.4 (96×6) → 0.2 (192×10),
 receding MPC 0.8 at every budget, oracle 1.0. More CEM budget does not help

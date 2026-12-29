@@ -3,6 +3,18 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.1.1] — 2026-12-29
+
+### Fixed
+- `jepa-bench`: T9 now evaluates SJ-1b CCA on a disjoint held-out content batch (`train_jepa_data_eval`) instead of in-sample embeddings; T12 RMSE diagnostic fits the lifted model on the transition prefix and scores the final unseen horizon (1-step 0.0082 → 25-step 0.0990) instead of in-sample errors.
+- `jepa-world`: removed the dead `SpectralModel.whitener` field (computed but never used in prediction).
+
+### Tests
+- Extended `smoke_tasks_produce_finite_telemetry` to require held-out metadata for T9/T12.
+
+### Changed
+- Regenerated telemetry/docs/studio/assets: T9 learned 3.956 vs oracle 3.988, gap 0.032; T12 RMSE 0.0082/0.0990; schema stays `8.0.0` (file SHA `9ae9700ee71fa7e5…`, metrics-only SHA `e195fd3302ea0ee3…`).
+
 ## [v8.1.0] — 2026-12-29
 
 ### Fixed

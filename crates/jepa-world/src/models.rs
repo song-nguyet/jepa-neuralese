@@ -3,7 +3,7 @@
 
 use crate::envs::Env;
 use jepa_core::rng::Pcg32;
-use jepa_core::spectral::{canonical_correlations, jacobi_eigh, whitening};
+use jepa_core::spectral::{canonical_correlations, jacobi_eigh};
 use jepa_core::tensor::Tensor;
 
 pub trait Model {
@@ -108,7 +108,6 @@ impl Model for LinearModel {
 /// linear dynamics operator estimated from transitions, unwhiten.
 pub struct SpectralModel {
     pub base: LinearModel,
-    pub whitener: Option<Tensor>,
     pub rho: Vec<f32>,
 }
 
@@ -124,15 +123,7 @@ impl SpectralModel {
             let yt = Tensor::from_vec(n, obs_dim, y);
             canonical_correlations(&xt, &yt, 1e-4).rho
         } else { vec![0.5; obs_dim] };
-        let whitener = if transitions.len() > obs_dim * 2 {
-            let n = transitions.len().min(400);
-            let mut x = Vec::with_capacity(n * obs_dim);
-            for (o, _, _) in transitions.iter().take(n) { x.extend_from_slice(o); }
-            let xt = Tensor::from_vec(n, obs_dim, x);
-            let cov = xt.centered().transpose().matmul(&xt.centered()).scale(1.0 / n as f32);
-            Some(whitening(&cov, 1e-4))
-        } else { None };
-        SpectralModel { base, whitener, rho }
+        SpectralModel { base, rho }
     }
 }
 
