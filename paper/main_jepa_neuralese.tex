@@ -35,19 +35,20 @@ energy-based variant with an explicitly inferred residual latent $z$ (SJ-4),
 and a planning objective based on $\rho$-weighted eigenfunction distances
 (SJ-5). All claims are tested in a zero-dependency pocket studio (Rust +
 forward-only WebAssembly) on deterministic synthetic systems with five fixed
-seeds; every number is traceable to a committed telemetry artifact.
+seeds (five for training, twenty for planning); every number is traceable to a
+committed telemetry artifact.
 
 Results: SJ-1--SJ-3 are verified; SJ-1b is weakly supported on a toy content
 task; SJ-4 is \emph{refuted} by a 50-seed bootstrap/null test. Planning
 results were corrected in v4.0 (model-predicted vs true cost), v8.0.3 (env
 start state), and v8.1.0 (real gravity torque in the pendulum). Under true
-evaluation, receding-horizon planners reach $0.6$ success against oracle $1.0$
-while open-loop reaches $0.2$, and SJ-5's $\rho$-metric advantage disappears.
-A budget ablation (T12) is noisy and low over five seeds (both models
-$\le 0.2$). T14 open-loop is $0.6 \to 0.4 \to 0.2$ for
-$24\times3 \to 96\times6 \to 192\times10$, while MPC is $0.8$, all below
-oracle $1.0$; earlier $1.0$ claims were artifacts and are withdrawn. This is a
-formal-model studio on synthetic systems, not empirical evidence about
+evaluation (20 planning seeds), receding-horizon planners reach $0.5$ success
+against oracle $1.0$ while open-loop reaches $0.3$, and SJ-5's $\rho$-metric
+advantage disappears. A budget ablation (T12) is noisy and low over twenty
+seeds (both models $\le 0.3$). T14 open-loop is $0.45 \to 0.45 \to 0.40$ for
+$24\times3 \to 96\times6 \to 192\times10$, while MPC is $0.65$--$0.70$, all
+below oracle $1.0$; earlier $1.0$ claims were artifacts and are withdrawn. This
+is a formal-model studio on synthetic systems, not empirical evidence about
 neuralese or real language agents.
 \end{abstract}
 
@@ -334,7 +335,7 @@ We tested this four times, removing a different potential confound each time:
   \item \textbf{T5}: partial observation $[\sin\theta,\cos\theta]$,
         $\rho_1\approx\rho_2\approx1$. All learned planners $0.0$, oracle $1.0$.
   \item \textbf{T6}: $\mathtt{NoisyPendulum}$ makes the correlations differ
-        ($\rho_1=0.994$, $\rho_2=0.877$, gap $0.117$). Spectral/eigen planners
+        ($\rho_1=0.994$, $\rho_2=0.878$, gap $0.116$). Spectral/eigen planners
         $0.0$, oracle $1.0$ -- so equal $\rho$ was not the cause.
   \item \textbf{T7}: $\mathtt{ObservablePendulum}$ supplies full state
         $[\sin\theta,\cos\theta,\omega]$, removing hidden velocity. Learned
@@ -384,14 +385,14 @@ $\rho_k=1-\tfrac12\sigma_k^2/\sigma_{y,k}^2+O(\sigma_k^4)$.
 \end{proof}
 
 Empirically (Table~\ref{tab:t10}), uniform weights succeed in $0.0$ of seeds,
-SJ-5 weights in $0.2$, and precision weights in $0.0$; the oracle reaches $1.0$.
+SJ-5 weights in $0.1$, and precision weights in $0.05$; the oracle reaches $1.0$.
 We initially read the earlier metric gap as a partial rescue of SJ-5.
 
 \subsection{Methodological correction: true-environment evaluation}
 That reading was premature. The success flag in T5--T10 was computed from the
 \emph{model's own predicted cost}, while the oracle used the environment's true \texttt{simulate} method. This is not a fair comparison. T11 executes each planner's action
 sequence on the real environment; it also tests receding-horizon replanning
-(plan $h=5$, execute one action, replan). Under true evaluation, receding-horizon planners reach $0.6$ success while open-loop planners reach $0.2$, and the oracle
+(plan $h=5$, execute one action, replan). Under true evaluation (20 planning seeds), receding-horizon planners reach $0.5$ success while open-loop planners reach $0.3$, and the oracle
 reaches $1.0$; the $\rho$-metric advantage of T10 disappears entirely
 (Table~\ref{tab:t11}). Thus learned planning works far better than earlier
 numbers suggested, but SJ-5's metric confers no final-success benefit. We
@@ -401,17 +402,17 @@ $0.2$ gap was a measurement artifact, not a property of the metric.
 \subsection{Budget ablation: a noisy plateau below oracle}
 T12 varies the CEM budget ($24\times3$ vs $96\times6$) and the model class,
 always grading on true rollout. After the v8.0.3 env-state fix and v8.1.0
-gravity correction, the EDMD lifted model stays at $0.2$ success at both
-budgets, while the linear model goes from $0.0$ to $0.2$
-(Table~\ref{tab:t12}). On the held-out final horizon, one-step lifted RMSE is $0.0082$, rising to $0.0990$
-over 25 open-loop steps. With only five fixed seeds these discrete differences
-are noisy and low, so no strong claim about budget versus model capacity is
-justified. T14 extends the curve: with the same lifted model, open-loop CEM
-gives $0.6$ ($24\times3$) $\to$ $0.4$ ($96\times6$) $\to$ $0.2$
-($192\times10$), with receding MPC at $0.8$ and oracle $1.0$
-(Table~\ref{tab:t14}). Earlier $1.0 = oracle$ claims were artifacts of the
-env-state and gravity-free dynamics; they are withdrawn. The remaining gap to
-oracle planning is open.
+gravity correction, with twenty planning seeds the EDMD lifted model goes from
+$0.20$ to $0.30$ success, while the linear model goes from $0.10$ to $0.25$
+(Table~\ref{tab:t12}). On the held-out final horizon, one-step lifted RMSE is
+$0.0094$, rising to $1.0558$ over 25 open-loop steps (some seeds blow up).
+These discrete differences remain noisy and low, so no strong claim about
+budget versus model capacity is justified. T14 extends the curve: with the
+same lifted model, open-loop CEM gives $0.45$ ($24\times3$) $\to$ $0.45$
+($96\times6$) $\to$ $0.40$ ($192\times10$), with receding MPC at
+$0.65$--$0.70$ and oracle $1.0$ (Table~\ref{tab:t14}). Earlier $1.0 = oracle$
+claims were artifacts of the env-state and gravity-free dynamics; they are
+withdrawn. The remaining gap to oracle planning is open.
 
 \section{Direct test of SJ-1b}
 \label{sec:sj1b}

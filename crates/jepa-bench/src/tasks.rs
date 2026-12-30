@@ -847,6 +847,7 @@ pub fn task_t14(seeds: &[u64], transitions: usize, horizon: usize, short_h: usiz
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..5).collect() };
+    let planning_seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..20).collect() };
     let (n, d, epochs) = if smoke { (80, 8, 4) } else { (200, 16, 12) };
     let trans = if smoke { 150 } else { 400 };
     let out = vec![
@@ -855,16 +856,16 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t3(&seeds, if smoke { 24 } else { 64 }, 3, d, if smoke { 3 } else { 10 }),
         task_t4(&seeds, trans),
         task_t4b(&seeds, trans, d),
-        task_t5(&seeds, trans, 5, 25),
-        task_t6(&seeds, trans, if smoke { 5 } else { 25 }),
-        task_t7(&seeds, trans, if smoke { 5 } else { 25 }),
-        task_t8(&seeds, trans, if smoke { 5 } else { 25 }),
+        task_t5(&planning_seeds, trans, 5, 25),
+        task_t6(&planning_seeds, trans, if smoke { 5 } else { 25 }),
+        task_t7(&planning_seeds, trans, if smoke { 5 } else { 25 }),
+        task_t8(&planning_seeds, trans, if smoke { 5 } else { 25 }),
         task_t9(&seeds, if smoke { 80 } else { 200 }, d, if smoke { 4 } else { 12 }),
-        task_t10(&seeds, trans, if smoke { 5 } else { 25 }),
-        task_t11(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
-        task_t12(&seeds, trans, if smoke { 5 } else { 25 }),
+        task_t10(&planning_seeds, trans, if smoke { 5 } else { 25 }),
+        task_t11(&planning_seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
+        task_t12(&planning_seeds, trans, if smoke { 5 } else { 25 }),
         task_t13(if smoke { 10 } else { 50 }, trans),
-        task_t14(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
+        task_t14(&planning_seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
     ];
     out
 }

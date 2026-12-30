@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `239aa5b26ff4f5ac…`, metrics-only SHA `1f522b74471bb6d9…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -17,7 +17,7 @@ Bốn lần thử, bốn lần thất bại:
 | Task | Điều kiện | MLP / learned | Spectral / Eigen | Oracle |
 |---|---|---|---|---|
 | T5 | pendulum, ρ₁≈ρ₂≈1 | 0.0 | 0.0 | **1.0** |
-| T6 | `NoisyPendulum`, ρ gap 0.117 | 0.0 | 0.0 | **1.0** |
+| T6 | `NoisyPendulum`, ρ gap 0.116 | 0.0 | 0.0 | **1.0** |
 | T7 | `ObservablePendulum` `[sin,cos,ω]` | 0.0 | 0.0 | **1.0** |
 | T8 | EDMD lifted-space (10 observables) | 0.0 | 0.0 | **1.0** |
 
@@ -25,11 +25,11 @@ Bốn lần thử, bốn lần thất bại:
 
 | Planner (cùng EDMD model) | True success H=25 |
 |---|---|
-| Open-loop uniform / ρ | 0.2 / 0.2 |
-| Receding-horizon uniform / ρ | 0.6 / 0.6 |
+| Open-loop uniform / ρ | 0.3 / 0.3 |
+| Receding-horizon uniform / ρ | 0.5 / 0.5 |
 | Oracle | 1.0 |
 
-Sau khi sửa dynamics pendulum thành gravity thật `ω' = a − 0.5·sin(θ)` (v8.1.0), planner receding-horizon đạt **60%**, open-loop chỉ **20%**. **Lợi thế metric ρ vẫn biến mất** dưới đánh giá thật: mọi metric bằng nhau. Vậy "metric sensitivity" của T10 là artifact của phép đo; SJ-5 không có lợi thế thật về success cuối cùng.
+Sau khi sửa dynamics pendulum thành gravity thật `ω' = a − 0.5·sin(θ)` (v8.1.0) và mở rộng lên 20 planning seeds (v8.2.0), planner receding-horizon đạt **50%**, open-loop **30%**. **Lợi thế metric ρ vẫn biến mất** dưới đánh giá thật: mọi metric bằng nhau. Vậy "metric sensitivity" của T10 là artifact của phép đo; SJ-5 không có lợi thế thật về success cuối cùng.
 
 **Bài học thiết kế:** luôn đánh giá planner bằng kết quả môi trường thật, không bằng cost nội bộ của world model. Khoảng cách còn lại tới oracle (0.6 → 1.0 cho MPC) là bài toán mở.
 
@@ -43,24 +43,23 @@ Sau khi sửa dynamics pendulum thành gravity thật `ω' = a − 0.5·sin(θ)`
 > gravity-free `sin(ω)` term). All dynamics-dependent numbers below are from
 > the corrected environment. Earlier 1.0 = oracle claims are withdrawn.
 
-T12 varies CEM budget and model class, always grading on true rollout (5 seeds):
+T12 varies CEM budget and model class, always grading on true rollout (**20 planning seeds**, v8.2.0):
 
 | Model | Budget 24×3 | Budget 96×6 |
 |---|---|---|
-| Linear | 0.0 | 0.2 |
-| EDMD Lifted | 0.2 | 0.2 |
+| Linear | 0.10 | 0.25 |
+| EDMD Lifted | 0.20 | 0.30 |
 | Oracle | 1.0 | 1.0 |
 
-Lifted held-out 1-step RMSE is $0.0082$, growing to $0.0990$ over 25 open-loop steps
-($\approx12\times$ error accumulation; model fit on prefix, scored on the final unseen horizon, v8.1.1). With only 5 seeds the counts are noisy
-and low: neither budget nor model class closes the gap. T14 extends the curve
-to $192\times10$ CEM: open-loop 0.6 (24×3) → 0.4 (96×6) → 0.2 (192×10),
-receding MPC 0.8 at every budget, oracle 1.0. More CEM budget does not help
+Lifted held-out 1-step RMSE is $0.0094$, growing to $1.0558$ over 25 open-loop steps
+($\approx112\times$ error accumulation; model fit on prefix, scored on the final unseen horizon; some seeds blow up). With 20 planning seeds the counts remain noisy and low: neither budget nor model class closes the gap. T14 extends the curve
+to $192\times10$ CEM: open-loop 0.45 (24×3) → 0.45 (96×6) → 0.40 (192×10),
+receding MPC 0.65/0.70/0.70, oracle 1.0. More CEM budget does not help
 open-loop planning on this harder pendulum; the gap to oracle remains open.
 
 **Bài học:** sau khi sửa cả reset trạng thái và gravity, luận điểm "ngân sách đủ
-để đạt oracle" không còn đứng vững: T14 open-loop giảm từ 0.6 xuống 0.2 khi tăng
-ngân sách (5 seed, nhiễu), MPC 0.8 dưới oracle 1.0; cần nhiều seed hơn và một
+để đạt oracle" không còn đứng vững: T14 open-loop chỉ 0.40–0.45 khi tăng ngân sách
+(20 planning seed, nhiễu), MPC 0.65–0.70 dưới oracle 1.0; cần nhiều seed hơn và một
 planner/objective tốt hơn.
 
 ## 3. I-JEPA với ViT-lite thua MLP-JEPA trên sprite 4×4

@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v8.1.4
+# REPRO — jepa-neuralese v8.2.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -39,6 +39,7 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v8.1.2 `EigenModel` ghép ρ theo đúng covariance eigenvector/mode correlation
 - v8.1.3 T4b/T13 held-out suffix (SJ-4 vẫn bị bác bỏ: góc 0.921, thắng null 46%)
 - v8.1.4 oracle CEM trên true dynamics (T10 oracle 1.0)
+- v8.2.0 tăng planning seeds 5→20 (T5–T12, T14); T14 open 0.45/0.45/0.40, MPC 0.65/0.70/0.70, T11 open 0.3/MPC 0.5
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
 Kết quả: `artifacts/telemetry.json` (schema 8.0.0, 15 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10/T11/T12/T13/T14). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).

@@ -1,13 +1,28 @@
 {
   "schema_version": "8.0.0",
   "source_schema_version": "8.0.0",
-  "telemetry_sha256": "d000703f5fe592517d64eea8695258020f479eecbba8a9794e59bf489fdfe893",
+  "telemetry_sha256": "1f522b74471bb6d93ab1aa73ca61774b22cc2fc31fee1c3381cc0cfb21a247f7",
   "seeds": [
     0,
     1,
     2,
     3,
-    4
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
   ],
   "task_ids": [
     "T1",
@@ -158,7 +173,7 @@
     "status": "Metric ρ không có lợi thế; planning dưới oracle",
     "label": "Metric ρ không có lợi thế; planning dưới oracle",
     "claim": "Planner phổ thắng MLP-MPC ở horizon dài",
-    "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.2",
+    "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4",
     "evidence_refs": [
       "T10.Uniform_success_mean",
       "T11.OpenUniform_true_success_mean",
@@ -166,14 +181,14 @@
       "T14.open_192x10_success_mean",
       "T14.oracle_success_mean"
     ],
-    "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.2, không đạt oracle 1.0 → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 5 seed",
+    "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0 → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 20 planning seeds",
     "rho_no_advantage": true,
-    "planning_oracle_success": 0.2,
+    "planning_oracle_success": 0.4,
     "true_evaluation_success": [
-      0.2,
-      0.2,
-      0.6,
-      0.6
+      0.3,
+      0.3,
+      0.5,
+      0.5
     ]
   },
   "sj4_bootstrap_ci": {
@@ -224,48 +239,48 @@
   "metric_isolation": {
     "Uniform_success_mean": 0,
     "Uniform_success_std": 0,
-    "SJ5Rho_success_mean": 0.2,
-    "SJ5Rho_success_std": 0.4,
-    "Precision_success_mean": 0,
-    "Precision_success_std": 0,
+    "SJ5Rho_success_mean": 0.1,
+    "SJ5Rho_success_std": 0.29999998,
+    "Precision_success_mean": 0.05,
+    "Precision_success_std": 0.21794493,
     "Oracle_success_mean": 1,
     "Oracle_success_std": 0,
-    "precision_mean": 3615.9688,
-    "precision_std": 199.56952,
+    "precision_mean": 3522.816,
+    "precision_std": 143.06073,
     "model": "LiftedModel (fixed across metrics)",
     "horizon": "25",
-    "limits": "ρ_k = 1 − c·σ_k² + o(σ_k²) nên 1−ρ_k ∝ precision khi nhiễu nhỏ"
+    "limits": "ρ_k = 1 − c·σ_k² + o(σ_k²) nên 1−ρ_k ∝ precision khi nhiễu nhỏ; 20 planning seeds"
   },
   "true_evaluation": {
-    "OpenUniform_true_success_mean": 0.2,
-    "OpenUniform_true_success_std": 0.40000004,
-    "OpenRho_true_success_mean": 0.2,
-    "OpenRho_true_success_std": 0.40000004,
-    "MpcUniform_true_success_mean": 0.6,
-    "MpcUniform_true_success_std": 0.48989794,
-    "MpcRho_true_success_mean": 0.6,
-    "MpcRho_true_success_std": 0.48989794,
+    "OpenUniform_true_success_mean": 0.3,
+    "OpenUniform_true_success_std": 0.45825753,
+    "OpenRho_true_success_mean": 0.3,
+    "OpenRho_true_success_std": 0.45825753,
+    "MpcUniform_true_success_mean": 0.5,
+    "MpcUniform_true_success_std": 0.5,
+    "MpcRho_true_success_mean": 0.5,
+    "MpcRho_true_success_std": 0.5,
     "Oracle_true_success_mean": 1,
     "Oracle_true_success_std": 0,
     "evaluation": "actions executed on true env (not model-predicted cost)",
     "horizon": "25",
-    "limits": "Hiệu chỉnh phương pháp luận: action được execute thật thay vì chấm bằng cost nội bộ; pendulum gravity thật từ v8.1.0"
+    "limits": "Hiệu chỉnh phương pháp luận: action được execute thật thay vì chấm bằng cost nội bộ; pendulum gravity thật từ v8.1.0; 20 planning seeds"
   },
   "budget_ablation": {
-    "Linear_small_true_success_mean": 0,
-    "Linear_small_true_success_std": 0,
-    "Linear_large_true_success_mean": 0.2,
-    "Linear_large_true_success_std": 0.40000004,
+    "Linear_small_true_success_mean": 0.1,
+    "Linear_small_true_success_std": 0.29999998,
+    "Linear_large_true_success_mean": 0.25,
+    "Linear_large_true_success_std": 0.4330127,
     "Lifted_small_true_success_mean": 0.2,
-    "Lifted_small_true_success_std": 0.40000004,
-    "Lifted_large_true_success_mean": 0.2,
-    "Lifted_large_true_success_std": 0.40000004,
-    "lifted_rmse_1step": 0.00815238,
-    "lifted_rmse_1step_std": 0.0006450279,
-    "lifted_rmse_25step": 0.098995775,
-    "lifted_rmse_25step_std": 0.054381557,
+    "Lifted_small_true_success_std": 0.4,
+    "Lifted_large_true_success_mean": 0.3,
+    "Lifted_large_true_success_std": 0.45825756,
+    "lifted_rmse_1step": 0.009386094,
+    "lifted_rmse_1step_std": 0.0032352542,
+    "lifted_rmse_25step": 1.0557842,
+    "lifted_rmse_25step_std": 2.5469687,
     "evaluation": "true environment rollout",
-    "limits": "Lifted 0.2→0.2 (24×3→96×6); Linear 0.0→0.2; RMSE held-out 0.0082→0.0990 qua 25 bước (model fit trên prefix, chấm trên suffix cuối — v8.1.1). 5 seed rời rạc nên không kết luận đơn giản budget hay model là nút thắt duy nhất"
+    "limits": "20 planning seeds: Lifted 0.20→0.30 (24×3→96×6); Linear 0.10→0.25; RMSE held-out 0.0094→1.0558 qua 25 bước (model fit trên prefix, chấm suffix cuối; vài seed bùng nổ 25-step). Không kết luận đơn giản budget hay model là nút thắt duy nhất"
   },
   "planning_curve": {
     "model": "LiftedModel (EDMD)",
@@ -275,49 +290,49 @@
         "budget": "24×3",
         "samples": 24,
         "iters": 3,
-        "open": 0.6,
-        "open_std": 0.48989794,
-        "mpc": 0.8,
-        "mpc_std": 0.4
+        "open": 0.45,
+        "open_std": 0.4974937,
+        "mpc": 0.65,
+        "mpc_std": 0.4769696
       },
       {
         "budget": "96×6",
         "samples": 96,
         "iters": 6,
-        "open": 0.4,
-        "open_std": 0.48989797,
-        "mpc": 0.8,
-        "mpc_std": 0.4
+        "open": 0.45,
+        "open_std": 0.49749365,
+        "mpc": 0.7,
+        "mpc_std": 0.4582576
       },
       {
         "budget": "192×10",
         "samples": 192,
         "iters": 10,
-        "open": 0.2,
-        "open_std": 0.40000004,
-        "mpc": 0.8,
-        "mpc_std": 0.4
+        "open": 0.4,
+        "open_std": 0.48989794,
+        "mpc": 0.7,
+        "mpc_std": 0.4582576
       }
     ],
     "open": [
-      0.6,
-      0.4,
-      0.2
+      0.45,
+      0.45,
+      0.4
     ],
     "mpc": [
-      0.8,
-      0.8,
-      0.8
+      0.65,
+      0.7,
+      0.7
     ],
     "open_std": [
-      0.48989794,
-      0.48989797,
-      0.40000004
+      0.4974937,
+      0.49749365,
+      0.48989794
     ],
     "mpc_std": [
-      0.4,
-      0.4,
-      0.4
+      0.4769696,
+      0.4582576,
+      0.4582576
     ],
     "oracle": [
       1,
@@ -326,8 +341,8 @@
     ],
     "oracle_success_mean": 1,
     "oracle_std": 0,
-    "verdict": "0.2 < oracle 1.0",
-    "limits": "Chưa đạt oracle: open-loop 0.6 → 0.4 → 0.2 (192×10 chỉ 0.2, không đạt oracle 1.0; ngân sách không cải thiện trên pendulum có trọng lực v8.1.0); MPC ngắn hạn 0.8 ở mọi budget",
+    "verdict": "0.4 < oracle 1.0",
+    "limits": "Chưa đạt oracle (20 planning seeds): open-loop 0.45 → 0.45 → 0.40 (192×10 = 0.40, không đạt oracle 1.0); MPC 0.65/0.70/0.70; ngân sách không cải thiện trên pendulum có trọng lực",
     "curve": {
       "labels": [
         "24×3",
@@ -335,14 +350,14 @@
         "192×10"
       ],
       "open_loop": [
-        0.6,
-        0.4,
-        0.2
+        0.45,
+        0.45,
+        0.4
       ],
       "receding": [
-        0.8,
-        0.8,
-        0.8
+        0.65,
+        0.7,
+        0.7
       ],
       "oracle": [
         1,
@@ -433,58 +448,58 @@
     },
     "T5": {
       "metrics": {
-        "EigenMpc_H25_cost_mean": 44.84394,
-        "EigenMpc_H25_cost_std": 13.455749,
+        "EigenMpc_H25_cost_mean": 37.39396,
+        "EigenMpc_H25_cost_std": 20.24442,
         "EigenMpc_H25_success_mean": 0,
         "EigenMpc_H25_success_std": 0,
-        "EigenMpc_H5_cost_mean": 3.6231828,
-        "EigenMpc_H5_cost_std": 1.4585204,
-        "EigenMpc_H5_success_mean": 0,
-        "EigenMpc_H5_success_std": 0,
-        "MlpMpc_H25_cost_mean": 45.05353,
-        "MlpMpc_H25_cost_std": 13.467851,
+        "EigenMpc_H5_cost_mean": 6.8062706,
+        "EigenMpc_H5_cost_std": 6.4503183,
+        "EigenMpc_H5_success_mean": 0.15,
+        "EigenMpc_H5_success_std": 0.35707146,
+        "MlpMpc_H25_cost_mean": 37.330116,
+        "MlpMpc_H25_cost_std": 20.20434,
         "MlpMpc_H25_success_mean": 0,
         "MlpMpc_H25_success_std": 0,
-        "MlpMpc_H5_cost_mean": 3.6243775,
-        "MlpMpc_H5_cost_std": 1.4660966,
-        "MlpMpc_H5_success_mean": 0,
-        "MlpMpc_H5_success_std": 0,
-        "Oracle_H25_cost_mean": 0.0028663143,
-        "Oracle_H25_cost_std": 0.0037866095,
+        "MlpMpc_H5_cost_mean": 6.812635,
+        "MlpMpc_H5_cost_std": 6.4543743,
+        "MlpMpc_H5_success_mean": 0.15,
+        "MlpMpc_H5_success_std": 0.35707146,
+        "Oracle_H25_cost_mean": 0.016696092,
+        "Oracle_H25_cost_std": 0.02630818,
         "Oracle_H25_success_mean": 1,
         "Oracle_H25_success_std": 0,
-        "Oracle_H5_cost_mean": 0.31089944,
-        "Oracle_H5_cost_std": 0.20418115,
-        "Oracle_H5_success_mean": 0.4,
-        "Oracle_H5_success_std": 0.48989797,
-        "PixelMpc_H25_cost_mean": 45.05353,
-        "PixelMpc_H25_cost_std": 13.467851,
+        "Oracle_H5_cost_mean": 0.30744767,
+        "Oracle_H5_cost_std": 0.28613624,
+        "Oracle_H5_success_mean": 0.5,
+        "Oracle_H5_success_std": 0.5,
+        "PixelMpc_H25_cost_mean": 37.330116,
+        "PixelMpc_H25_cost_std": 20.20434,
         "PixelMpc_H25_success_mean": 0,
         "PixelMpc_H25_success_std": 0,
-        "PixelMpc_H5_cost_mean": 3.6243775,
-        "PixelMpc_H5_cost_std": 1.4660966,
-        "PixelMpc_H5_success_mean": 0,
-        "PixelMpc_H5_success_std": 0,
-        "Random_H25_cost_mean": 18.24422,
-        "Random_H25_cost_std": 11.585025,
-        "Random_H25_success_mean": 0.2,
-        "Random_H25_success_std": 0.4,
-        "Random_H5_cost_mean": 3.6488442,
-        "Random_H5_cost_std": 2.3170047,
+        "PixelMpc_H5_cost_mean": 6.812635,
+        "PixelMpc_H5_cost_std": 6.4543743,
+        "PixelMpc_H5_success_mean": 0.15,
+        "PixelMpc_H5_success_std": 0.35707146,
+        "Random_H25_cost_mean": 35.546326,
+        "Random_H25_cost_std": 34.17525,
+        "Random_H25_success_mean": 0.15,
+        "Random_H25_success_std": 0.35707146,
+        "Random_H5_cost_mean": 7.1092653,
+        "Random_H5_cost_std": 6.8350496,
         "Random_H5_success_mean": 0.2,
         "Random_H5_success_std": 0.4,
-        "SpectralMpc_H25_cost_mean": 44.988384,
-        "SpectralMpc_H25_cost_std": 13.455773,
+        "SpectralMpc_H25_cost_mean": 37.339405,
+        "SpectralMpc_H25_cost_std": 20.21546,
         "SpectralMpc_H25_success_mean": 0,
         "SpectralMpc_H25_success_std": 0,
-        "SpectralMpc_H5_cost_mean": 3.625274,
-        "SpectralMpc_H5_cost_std": 1.4616059,
-        "SpectralMpc_H5_success_mean": 0,
-        "SpectralMpc_H5_success_std": 0
+        "SpectralMpc_H5_cost_mean": 6.814992,
+        "SpectralMpc_H5_cost_std": 6.4573946,
+        "SpectralMpc_H5_success_mean": 0.15,
+        "SpectralMpc_H5_success_std": 0.35707146
       },
       "metadata": {
         "sample_budget": "24 samples x 3 CEM iterations, identical for all",
-        "seeds": "0,1,2,3,4",
+        "seeds": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       }
     },
@@ -498,11 +513,11 @@
         "Oracle_success_std": 0,
         "SpectralMpc_success_mean": 0,
         "SpectralMpc_success_std": 0,
-        "rho_leading_mean": 0.99436694,
-        "rho_leading_std": 0.004544347,
-        "rho_second_mean": 0.8771682,
-        "rho_second_std": 0.035751224,
-        "spectral_gap_mean": 0.117198765
+        "rho_leading_mean": 0.99394274,
+        "rho_leading_std": 0.00399509,
+        "rho_second_mean": 0.8780769,
+        "rho_second_std": 0.024783615,
+        "spectral_gap_mean": 0.11586583
       },
       "metadata": {
         "env": "NoisyPendulum (second channel noise 0.4)",
@@ -522,10 +537,10 @@
         "Random_success_std": 0,
         "SpectralMpc_success_mean": 0,
         "SpectralMpc_success_std": 0,
-        "rho_last_mean": 0.9870416,
-        "rho_last_std": 0.0026004591,
-        "rho_leading_mean": 0.99825877,
-        "rho_leading_std": 0.00062944036
+        "rho_last_mean": 0.9880625,
+        "rho_last_std": 0.0041481904,
+        "rho_leading_mean": 0.9973763,
+        "rho_leading_std": 0.0010317235
       },
       "metadata": {
         "env": "ObservablePendulum [sin,cos,omega]",
@@ -570,14 +585,14 @@
       "metrics": {
         "Oracle_success_mean": 1,
         "Oracle_success_std": 0,
-        "Precision_success_mean": 0,
-        "Precision_success_std": 0,
-        "SJ5Rho_success_mean": 0.2,
-        "SJ5Rho_success_std": 0.4,
+        "Precision_success_mean": 0.05,
+        "Precision_success_std": 0.21794493,
+        "SJ5Rho_success_mean": 0.1,
+        "SJ5Rho_success_std": 0.29999998,
         "Uniform_success_mean": 0,
         "Uniform_success_std": 0,
-        "precision_mean": 3615.9688,
-        "precision_std": 199.56952
+        "precision_mean": 3522.816,
+        "precision_std": 143.06073
       },
       "metadata": {
         "horizon": "25",
@@ -587,14 +602,14 @@
     },
     "T11": {
       "metrics": {
-        "MpcRho_true_success_mean": 0.6,
-        "MpcRho_true_success_std": 0.48989794,
-        "MpcUniform_true_success_mean": 0.6,
-        "MpcUniform_true_success_std": 0.48989794,
-        "OpenRho_true_success_mean": 0.2,
-        "OpenRho_true_success_std": 0.40000004,
-        "OpenUniform_true_success_mean": 0.2,
-        "OpenUniform_true_success_std": 0.40000004,
+        "MpcRho_true_success_mean": 0.5,
+        "MpcRho_true_success_std": 0.5,
+        "MpcUniform_true_success_mean": 0.5,
+        "MpcUniform_true_success_std": 0.5,
+        "OpenRho_true_success_mean": 0.3,
+        "OpenRho_true_success_std": 0.45825753,
+        "OpenUniform_true_success_mean": 0.3,
+        "OpenUniform_true_success_std": 0.45825753,
         "Oracle_true_success_mean": 1,
         "Oracle_true_success_std": 0
       },
@@ -606,18 +621,18 @@
     },
     "T12": {
       "metrics": {
-        "Lifted_large_true_success_mean": 0.2,
-        "Lifted_large_true_success_std": 0.40000004,
+        "Lifted_large_true_success_mean": 0.3,
+        "Lifted_large_true_success_std": 0.45825756,
         "Lifted_small_true_success_mean": 0.2,
-        "Lifted_small_true_success_std": 0.40000004,
-        "Linear_large_true_success_mean": 0.2,
-        "Linear_large_true_success_std": 0.40000004,
-        "Linear_small_true_success_mean": 0,
-        "Linear_small_true_success_std": 0,
-        "lifted_rmse_1step": 0.00815238,
-        "lifted_rmse_1step_std": 0.0006450279,
-        "lifted_rmse_25step": 0.098995775,
-        "lifted_rmse_25step_std": 0.054381557
+        "Lifted_small_true_success_std": 0.4,
+        "Linear_large_true_success_mean": 0.25,
+        "Linear_large_true_success_std": 0.4330127,
+        "Linear_small_true_success_mean": 0.1,
+        "Linear_small_true_success_std": 0.29999998,
+        "lifted_rmse_1step": 0.009386094,
+        "lifted_rmse_1step_std": 0.0032352542,
+        "lifted_rmse_25step": 1.0557842,
+        "lifted_rmse_25step_std": 2.5469687
       },
       "metadata": {
         "evaluation": "true environment rollout",
@@ -645,18 +660,18 @@
     },
     "T14": {
       "metrics": {
-        "mpc_192x10_success_mean": 0.8,
-        "mpc_192x10_success_std": 0.4,
-        "mpc_24x3_success_mean": 0.8,
-        "mpc_24x3_success_std": 0.4,
-        "mpc_96x6_success_mean": 0.8,
-        "mpc_96x6_success_std": 0.4,
-        "open_192x10_success_mean": 0.2,
-        "open_192x10_success_std": 0.40000004,
-        "open_24x3_success_mean": 0.6,
-        "open_24x3_success_std": 0.48989794,
-        "open_96x6_success_mean": 0.4,
-        "open_96x6_success_std": 0.48989797,
+        "mpc_192x10_success_mean": 0.7,
+        "mpc_192x10_success_std": 0.4582576,
+        "mpc_24x3_success_mean": 0.65,
+        "mpc_24x3_success_std": 0.4769696,
+        "mpc_96x6_success_mean": 0.7,
+        "mpc_96x6_success_std": 0.4582576,
+        "open_192x10_success_mean": 0.4,
+        "open_192x10_success_std": 0.48989794,
+        "open_24x3_success_mean": 0.45,
+        "open_24x3_success_std": 0.4974937,
+        "open_96x6_success_mean": 0.45,
+        "open_96x6_success_std": 0.49749365,
         "oracle_success_mean": 1,
         "oracle_success_std": 0
       },
@@ -669,7 +684,7 @@
   },
   "meta": {
     "schema_version": "8.0.0",
-    "telemetry_sha256": "d000703f5fe592517d64eea8695258020f479eecbba8a9794e59bf489fdfe893",
+    "telemetry_sha256": "1f522b74471bb6d93ab1aa73ca61774b22cc2fc31fee1c3381cc0cfb21a247f7",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
@@ -793,7 +808,7 @@
       "status": "Metric ρ không có lợi thế; planning dưới oracle",
       "label": "Metric ρ không có lợi thế; planning dưới oracle",
       "claim": "Planner phổ thắng MLP-MPC ở horizon dài",
-      "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.2",
+      "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4",
       "evidence_refs": [
         "T10.Uniform_success_mean",
         "T11.OpenUniform_true_success_mean",
@@ -801,14 +816,14 @@
         "T14.open_192x10_success_mean",
         "T14.oracle_success_mean"
       ],
-      "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.2, không đạt oracle 1.0 → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 5 seed",
+      "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0 → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 20 planning seeds",
       "rho_no_advantage": true,
-      "planning_oracle_success": 0.2,
+      "planning_oracle_success": 0.4,
       "true_evaluation_success": [
-        0.2,
-        0.2,
-        0.6,
-        0.6
+        0.3,
+        0.3,
+        0.5,
+        0.5
       ]
     }
   },
@@ -844,49 +859,49 @@
         "budget": "24×3",
         "samples": 24,
         "iters": 3,
-        "open": 0.6,
-        "open_std": 0.48989794,
-        "mpc": 0.8,
-        "mpc_std": 0.4
+        "open": 0.45,
+        "open_std": 0.4974937,
+        "mpc": 0.65,
+        "mpc_std": 0.4769696
       },
       {
         "budget": "96×6",
         "samples": 96,
         "iters": 6,
-        "open": 0.4,
-        "open_std": 0.48989797,
-        "mpc": 0.8,
-        "mpc_std": 0.4
+        "open": 0.45,
+        "open_std": 0.49749365,
+        "mpc": 0.7,
+        "mpc_std": 0.4582576
       },
       {
         "budget": "192×10",
         "samples": 192,
         "iters": 10,
-        "open": 0.2,
-        "open_std": 0.40000004,
-        "mpc": 0.8,
-        "mpc_std": 0.4
+        "open": 0.4,
+        "open_std": 0.48989794,
+        "mpc": 0.7,
+        "mpc_std": 0.4582576
       }
     ],
     "open": [
-      0.6,
-      0.4,
-      0.2
+      0.45,
+      0.45,
+      0.4
     ],
     "mpc": [
-      0.8,
-      0.8,
-      0.8
+      0.65,
+      0.7,
+      0.7
     ],
     "open_std": [
-      0.48989794,
-      0.48989797,
-      0.40000004
+      0.4974937,
+      0.49749365,
+      0.48989794
     ],
     "mpc_std": [
-      0.4,
-      0.4,
-      0.4
+      0.4769696,
+      0.4582576,
+      0.4582576
     ],
     "oracle": [
       1,
@@ -895,8 +910,8 @@
     ],
     "oracle_success_mean": 1,
     "oracle_std": 0,
-    "verdict": "0.2 < oracle 1.0",
-    "limits": "Chưa đạt oracle: open-loop 0.6 → 0.4 → 0.2 (192×10 chỉ 0.2, không đạt oracle 1.0; ngân sách không cải thiện trên pendulum có trọng lực v8.1.0); MPC ngắn hạn 0.8 ở mọi budget",
+    "verdict": "0.4 < oracle 1.0",
+    "limits": "Chưa đạt oracle (20 planning seeds): open-loop 0.45 → 0.45 → 0.40 (192×10 = 0.40, không đạt oracle 1.0); MPC 0.65/0.70/0.70; ngân sách không cải thiện trên pendulum có trọng lực",
     "curve": {
       "labels": [
         "24×3",
@@ -904,14 +919,14 @@
         "192×10"
       ],
       "open_loop": [
-        0.6,
-        0.4,
-        0.2
+        0.45,
+        0.45,
+        0.4
       ],
       "receding": [
-        0.8,
-        0.8,
-        0.8
+        0.65,
+        0.7,
+        0.7
       ],
       "oracle": [
         1,
