@@ -1,7 +1,7 @@
 {
-  "schema_version": "8.0.0",
-  "source_schema_version": "8.0.0",
-  "telemetry_sha256": "1c70683248ef5f9b5320971ad21f80f7734fe35ef154a4bfb265be2cf43ecf1b",
+  "schema_version": "9.0.0",
+  "source_schema_version": "9.0.0",
+  "telemetry_sha256": "43b0264d32196d3647e550d3957eec0984bcd37f5ff7c950b5352682b690857e",
   "seeds": [
     0,
     1,
@@ -39,7 +39,8 @@
     "T11",
     "T12",
     "T13",
-    "T14"
+    "T14",
+    "T15"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -173,15 +174,19 @@
     "status": "Metric ρ không có lợi thế; planning dưới oracle",
     "label": "Metric ρ không có lợi thế; planning dưới oracle",
     "claim": "Planner phổ thắng MLP-MPC ở horizon dài",
-    "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4",
+    "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4, T15.*_success_mean",
     "evidence_refs": [
       "T10.Uniform_success_mean",
       "T11.OpenUniform_true_success_mean",
       "T11.OpenRho_true_success_mean",
       "T14.open_192x10_success_mean",
-      "T14.oracle_success_mean"
+      "T14.oracle_success_mean",
+      "T15.Linear_success_mean",
+      "T15.Spectral_success_mean",
+      "T15.Eigen_success_mean",
+      "T15.Oracle_success_mean"
     ],
-    "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0 → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 20 planning seeds",
+    "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; trên CartPole (T15, v9.0.0) Spectral 0.15 = Linear 0.15 > Eigen 0.10 > Random 0.05, oracle 1.0 → không có lợi thế SJ-5",
     "rho_no_advantage": true,
     "planning_oracle_success": 0.4,
     "true_evaluation_success": [
@@ -680,15 +685,35 @@
         "model": "LiftedModel (EDMD)",
         "success_metric": "True environment rollout cost (<0.2)"
       }
+    },
+    "T15": {
+      "metrics": {
+        "Eigen_success_mean": 0.1,
+        "Eigen_success_std": 0.29999998,
+        "Linear_success_mean": 0.15,
+        "Linear_success_std": 0.35707143,
+        "Oracle_success_mean": 1,
+        "Oracle_success_std": 0,
+        "Random_success_mean": 0.05,
+        "Random_success_std": 0.21794493,
+        "Spectral_success_mean": 0.15,
+        "Spectral_success_std": 0.35707143
+      },
+      "metadata": {
+        "env": "CartPole continuous force (x, x_dot, theta, theta_dot; obs 5-D)",
+        "evaluation": "true environment rollout",
+        "horizon": "15",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
     }
   },
   "meta": {
-    "schema_version": "8.0.0",
-    "telemetry_sha256": "1c70683248ef5f9b5320971ad21f80f7734fe35ef154a4bfb265be2cf43ecf1b",
+    "schema_version": "9.0.0",
+    "telemetry_sha256": "43b0264d32196d3647e550d3957eec0984bcd37f5ff7c950b5352682b690857e",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 15
+    "n_tasks": 16
   },
   "claims": {
     "SJ-1": {
@@ -808,15 +833,19 @@
       "status": "Metric ρ không có lợi thế; planning dưới oracle",
       "label": "Metric ρ không có lợi thế; planning dưới oracle",
       "claim": "Planner phổ thắng MLP-MPC ở horizon dài",
-      "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4",
+      "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4, T15.*_success_mean",
       "evidence_refs": [
         "T10.Uniform_success_mean",
         "T11.OpenUniform_true_success_mean",
         "T11.OpenRho_true_success_mean",
         "T14.open_192x10_success_mean",
-        "T14.oracle_success_mean"
+        "T14.oracle_success_mean",
+        "T15.Linear_success_mean",
+        "T15.Spectral_success_mean",
+        "T15.Eigen_success_mean",
+        "T15.Oracle_success_mean"
       ],
-      "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0 → chưa chứng minh world model SJ-3 đủ cho oracle-level planning ở 20 planning seeds",
+      "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; trên CartPole (T15, v9.0.0) Spectral 0.15 = Linear 0.15 > Eigen 0.10 > Random 0.05, oracle 1.0 → không có lợi thế SJ-5",
       "rho_no_advantage": true,
       "planning_oracle_success": 0.4,
       "true_evaluation_success": [

@@ -19,7 +19,7 @@ CLAIMS = ROOT / "CLAIMS.md"
 OUT = ROOT / "docs" / "studio_data.json"
 
 # Studio schema version.
-STUDIO_SCHEMA_VERSION = "8.0.0"
+STUDIO_SCHEMA_VERSION = "9.0.0"
 # As-of date of the latest external-reproduction record (NEGATIVE_RESULTS.md:123,
 # gap report G26); CLAIMS.md:38 records the earliest observation 2026-12-19.
 EVIDENCE_AS_OF = "2026-12-21"
@@ -51,7 +51,9 @@ EVIDENCE_REFS = {
              "T13.null_angle_mean", "T13.beat_null_fraction", "T13.n_seeds"],
     "SJ-5": ["T10.Uniform_success_mean", "T11.OpenUniform_true_success_mean",
              "T11.OpenRho_true_success_mean", "T14.open_192x10_success_mean",
-             "T14.oracle_success_mean"],
+             "T14.oracle_success_mean", "T15.Linear_success_mean",
+             "T15.Spectral_success_mean", "T15.Eigen_success_mean",
+             "T15.Oracle_success_mean"],
 }
 
 

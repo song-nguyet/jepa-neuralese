@@ -1,4 +1,4 @@
-use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
+use jepa_world::envs::{CartPole, Env, NoisyPendulum, ObservablePendulum, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
 use jepa_core::tensor::Tensor;
@@ -184,4 +184,22 @@ fn cem_success_requires_reaching_the_simulated_goal() {
         assert!(env.simulate(&plan.actions) >= 0.2);
         assert!(!plan.success);
     }
+}
+
+#[test]
+fn cartpole_is_deterministic_and_bounded() {
+    let mut a = CartPole::new();
+    a.reset(11);
+    let mut b = CartPole::new();
+    b.reset(11);
+    assert_eq!(a.observe().data, b.observe().data);
+    for _ in 0..100 { a.step(0.5); }
+    assert!(a.observe().data.iter().all(|v| v.is_finite()));
+    assert!(a.goal_dist().is_finite() && a.goal_dist() >= 0.0);
+    let mut c = CartPole::new();
+    c.reset(11);
+    for _ in 0..20 { c.step(1.0); }
+    let obs = c.observe();
+    assert_eq!(obs.cols, 5);
+    assert_eq!(obs.rows, 1);
 }

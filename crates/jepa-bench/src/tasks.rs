@@ -8,7 +8,7 @@ use jepa_core::data::gen_content_batch;
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, principal_angles};
 use jepa_core::tensor::Tensor;
-use jepa_world::envs::{Env, NoisyPendulum, ObservablePendulum, Pendulum};
+use jepa_world::envs::{CartPole, Env, NoisyPendulum, ObservablePendulum, Pendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
@@ -844,6 +844,45 @@ pub fn task_t14(seeds: &[u64], transitions: usize, horizon: usize, short_h: usiz
     TaskResult { name: "T14".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T15 (v9.0): transfer check of the SJ-5 planners to a second dynamics family,
+/// the continuous-force CartPole (5-D observation, true-environment grading).
+pub fn task_t15(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let data = CartPole::new();
+        let traj = collect_transitions(&data, seed, transitions);
+        let mut env = CartPole::new();
+        env.reset(seed + 3100);
+        let plan_oracle = oracle_plan(&env, horizon, 64, seed);
+        results.entry("Oracle".into()).or_default().push(if plan_oracle.success { 1.0 } else { 0.0 });
+        let mut env = CartPole::new();
+        env.reset(seed + 3100);
+        let linear = LinearModel::fit(&traj, 5);
+        let spectral = SpectralModel::fit(&traj, 5);
+        let eigen = EigenModel::fit(&traj, 5);
+        let random = cem_plan(&env, &RandomWalkModel, horizon, 24, 3, seed).success;
+        let lin = cem_plan(&env, &linear, horizon, 24, 3, seed).success;
+        let spec = cem_plan(&env, &spectral, horizon, 24, 3, seed).success;
+        let eig = cem_plan(&env, &eigen, horizon, 24, 3, seed).success;
+        for (name, ok) in [("Random", random), ("Linear", lin), ("Spectral", spec), ("Eigen", eig)] {
+            results.entry(name.to_string()).or_default().push(if ok { 1.0 } else { 0.0 });
+        }
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), "CartPole continuous force (x, x_dot, theta, theta_dot; obs 5-D)".into());
+    md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T15".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..20).collect() };
@@ -865,6 +904,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t12(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t13(if smoke { 10 } else { 50 }, trans),
         task_t14(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
+        task_t15(&seeds, trans, 15),
     ];
     out
 }

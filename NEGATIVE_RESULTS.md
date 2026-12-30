@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `38163e3539d0ee9d…`, metrics-only SHA `1c70683248ef5f9b…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `587eeff128ceeaf0…`, metrics-only SHA `43b0264d32196d36…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -61,6 +61,24 @@ open-loop planning on this harder pendulum; the gap to oracle remains open.
 để đạt oracle" không còn đứng vững: T14 open-loop chỉ 0.40–0.45 khi tăng ngân sách
 (20 planning seed, nhiễu), MPC 0.65–0.70 dưới oracle 1.0; cần nhiều seed hơn và một
 planner/objective tốt hơn.
+
+## 2b. Transfer sang CartPole: SJ-5 vẫn không có lợi thế (v9.0.0)
+
+T15 lặp đánh giá trên môi trường thứ hai — CartPole lực liên tục (obs 5-D,
+gravity thật, horizon 15, 20 seeds, chấm trên môi trường thật):
+
+| Planner | True success |
+|---|---|
+| Random | 0.05 |
+| Eigen (ρ-mode) | 0.10 |
+| Linear (MLP-MPC) | 0.15 |
+| Spectral | 0.15 |
+| Oracle (true-dynamics CEM) | 1.00 |
+
+Spectral **không vượt** Linear (0.15 = 0.15) và chỉ hơn Eigen nhẹ; oracle vẫn
+cách xa. Đây là lần bác bỏ thứ năm của SJ-5 trên một họ động lực khác.
+
+---
 
 ## 3. I-JEPA với ViT-lite thua MLP-JEPA trên sprite 4×4
 

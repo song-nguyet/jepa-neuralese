@@ -162,3 +162,88 @@ impl Env for ObservablePendulum {
     fn obs_dim(&self) -> usize { 3 }
     fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
 }
+
+/// Continuous-force cart-pole: balance the pole upright near the origin.
+/// State: cart position/velocity and pole angle/angular velocity.
+/// Observation: [x, x_dot, sin θ, cos θ, θ_dot] (5-D); action is normalised
+/// force in [-1, 1] scaled by 10 N.
+#[derive(Clone)]
+pub struct CartPole {
+    x: f32,
+    x_dot: f32,
+    theta: f32,
+    theta_dot: f32,
+    dt: f32,
+}
+
+impl Default for CartPole {
+    fn default() -> Self { Self::new() }
+}
+
+impl CartPole {
+    pub fn new() -> Self {
+        CartPole { x: 0.0, x_dot: 0.0, theta: 0.0, theta_dot: 0.0, dt: 0.05 }
+    }
+
+    pub fn cart_dynamics(&self, action: f32) -> (f32, f32) {
+        // Standard Gym-style cart-pole equations (Euler integration).
+        let force = action.clamp(-1.0, 1.0) * 10.0;
+        let g = 9.8f32;
+        let masscart = 1.0f32;
+        let masspole = 0.1f32;
+        let total_mass = masscart + masspole;
+        let length = 0.5f32; // half pole length
+        let polemass_length = masspole * length;
+        let costheta = self.theta.cos();
+        let sintheta = self.theta.sin();
+        let temp = (force + polemass_length * self.theta_dot * self.theta_dot * sintheta) / total_mass;
+        let thetaacc = (g * sintheta - costheta * temp)
+            / (length * (4.0 / 3.0 - masspole * costheta * costheta / total_mass));
+        let xacc = temp - polemass_length * thetaacc * costheta / total_mass;
+        (xacc, thetaacc)
+    }
+}
+
+impl Env for CartPole {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.x = -0.1 + 0.2 * rng.next_f32();
+        self.x_dot = -0.1 + 0.2 * rng.next_f32();
+        self.theta = -0.05 + 0.1 * rng.next_f32();
+        self.theta_dot = -0.1 + 0.2 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let (xacc, thetaacc) = self.cart_dynamics(action);
+        self.x += self.dt * self.x_dot;
+        self.x_dot += self.dt * xacc;
+        self.theta += self.dt * self.theta_dot;
+        self.theta_dot += self.dt * thetaacc;
+        while self.theta > std::f32::consts::PI { self.theta -= 2.0 * std::f32::consts::PI; }
+        while self.theta < -std::f32::consts::PI { self.theta += 2.0 * std::f32::consts::PI; }
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor {
+        Tensor::from_vec(1, 5, vec![
+            self.x, self.x_dot, self.theta.sin(), self.theta.cos(), self.theta_dot,
+        ])
+    }
+    fn goal(&self) -> Vec<f32> { vec![0.0, 0.0, 0.0, 1.0, 0.0] }
+    fn goal_dist(&self) -> f32 {
+        5.0 * (self.x * self.x
+            + 0.1 * self.x_dot * self.x_dot
+            + 2.0 * (1.0 - self.theta.cos())
+            + 0.1 * self.theta_dot * self.theta_dot)
+    }
+    fn simulate(&self, actions: &[f32]) -> f32 {
+        let mut e = self.clone();
+        for &a in actions { e.step(a); }
+        e.goal_dist()
+    }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        let g = self.goal();
+        (0..5).map(|i| (r[i] - g[i]) * (r[i] - g[i])).sum()
+    }
+    fn obs_dim(&self) -> usize { 5 }
+    fn action_range(&self) -> (f32, f32) { (-1.0, 1.0) }
+}
