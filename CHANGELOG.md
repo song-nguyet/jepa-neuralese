@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v11.0.1] — 2026-12-30
+
+### Fixed
+- `jepa-core`: `version()` now uses `env!("CARGO_PKG_VERSION")` instead of the hardcoded `"1.4.0"`, so `jepa-cli help` reports the real release version. Regression test `version_matches_cargo_pkg`.
+
+### Changed
+- Version metadata synced to `11.0.1` (Python, four crates, Cargo.lock, CITATION, codemeta, zenodo, REPRO, README); schema stays `11.0.0`; telemetry unchanged.
+
 ## [v11.0.0] — 2026-12-30
 
 ### Added

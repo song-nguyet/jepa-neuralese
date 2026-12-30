@@ -16,5 +16,13 @@ pub mod spectral;
 pub mod tensor;
 
 pub fn version() -> &'static str {
-    "1.4.0"
+    env!("CARGO_PKG_VERSION")
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn version_matches_cargo_pkg() {
+        assert_eq!(super::version(), env!("CARGO_PKG_VERSION"));
+    }
 }

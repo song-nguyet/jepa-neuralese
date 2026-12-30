@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v11.0.0
+# REPRO — jepa-neuralese v11.0.1
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -9,7 +9,7 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release --offline               # 38 tests (AD, spectral, world, bench)
+cargo test --release --offline               # 39 tests (AD, spectral, world, bench)
 python3 -B -m unittest discover -s tests -v  # 16 tests (telemetry + studio + CLI + version/docs)
 ```
 
