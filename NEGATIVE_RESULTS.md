@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `587eeff128ceeaf0…`, metrics-only SHA `43b0264d32196d36…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `f965c81153f78208…`, metrics-only SHA `283409deed569a8b…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -67,7 +67,7 @@ planner/objective tốt hơn.
 T15 lặp đánh giá trên môi trường thứ hai — CartPole lực liên tục (obs 5-D,
 gravity thật, horizon 15, 20 seeds, chấm trên môi trường thật):
 
-| Planner | True success |
+| Planner (24×3) | True success |
 |---|---|
 | Random | 0.05 |
 | Eigen (ρ-mode) | 0.10 |
@@ -75,8 +75,9 @@ gravity thật, horizon 15, 20 seeds, chấm trên môi trường thật):
 | Spectral | 0.15 |
 | Oracle (true-dynamics CEM) | 1.00 |
 
-Spectral **không vượt** Linear (0.15 = 0.15) và chỉ hơn Eigen nhẹ; oracle vẫn
-cách xa. Đây là lần bác bỏ thứ năm của SJ-5 trên một họ động lực khác.
+Mở rộng v10.0.0 (cùng 20 seeds, horizon 15): budget lớn 96×6 cho Linear/Spectral/Eigen = `0.05/0.05/0.00`; MPC short_h=5 cho Linear/Spectral/Eigen/Oracle = `0.10/0.10/0.05/0.90`. Spectral **không vượt** Linear ở mọi chế độ; oracle mở đầu vẫn cách xa.
+
+Môi trường thứ ba **T16 SpringMass** (dao động phi tuyến `x''=-2x-0.2v-0.5x³+a`, goal x=0.5, horizon 25, 20 seeds): Random `0.20`, Linear = Spectral = Eigen `0.30`, Oracle `1.00` — không có lợi thế phổ. Đây là các lần bác bỏ thứ năm/sáu của SJ-5 trên các họ động lực khác.
 
 ---
 

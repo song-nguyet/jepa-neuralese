@@ -1,5 +1,8 @@
 # Brief — jepa-neuralese v8.0.0: Determinism & Claim Observatory
 
+> **Historical snapshot (v8.0.0).** Several metrics and claims below were later corrected in v8.0.3–v10.0.0 (planner start-state fix, real gravity pendulum, oracle CEM, held-out evaluation, 20 seeds, CartPole T15, SpringMass T16). See current `CLAIMS.md`, `artifacts/telemetry.json`, and `CHANGELOG.md`.
+
+
 - Ngày: 2026-12-24 · PM: Lan · Duyệt bởi: CEO Minh
 - Nguồn: `evolution/pending/jepa-neuralese-v8.md` (kế hoạch đã được người dùng duyệt)
 - Baseline: tag `v7.0.0`, commit `23bb4d4`, schema telemetry `7.0.0`, 15 task `T1..T14` (`T1,T2,T3,T4,T4b,T5,T6,T7,T8,T9,T10,T11,T12,T13,T14`), 23 Rust test + 7 Python test.

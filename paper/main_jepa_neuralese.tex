@@ -416,6 +416,11 @@ withdrawn. The remaining gap to oracle planning is open. Finally, T15 transfers
 the comparison to a continuous-force CartPole (5-D observation, horizon 15,
 20 seeds): oracle $1.0$, linear $0.15$, spectral $0.15$, eigen $0.10$, random
 $0.05$ (Table~\ref{tab:t15}); spectral again does not beat the linear planner.
+With a $96\times6$ budget the three learned planners drop to $0.05/0.05/0.00$,
+and receding MPC gives linear/spectral/eigen/oracle $0.10/0.10/0.05/0.90$.
+T16 transfers the test to a nonlinear spring-mass oscillator (goal $x=0.5$,
+horizon 25, 20 seeds): random $0.20$, linear $=$ spectral $=$ eigen $0.30$,
+oracle $1.0$ (Table~\ref{tab:t16}) — again no spectral advantage.
 
 \section{Direct test of SJ-1b}
 \label{sec:sj1b}

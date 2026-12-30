@@ -247,3 +247,50 @@ impl Env for CartPole {
     fn obs_dim(&self) -> usize { 5 }
     fn action_range(&self) -> (f32, f32) { (-1.0, 1.0) }
 }
+
+/// Nonlinear spring-mass-damper: x'' = -2 x - 0.2 v - 0.5 x^3 + action,
+/// action in [-2, 2], dt = 0.05. Observation [x, v] (2-D); goal is rest at x = 0.5
+/// (against the restoring spring), so a non-zero holding force is required.
+#[derive(Clone)]
+pub struct SpringMass {
+    x: f32,
+    v: f32,
+    dt: f32,
+}
+
+impl Default for SpringMass {
+    fn default() -> Self { Self::new() }
+}
+
+impl SpringMass {
+    pub fn new() -> Self { SpringMass { x: 0.0, v: 0.0, dt: 0.05 } }
+}
+
+impl Env for SpringMass {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.x = -1.0 + 2.0 * rng.next_f32();
+        self.v = -0.5 + 1.0 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-2.0, 2.0);
+        let acc = -2.0 * self.x - 0.2 * self.v - 0.5 * self.x * self.x * self.x + a;
+        self.x += self.dt * self.v;
+        self.v += self.dt * acc;
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor { Tensor::from_vec(1, 2, vec![self.x, self.v]) }
+    fn goal(&self) -> Vec<f32> { vec![0.5, 0.0] }
+    fn goal_dist(&self) -> f32 { 3.0 * (self.x - 0.5) * (self.x - 0.5) + 0.1 * self.v * self.v }
+    fn simulate(&self, actions: &[f32]) -> f32 {
+        let mut e = self.clone();
+        for &a in actions { e.step(a); }
+        e.goal_dist()
+    }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        3.0 * (r[0] - 0.5) * (r[0] - 0.5) + 0.1 * r[1] * r[1]
+    }
+    fn obs_dim(&self) -> usize { 2 }
+    fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
+}

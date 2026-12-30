@@ -1,5 +1,8 @@
 # Đặc tả Live Studio v8.0.0 — Determinism & Claim Observatory
 
+> **Historical snapshot (v8.0.0).** Several metrics and claims below were later corrected in v8.0.3–v10.0.0 (planner start-state fix, real gravity pendulum, oracle CEM, held-out evaluation, 20 seeds, CartPole T15, SpringMass T16). See current `CLAIMS.md`, `artifacts/telemetry.json`, and `CHANGELOG.md`.
+
+
 - Ngày: 2026-12-24 · Designer: Hà · Nhiệm vụ: T4 (phụ thuộc T1, T2)
 - Nguồn: `docs/company/jepa-v8-brief.md`, `evolution/pending/jepa-neuralese-v8.md`
 - Baseline: `docs/index.html` (5 tab), `artifacts/telemetry.json` (schema `7.0.0`, 15 task `T1..T14`), `CLAIMS.md` (SJ-1..5)

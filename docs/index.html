@@ -125,11 +125,12 @@
 <div class="view" id="v-planner" role="tabpanel" aria-labelledby="nav-planner">
   <div class="toolbar">
     <button class="btn green" id="plan-run">Chạy CEM</button>
+    <label style="font-size:11.5px;color:var(--muted)">Môi trường <select id="plan-env" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"><option value="pendulum">Pendulum</option><option value="cartpole">CartPole (lực liên tục)</option></select></label>
     <label style="font-size:11.5px;color:var(--muted)">Horizon <input id="hz" type="number" value="25" min="1" max="50" inputmode="numeric" style="width:52px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label>
     <span class="pill" id="plan-out">chưa chạy</span>
   </div>
   <div class="split">
-    <div class="card"><div class="card-hdr"><span>Pendulum · kéo để đổi mục tiêu</span></div><canvas id="plan-canvas" width="300" height="240" role="img" aria-label="Pendulum goal and CEM rollout; click to change goal"></canvas></div>
+    <div class="card"><div class="card-hdr"><span id="plan-title">Pendulum · kéo để đổi mục tiêu</span></div><canvas id="plan-canvas" width="300" height="240" role="img" aria-label="Pendulum or CartPole goal and CEM rollout; click to change goal"></canvas></div>
     <div class="card"><div class="card-hdr"><span>Bản đồ năng lượng latent (heatmap)</span></div><canvas id="heat-canvas" width="300" height="240" role="img" aria-label="Latent energy heatmap for the pendulum"></canvas></div>
   </div>
   <div class="card"><div class="card-hdr"><span>T5 · 5 planner + oracle cùng ngân sách CEM 24 mẫu × 3 vòng</span></div><div class="table-wrap" id="plan-compare"></div></div>
@@ -377,9 +378,74 @@ function drawHeat(){
   }
   hx.putImageData(img,0,0);
 }
-pc.onclick=e=>{const r=pc.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*2-1;goalTheta=Math.asin(Math.max(-1,Math.min(1,x)));drawHeat();drawPlanner(null);};
+function cartStep(st,a){
+  const x=st[0],xd=st[1],th=st[2],thd=st[3];
+  const force=Math.max(-1,Math.min(1,a))*10, g=9.8, mc=1.0, mp=0.1, tm=1.1, L=0.5, pml=0.05;
+  const ct=Math.cos(th), stt=Math.sin(th);
+  const temp=(force+pml*thd*thd*stt)/tm;
+  const thacc=(g*stt-ct*temp)/(L*(4/3-mp*ct*ct/tm));
+  const xacc=temp-pml*thacc*ct/tm;
+  return [x+xd*0.05, xd+xacc*0.05, th+thd*0.05, thd+thacc*0.05];
+}
+function cartCost(st){const x=st[0],xd=st[1],th=st[2],thd=st[3];return 5*(x*x+0.1*xd*xd+2*(1-Math.cos(th))+0.1*thd*thd);}
+function drawCartPole(rollout){
+  px.clearRect(0,0,pc.width,pc.height);px.fillStyle='#0b1220';px.fillRect(0,0,pc.width,pc.height);
+  const cx=pc.width/2, baseY=pc.height*0.72, sx=pc.width/9, sp=pc.height*0.30;
+  px.strokeStyle=COLOR.grid;px.beginPath();px.moveTo(20,baseY+16);px.lineTo(pc.width-20,baseY+16);px.stroke();
+  px.fillStyle=COLOR.amber;px.fillRect(cx-6,baseY-2,12,18);
+  if(rollout && rollout.length){
+    px.strokeStyle=COLOR.emerald;px.lineWidth=2;px.beginPath();
+    rollout.forEach((st,i)=>{const X=cx+st[0]*sx, Y=baseY-sp*Math.cos(st[2]);i?px.lineTo(X,Y):px.moveTo(X,Y);});px.stroke();
+    const st=rollout[rollout.length-1], X=cx+st[0]*sx, Y=baseY-sp*Math.cos(st[2]);
+    px.strokeStyle=COLOR.cyan;px.lineWidth=5;px.beginPath();px.moveTo(X,baseY);px.lineTo(X-sp*Math.sin(st[2]), baseY-sp*Math.cos(st[2]));px.stroke();
+  } else {
+    px.strokeStyle=COLOR.cyan;px.lineWidth=5;px.beginPath();px.moveTo(cx,baseY);px.lineTo(cx,baseY-sp);px.stroke();
+  }
+}
+function cartCem(H){
+  const samples=24, iters=3, elite=5;
+  let mean=Array(H).fill(0), std=Array(H).fill(0.5), best=null, bestCost=Infinity;
+  for(let it=0;it<iters;it++){
+    const cand=[];
+    for(let s=0;s<samples;s++){
+      const acts=[];
+      for(let t=0;t<H;t++){
+        const z=(Math.random()+Math.random()+Math.random()+Math.random()-2)/1.1547;
+        acts.push(Math.max(-1,Math.min(1,mean[t]+std[t]*z)));
+      }
+      let st=[0.12,0.0,0.08,0.0]; let c=0;
+      for(const a of acts){ st=cartStep(st,a); c+=cartCost(st); }
+      cand.push([c,acts]);
+    }
+    cand.sort((a,b)=>a[0]-b[0]);
+    if(cand[0][0]<bestCost){bestCost=cand[0][0];best=cand[0][1];}
+    for(let t=0;t<H;t++){
+      const v=cand.slice(0,elite).map(x=>x[1][t]);
+      mean[t]=v.reduce((a,b)=>a+b,0)/elite;
+      std[t]=Math.sqrt(v.reduce((a,b)=>a+(b-mean[t])**2,0)/elite)+1e-3;
+    }
+  }
+  let st=[0.12,0.0,0.08,0.0]; const rollout=[st];
+  for(const a of best){ st=cartStep(st,a); rollout.push(st); }
+  return {rollout, cost:cartCost(st)};
+}
+pc.onclick=e=>{
+  if($('plan-env').value==='cartpole') return;
+  const r=pc.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*2-1;goalTheta=Math.asin(Math.max(-1,Math.min(1,x)));drawHeat();drawPlanner(null);
+};
+$('plan-env').onchange=()=>{
+  const cart=$('plan-env').value==='cartpole';
+  $('plan-title').textContent=cart?'CartPole · lực liên tục':'Pendulum · kéo để đổi mục tiêu';
+  $('plan-out').textContent='chưa chạy';
+  if(cart) drawCartPole(null); else { drawPlanner(null); drawHeat(); }
+};
 $('plan-run').onclick=()=>{
   const H=+$('hz').value;
+  if($('plan-env').value==='cartpole'){
+    const r=cartCem(H); drawCartPole(r.rollout);
+    $('plan-out').textContent='final cost '+r.cost.toFixed(3)+(r.cost<0.2?' · success':'');
+    return;
+  }
   let th=-2.0,om=0.5;const rollout=[[th,om]];
   for(let t=0;t<H;t++){
     const a=wasm?wasm.cem_step(th,om,H,64):(Math.random()*4-2);

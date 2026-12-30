@@ -1,4 +1,4 @@
-use jepa_world::envs::{CartPole, Env, NoisyPendulum, ObservablePendulum, Pendulum};
+use jepa_world::envs::{CartPole, Env, NoisyPendulum, ObservablePendulum, Pendulum, SpringMass};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
 use jepa_core::tensor::Tensor;
@@ -202,4 +202,16 @@ fn cartpole_is_deterministic_and_bounded() {
     let obs = c.observe();
     assert_eq!(obs.cols, 5);
     assert_eq!(obs.rows, 1);
+}
+
+#[test]
+fn spring_mass_is_deterministic_and_bounded() {
+    let mut a = SpringMass::new();
+    a.reset(5);
+    let mut b = SpringMass::new();
+    b.reset(5);
+    assert_eq!(a.observe().data, b.observe().data);
+    for _ in 0..100 { a.step(0.5); }
+    assert!(a.observe().data.iter().all(|v| v.is_finite()));
+    assert!(a.goal_dist().is_finite() && a.goal_dist() >= 0.0);
 }

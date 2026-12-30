@@ -71,8 +71,11 @@ Pendulum ban đầu chỉ quan sát `[sin θ, cos θ]` — thiếu ω nên dự 
 ## Chương 13 — Sửa lỗi optimizer và SimCLR thật (v1.3)
 **Bài học quan trọng:** `Var` là Rc handle. Nếu optimizer thay thế phần tử trong `Vec<Var>` params, layer vẫn giữ Rc cũ → **mô hình không học**. v1.3 đưa giá trị leaf vào `RefCell` và dùng `Var::set_value`; regression test `adamw_updates_through_rc_clone`. SimCLR giờ là InfoNCE thật với negative in-batch. Mọi số v1.0–v1.2 về học bị thu hồi.
 
-## Chương 25 — T15: transfer SJ-5 sang CartPole (v9.0.0)
-Môi trường thứ hai `CartPole` (lực liên tục, gravity thật, obs 5-D `[x, x_dot, sinθ, cosθ, θ_dot]`, horizon 15, 20 seeds) kiểm tra SJ-5 ngoài họ con lắc: Random 0.05, Eigen 0.10, Linear 0.15, Spectral 0.15, Oracle 1.0 — spectral **không vượt** linear; SJ-5 tiếp tục không được ủng hộ.
+## Chương 25 — T15: transfer SJ-5 sang CartPole (v9.0.0, mở rộng v10.0.0)
+Môi trường thứ hai `CartPole` (lực liên tục, gravity thật, obs 5-D `[x, x_dot, sinθ, cosθ, θ_dot]`, horizon 15, 20 seeds) kiểm tra SJ-5 ngoài họ con lắc: Random 0.05, Eigen 0.10, Linear 0.15, Spectral 0.15, Oracle 1.0 — spectral **không vượt** linear; SJ-5 tiếp tục không được ủng hộ. v10.0.0 bổ sung budget 96×6 (Linear/Spectral/Eigen 0.05/0.05/0.00) và MPC short_h=5 (Linear/Spectral/Eigen/Oracle 0.10/0.10/0.05/0.90); Studio có toggle CartPole + CEM JS.
+
+## Chương 26 — T16: SpringMass phi tuyến (v10.0.0)
+Môi trường thứ ba `SpringMass` (`x''=-2x-0.2v-0.5x³+a`, goal x=0.5, obs 2-D, horizon 25, 20 seeds): Random 0.20, Linear = Spectral = Eigen 0.30, Oracle 1.00 — lại không có lợi thế phổ.
 
 ## Chương 12 — Tự tay kiểm chứng
 ```bash

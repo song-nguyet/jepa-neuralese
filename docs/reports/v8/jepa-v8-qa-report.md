@@ -1,5 +1,8 @@
 # QA Report — jepa-neuralese v8.0.0 (T7, độc lập)
 
+> **Historical snapshot (v8.0.0).** Several metrics and claims below were later corrected in v8.0.3–v10.0.0 (planner start-state fix, real gravity pendulum, oracle CEM, held-out evaluation, 20 seeds, CartPole T15, SpringMass T16). See current `CLAIMS.md`, `artifacts/telemetry.json`, and `CHANGELOG.md`.
+
+
 - Ngày review: 2026-12-26 · QA: Khoa · Baseline đối chiếu: tag `v7.0.0` (`23bb4d4`) · Đối tượng: `v8.0.0` (`62ed174`)
 - Phạm vi: AC-02/AC-03, AC-05/AC-06/AC-07, AC-08/AC-09, AC-10 + CI/release. Không sửa code, không commit/tag, không xoá file của workstream khác.
 

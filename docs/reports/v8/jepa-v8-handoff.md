@@ -1,5 +1,8 @@
 # Bàn giao — jepa-neuralese v8.0.0 (Công Ty Agents)
 
+> **Historical snapshot (v8.0.0).** Several metrics and claims below were later corrected in v8.0.3–v10.0.0 (planner start-state fix, real gravity pendulum, oracle CEM, held-out evaluation, 20 seeds, CartPole T15, SpringMass T16). See current `CLAIMS.md`, `artifacts/telemetry.json`, and `CHANGELOG.md`.
+
+
 ## Tóm tắt
 
 Dùng đội 6 phòng (CEO Minh, PM Lan, Researcher Vy, Designer Hà, Engineer Tuấn, QA Khoa) để đưa `jepa-neuralese` từ v7.0.0 lên **v8.0.0: Determinism & Claim Observatory**. Hai mục tiêu đạt: (1) `Pcg32::next_gauss` không còn phụ thuộc `libm` → telemetry bit-identical giữa Android/Termux và Ubuntu CI, **0 drift** trên toàn bộ 15 task; (2) Live Studio nâng từ 5 tab (đứng yên từ v1.1) lên **7 tab**, hiển thị đầy đủ bằng chứng T1–T14, CI bootstrap SJ-4 và đường cong planning.

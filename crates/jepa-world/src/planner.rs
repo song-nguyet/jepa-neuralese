@@ -77,7 +77,7 @@ pub fn oracle_plan<E: Env>(env: &E, horizon: usize, samples: usize, seed: u64) -
 }
 
 /// Model-based CEM planner. `model=None` means pixel/raw rollout via env clone.
-pub fn cem_plan<E: Env, M: Model>(
+pub fn cem_plan<E: Env, M: Model + ?Sized>(
     env: &E,
     model: &M,
     horizon: usize,

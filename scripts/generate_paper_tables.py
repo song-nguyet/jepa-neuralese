@@ -28,6 +28,7 @@ PRETTY = {
     "T13": "50-seed bootstrap/null statistical test of SJ-4",
     "T14": "CEM budget scaling curve (T14)",
     "T15": "Transfer to continuous-force CartPole (T15)",
+    "T16": "Transfer to nonlinear SpringMass oscillator (T16)",
 }
 
 
