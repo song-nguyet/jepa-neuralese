@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `239aa5b26ff4f5ac…`, metrics-only SHA `1f522b74471bb6d9…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `38163e3539d0ee9d…`, metrics-only SHA `1c70683248ef5f9b…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -67,13 +67,13 @@ planner/objective tốt hơn.
 `train_vit_jepa` dùng patch 2×2 của ảnh 8×8, `sample_multiblock` (1 block trên lưới
 4×4), target encoder EMA, 24 epoch/seed:
 
-| | ViT-I-JEPA (v8.0) | MLP-JEPA |
+| | ViT-I-JEPA (20 seeds) | MLP-JEPA (20 seeds) |
 |---|---|---|
-| linear probe | 0.339 ± 0.061 (~chance 0.25; v7: 0.296 ± 0.052) | 0.890 ± 0.136 |
-| effective rank | 1.351 ± 0.388 (gần collapse / phương sai lớn; v7: 1.067 ± 0.031) | > 1 |
-| invariance | 0.383 ± 0.088 (v7: 0.410 ± 0.116) | 0.713 ± 0.016 |
+| linear probe | 0.322 ± 0.060 (~chance 0.25) | 0.791 ± 0.155 |
+| effective rank | 1.172 ± 0.224 (gần collapse; v7 5-seed: 1.067 ± 0.031) | > 1 |
+| invariance | 0.314 ± 0.122 (v7 5-seed: 0.410 ± 0.116) | 0.703 ± 0.035 |
 
-Dịch chuyển `v7→v8` của `vit_er` / `vit_probe` phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`), không phải cải thiện thực chất của ViT-lite.
+ViT-lite vẫn học kém hơn MLP-JEPA; phương sai `VitLite` cao (các run 5-seed ở v7/v8 lệch mạnh), nên số 20-seed ở v8.3.0 đáng tin hơn.
 
 **Bài học:** multi-block masking với ViT là ý tưởng hay ở quy mô ImageNet, nhưng trên
 lưới 4×4 nó loại bỏ quá nhiều tín hiệu; capacity và số patch quá nhỏ để học biểu diễn
@@ -85,7 +85,7 @@ có ích. Đây là negative result có giá trị cho SJ-2: collapse xảy ra t
 
 `z` được inference thật bằng 16 bước reverse-mode GD trên
 `E = Σ‖P([s_x|z])−s_y‖² + λ‖z‖²`, với predictor Ridge và cột `z` khởi tạo tất định.
-Trên 5 seed (held-out suffix, v8.1.3), góc tới hướng canonical ρ thấp là 0.628 ± 0.390 rad — gợi ý nhưng không kết luận.
+Trên 20 seed (held-out suffix, v8.1.3/v8.3.0), góc tới hướng canonical ρ thấp là 0.821 ± 0.389 rad — gợi ý yếu nhưng không kết luận.
 
 T13 lặp với **50 seed**, 2000 bootstrap resamples và null = hướng ngẫu nhiên:
 
@@ -101,17 +101,16 @@ T13 lặp với **50 seed**, 2000 bootstrap resamples và null = hướng ngẫu
 
 ---
 
-## 5. T1 — JEPA không thắng về invariance
+## 5. T1 — JEPA không thắng baseline nào (20 seeds)
 
-Sau khi sửa lỗi optimizer (mục 5), T1 phân biệt được ba phương pháp:
+Sau khi sửa lỗi optimizer (mục 5), T1 phân biệt được ba phương pháp (20 seeds, v8.3.0):
 
 | | JEPA | SimCLR (InfoNCE) | MAE |
 |---|---|---|---|
-| invariance | 0.713 | **0.725** | 0.717 |
-| linear probe | **0.890** | 0.885 | 0.821 |
+| invariance | 0.703 | **0.710** | 0.703 |
+| linear probe | 0.791 | **0.854** | 0.779 |
 
-JEPA có probe cao nhất nhưng **SimCLR bất biến nhất**. Không có bằng chứng JEPA vượt
-hai baseline trên task này.
+**SimCLR cao nhất cả invariance lẫn linear probe**; JEPA không vượt baseline nào.
 
 ---
 

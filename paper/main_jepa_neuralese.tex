@@ -270,7 +270,7 @@ operator, so they coincide.
 SJ-1 is checked in \texttt{tests/spectral.rs} against a known linear mixing
 matrix and against the identity pair; the analytic identity case is exact to
 $5\times10^{-3}$. SJ-3 is checked in T4 against the analytic linearisation of
-the pendulum at its stable equilibrium: relative error $0.0028$ ($<5\%$ gate) with gravity torque $a-0.5\sin(\theta)$.
+the pendulum at its stable equilibrium: relative error $0.0024$ ($<5\%$ gate) with gravity torque $a-0.5\sin(\theta)$.
 Table~\ref{tab:t4} (generated) gives the full numbers.
 
 \section{Residual latents and SJ-4}
@@ -301,7 +301,7 @@ The proper reference is the target canonical direction with the smallest
 $\rho$, obtained by $\mathtt{canonical\_directions}(S_x,S_y)$ (right singular
 vectors of the whitened cross-covariance mapped back through $\Sigma_{yy}^{1/2}$).
 We compare the leading direction of inferred $z$ to that vector by principal
-angles. On five seeds with a held-out suffix (Table~\ref{tab:t4b}) the angle was $0.628\pm0.390$ rad,
+angles. On twenty seeds with a held-out suffix (Table~\ref{tab:t4b}) the angle was $0.821\pm0.389$ rad,
 which looked suggestive. T13 therefore ran a larger, principled test: 50 seeds,
 2000 deterministic bootstrap resamples for a 95\% CI, and a null distribution
 from random directions in the same 2-D space. On the held-out suffix the mean
@@ -422,9 +422,9 @@ spectrum of the true content variables. T9 makes this measurable: sprite
 batches carry explicit content $(c,\text{ox},\text{oy})$ encoded as one-hot
 class plus normalised offsets. We train JEPA on those exact batches, compute
 $\rho$ between the learned embeddings and content, and compare with CCA of raw
-pixels and content. On a held-out content batch, the top-four sums are
-$3.9556\pm0.0196$ (learned) versus $3.9881\pm0.0007$ (oracle), a gap of $0.0325$
-out of $4$ (Table~\ref{tab:t9}).
+pixels and content. On a held-out content batch (20 seeds), the top-four sums
+are $3.9559\pm0.0215$ (learned) versus $3.9881\pm0.0005$ (oracle), a gap of
+$0.0321$ out of $4$ (Table~\ref{tab:t9}).
 This is \emph{weak support on a synthetic toy}: it does not imply the claim
 for natural images or large models.
 
@@ -448,15 +448,15 @@ We record four results that did \emph{not} work:
 \begin{enumerate}
   \item SJ-5 refuted four ways (Section~\ref{sec:sj5}).
   \item A ViT-lite I-JEPA with multi-block masks underperforms a tiny MLP JEPA
-        on $4\times4$ sprites: probe $0.339\pm0.061$ ($\approx$ chance) and
-        effective rank $1.351\pm0.388$ in v8 (vs $0.296$ and $1.067$ in v7;
-        the 5-seed variance is high, escape rate $3/25$). Masking too
-        aggressively on a 16-patch grid removes the signal.
+        on $4\times4$ sprites (20 seeds): probe $0.322\pm0.060$ ($\approx$
+        chance) and effective rank $1.172\pm0.224$ vs MLP-JEPA probe
+        $0.791\pm0.155$. Masking too aggressively on a 16-patch grid removes
+        the signal.
   \item SJ-4 is refuted by a 50-seed bootstrap/null test: inferred residual
         latents carry signal but do not align with low-$\rho$ directions
         beyond chance.
-  \item On T1, SimCLR is more invariant than JEPA ($0.725$ vs $0.713$), though
-        JEPA has the best linear probe ($0.890$).
+  \item On T1 (20 seeds), SimCLR wins both invariance ($0.710$ vs JEPA $0.703$)
+        and linear probe ($0.854$ vs JEPA $0.791$, MAE $0.779$).
 \end{enumerate}
 
 A fifth lesson is methodological: versions $v1.0.0$--$v1.2.0$ contained a real

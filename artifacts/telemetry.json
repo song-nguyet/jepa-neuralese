@@ -3,89 +3,89 @@
   "tasks": {
     "T1": {
       "metrics": {
-        "jepa_invariance_mean": 0.7128204,
-        "jepa_invariance_std": 0.015916336,
-        "jepa_probe_mean": 0.89,
-        "jepa_probe_std": 0.13564661,
-        "mae_invariance_mean": 0.71731937,
-        "mae_invariance_std": 0.014949207,
-        "mae_probe_mean": 0.821,
-        "mae_probe_std": 0.062880844,
-        "simclr_invariance_mean": 0.7251393,
-        "simclr_invariance_std": 0.015584876,
-        "simclr_probe_mean": 0.88500005,
-        "simclr_probe_std": 0.10917877,
-        "vit_er_mean": 1.3514278,
-        "vit_er_std": 0.3875386,
-        "vit_invariance_mean": 0.3829003,
-        "vit_invariance_std": 0.088128164,
-        "vit_probe_mean": 0.33900002,
-        "vit_probe_std": 0.061188236
+        "jepa_invariance_mean": 0.70273215,
+        "jepa_invariance_std": 0.03468953,
+        "jepa_probe_mean": 0.79075,
+        "jepa_probe_std": 0.1549861,
+        "mae_invariance_mean": 0.70309025,
+        "mae_invariance_std": 0.041148756,
+        "mae_probe_mean": 0.77875,
+        "mae_probe_std": 0.15215021,
+        "simclr_invariance_mean": 0.71003896,
+        "simclr_invariance_std": 0.027300233,
+        "simclr_probe_mean": 0.85424995,
+        "simclr_probe_std": 0.16384654,
+        "vit_er_mean": 1.171622,
+        "vit_er_std": 0.22445725,
+        "vit_invariance_mean": 0.3139861,
+        "vit_invariance_std": 0.12165203,
+        "vit_probe_mean": 0.32224995,
+        "vit_probe_std": 0.05988479
       },
       "metadata": {
       },
-      "wall_clock_ms": 4760.398
+      "wall_clock_ms": 19595.747
     },
     "T2": {
       "metrics": {
-        "collapse_entropy_mean": 1.6015441,
-        "collapse_entropy_std": 0.110754885,
+        "collapse_entropy_mean": 1.5919669,
+        "collapse_entropy_std": 0.09894585,
         "diverged_count": 0,
-        "effective_rank_mean": 4.9899716,
-        "effective_rank_std": 0.51971847,
+        "effective_rank_mean": 4.9371285,
+        "effective_rank_std": 0.47750038,
         "knn_mean": 1,
         "knn_std": 0,
-        "linear_probe_mean": 0.6980001,
-        "linear_probe_std": 0.16476044
+        "linear_probe_mean": 0.81875,
+        "linear_probe_std": 0.15861017
       },
       "metadata": {
       },
-      "wall_clock_ms": 190.367
+      "wall_clock_ms": 859.581
     },
     "T3": {
       "metrics": {
-        "future_latent_mse_mean": 2.250388,
-        "future_latent_mse_std": 0.5553821,
-        "linear_probe_mean": 0.390625,
-        "linear_probe_std": 0.04941059
+        "future_latent_mse_mean": 2.0089786,
+        "future_latent_mse_std": 0.5301035,
+        "linear_probe_mean": 0.40546876,
+        "linear_probe_std": 0.057298176
       },
       "metadata": {
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 68.610
+      "wall_clock_ms": 302.634
     },
     "T4": {
       "metrics": {
         "analytic_rho": 0.995,
-        "relative_error_mean": 0.0027945533,
-        "relative_error_std": 0.0008377883,
-        "rho_leading_mean": 0.99602044,
-        "rho_leading_std": 0.0027175879,
+        "relative_error_mean": 0.0023725494,
+        "relative_error_std": 0.0017382526,
+        "rho_leading_mean": 0.99504185,
+        "rho_leading_std": 0.002926171,
         "sj3_gate_pass": 1
       },
       "metadata": {
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.617
+      "wall_clock_ms": 2.064
     },
     "T4b": {
       "metrics": {
-        "lowrho_angle_mean": 0.62767124,
-        "lowrho_angle_std": 0.38951278,
-        "principal_angle_mean": 0.73026097,
-        "principal_angle_std": 0.30743495,
+        "lowrho_angle_mean": 0.8214016,
+        "lowrho_angle_std": 0.388749,
+        "principal_angle_mean": 0.86899817,
+        "principal_angle_std": 0.3487901,
         "sj4_exploratory": 1,
-        "z_norm_mean": 0.24632785,
-        "z_norm_std": 0.10944949
+        "z_norm_mean": 0.3535869,
+        "z_norm_std": 0.18787743
       },
       "metadata": {
         "d": "16",
         "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "z_inference": "16 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 1.870
+      "wall_clock_ms": 7.111
     },
     "T5": {
       "metrics": {
@@ -143,7 +143,7 @@
         "seeds": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 65.300
+      "wall_clock_ms": 65.415
     },
     "T6": {
       "metrics": {
@@ -166,7 +166,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 34.437
+      "wall_clock_ms": 34.337
     },
     "T7": {
       "metrics": {
@@ -190,7 +190,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 40.308
+      "wall_clock_ms": 40.134
     },
     "T8": {
       "metrics": {
@@ -210,22 +210,22 @@
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 45.588
+      "wall_clock_ms": 45.713
     },
     "T9": {
       "metrics": {
-        "learned_rho_sum_top4_mean": 3.9556146,
-        "learned_rho_sum_top4_std": 0.01958888,
-        "oracle_rho_sum_top4_mean": 3.9880936,
-        "oracle_rho_sum_top4_std": 0.00073440355,
-        "rho_gap_mean": 0.032479428,
-        "rho_gap_std": 0.019133853
+        "learned_rho_sum_top4_mean": 3.9559422,
+        "learned_rho_sum_top4_std": 0.021457793,
+        "oracle_rho_sum_top4_mean": 3.9880779,
+        "oracle_rho_sum_top4_std": 0.00045404647,
+        "rho_gap_mean": 0.032135643,
+        "rho_gap_std": 0.021322273
       },
       "metadata": {
         "content": "one-hot class(4) + normalized position(2)",
         "evaluation": "held-out content batch (encoder trained on a disjoint batch)"
       },
-      "wall_clock_ms": 189.239
+      "wall_clock_ms": 844.933
     },
     "T10": {
       "metrics": {
@@ -245,7 +245,7 @@
         "model": "LiftedModel (fixed across metrics)",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 48.936
+      "wall_clock_ms": 39.902
     },
     "T11": {
       "metrics": {
@@ -265,7 +265,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2) for all planners"
       },
-      "wall_clock_ms": 161.670
+      "wall_clock_ms": 143.360
     },
     "T12": {
       "metrics": {
@@ -287,7 +287,7 @@
         "rmse_evaluation": "held-out last horizon (model fit on prefix)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 145.790
+      "wall_clock_ms": 137.695
     },
     "T13": {
       "metrics": {
@@ -306,7 +306,7 @@
         "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 23.622
+      "wall_clock_ms": 18.439
     },
     "T14": {
       "metrics": {
@@ -330,7 +330,7 @@
         "model": "LiftedModel (EDMD)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 3600.643
+      "wall_clock_ms": 2476.950
     }
   }
 }

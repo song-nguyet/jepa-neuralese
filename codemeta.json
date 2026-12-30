@@ -3,8 +3,8 @@
   "@type": "SoftwareSourceCode",
   "identifier": "jepa-neuralese",
   "name": "JEPA-Neuralese",
-  "version": "8.2.0",
-  "description": "Reproducible pocket JEPA lab (v8.2.0, schema 8.0.0): CCA/Koopman spectral predictors (SJ-1–SJ-3), collapse spectra, video tube masking, VitLite negative result, SJ-4 refuted (50 seeds), and EDMD-lifted CEM planning on a gravity pendulum (0.2 open-loop at 192x10, below oracle 1.0). Formal model on synthetic systems, not empirical neuralese evidence; learning numbers from v1.0.0-v1.2.0 are withdrawn (optimizer bug fixed in v1.3.0).",
+  "version": "8.3.0",
+  "description": "Reproducible pocket JEPA lab (v8.3.0, schema 8.0.0): CCA/Koopman spectral predictors (SJ-1–SJ-3), collapse spectra, video tube masking, VitLite negative result, SJ-4 refuted (50 seeds), and EDMD-lifted CEM planning on a gravity pendulum (0.2 open-loop at 192x10, below oracle 1.0). Formal model on synthetic systems, not empirical neuralese evidence; learning numbers from v1.0.0-v1.2.0 are withdrawn (optimizer bug fixed in v1.3.0).",
   "license": "https://spdx.org/licenses/MIT",
   "author": [
     {
