@@ -39,7 +39,7 @@ Collapse ⇔ phổ dồn về 0. Predictor trên `(h_t,h_{t+1})` = EDMD. `spectr
 Đường cong ngân sách với EDMD lifted model trên pendulum gravity thật: open-loop CEM 24×3 → 0.6, 96×6 → 0.4, **192×10 → 0.2**; receding MPC 0.8 ở mọi budget; oracle 1.0. Claim cũ "192×10 = 1.0 = oracle" bị rút lại — world model SJ-3 khả dụng nhưng ngân sách này **chưa đủ** khép khoảng cách tới oracle; không cần metric ρ đặc biệt.
 
 ## Chương 23 — T13: SJ-4 bị bác bỏ có thống kê (v6.0)
-5 seed là không đủ. T13 chạy 50 seed + 2000 bootstrap resamples + null hướng ngẫu nhiên (pendulum gravity thật v8.1.0): góc **0.894**, CI95 **[0.780, 1.002]**, null **0.862**, z thắng null **48%** (< 50%). `z_norm=0.271` → z mang tín hiệu nhưng **không căn chỉnh** với low-ρ. SJ-4 bị bác bỏ, không còn "inconclusive".
+5 seed là không đủ. T13 chạy 50 seed + 2000 bootstrap resamples + null hướng ngẫu nhiên (pendulum gravity thật v8.1.0, held-out suffix v8.1.3): góc **0.921**, CI95 **[0.805, 1.037]**, null **0.904**, z thắng null **46%** (< 50%). `z_norm=0.344` → z mang tín hiệu nhưng **không căn chỉnh** với low-ρ. SJ-4 bị bác bỏ, không còn "inconclusive".
 
 ## Chương 22 — T12: ngân sách CEM và model (sửa v8.0.3 + v8.1.0)
 T12 đổi ngân sách CEM (24×3 → 96×6) và model (Linear vs EDMD Lifted), luôn chấm bằng môi trường thật: Linear 0.0 → 0.2; Lifted 0.2 → 0.2; oracle 1.0. RMSE lifted held-out 1 bước 0.0082 → 25 bước 0.0990 (~12×). Với 5 seed rời rạc, không kết luận đơn giản budget hay model là nút thắt duy nhất.

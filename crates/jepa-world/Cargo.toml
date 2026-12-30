@@ -1,6 +1,6 @@
 [package]
 name = "jepa-world"
-version = "8.1.2"
+version = "8.1.3"
 edition = "2021"
 description = "Deterministic toy worlds (pendulum, grid, particles) and latent CEM planners for pocket JEPA"
 license = "MIT"

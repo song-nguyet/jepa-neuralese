@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 4939.236
+      "wall_clock_ms": 4878.946
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 210.857
+      "wall_clock_ms": 186.233
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 82.979
+      "wall_clock_ms": 68.987
     },
     "T4": {
       "metrics": {
@@ -68,23 +68,24 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 0.713
+      "wall_clock_ms": 0.679
     },
     "T4b": {
       "metrics": {
-        "lowrho_angle_mean": 0.7246691,
-        "lowrho_angle_std": 0.4432679,
-        "principal_angle_mean": 0.8783921,
-        "principal_angle_std": 0.4518909,
+        "lowrho_angle_mean": 0.62767124,
+        "lowrho_angle_std": 0.38951278,
+        "principal_angle_mean": 0.73026097,
+        "principal_angle_std": 0.30743495,
         "sj4_exploratory": 1,
-        "z_norm_mean": 0.22904558,
-        "z_norm_std": 0.07787064
+        "z_norm_mean": 0.24632785,
+        "z_norm_std": 0.10944949
       },
       "metadata": {
         "d": "16",
+        "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "z_inference": "16 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 4.754
+      "wall_clock_ms": 2.044
     },
     "T5": {
       "metrics": {
@@ -142,7 +143,7 @@
         "seeds": "0,1,2,3,4",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 18.211
+      "wall_clock_ms": 20.238
     },
     "T6": {
       "metrics": {
@@ -165,7 +166,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 10.312
+      "wall_clock_ms": 7.264
     },
     "T7": {
       "metrics": {
@@ -189,7 +190,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 10.926
+      "wall_clock_ms": 8.806
     },
     "T8": {
       "metrics": {
@@ -209,7 +210,7 @@
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 12.039
+      "wall_clock_ms": 10.284
     },
     "T9": {
       "metrics": {
@@ -224,7 +225,7 @@
         "content": "one-hot class(4) + normalized position(2)",
         "evaluation": "held-out content batch (encoder trained on a disjoint batch)"
       },
-      "wall_clock_ms": 212.164
+      "wall_clock_ms": 212.218
     },
     "T10": {
       "metrics": {
@@ -244,7 +245,7 @@
         "model": "LiftedModel (fixed across metrics)",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 11.129
+      "wall_clock_ms": 9.168
     },
     "T11": {
       "metrics": {
@@ -264,7 +265,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2) for all planners"
       },
-      "wall_clock_ms": 30.070
+      "wall_clock_ms": 30.441
     },
     "T12": {
       "metrics": {
@@ -286,25 +287,26 @@
         "rmse_evaluation": "held-out last horizon (model fit on prefix)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 33.234
+      "wall_clock_ms": 30.693
     },
     "T13": {
       "metrics": {
-        "angle_ci95_hi": 1.0023543,
-        "angle_ci95_lo": 0.7803773,
-        "angle_mean": 0.89387155,
-        "angle_std": 0.41235146,
-        "beat_null_fraction": 0.48,
+        "angle_ci95_hi": 1.0365599,
+        "angle_ci95_lo": 0.80477023,
+        "angle_mean": 0.9212458,
+        "angle_std": 0.43280068,
+        "beat_null_fraction": 0.46,
         "n_seeds": 50,
-        "null_angle_mean": 0.86171144,
-        "null_angle_std": 0.41558057,
-        "z_norm_mean": 0.27097455,
-        "z_norm_std": 0.09643369
+        "null_angle_mean": 0.9042522,
+        "null_angle_std": 0.43073964,
+        "z_norm_mean": 0.34429368,
+        "z_norm_std": 0.19465402
       },
       "metadata": {
+        "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 40.681
+      "wall_clock_ms": 26.085
     },
     "T14": {
       "metrics": {
@@ -328,7 +330,7 @@
         "model": "LiftedModel (EDMD)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 599.932
+      "wall_clock_ms": 634.946
     }
   }
 }

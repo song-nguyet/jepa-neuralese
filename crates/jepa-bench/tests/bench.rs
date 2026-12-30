@@ -35,6 +35,10 @@ fn smoke_tasks_produce_finite_telemetry() {
     assert!(t9.metadata.get("evaluation").map(|v| v.contains("held-out")).unwrap_or(false));
     let t12 = results.iter().find(|r| r.name == "T12").unwrap();
     assert!(t12.metadata.get("rmse_evaluation").map(|v| v.contains("held-out")).unwrap_or(false));
+    for name in ["T4b", "T13"] {
+        let task = results.iter().find(|r| r.name == name).unwrap();
+        assert!(task.metadata.get("evaluation").map(|v| v.contains("held-out")).unwrap_or(false), "{name} should use held-out evaluation");
+    }
 }
 
 #[test]

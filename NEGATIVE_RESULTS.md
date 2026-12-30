@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `f214747826b7c25d…`, metrics-only SHA `5f3d583b8235f7e7…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -86,17 +86,17 @@ có ích. Đây là negative result có giá trị cho SJ-2: collapse xảy ra t
 
 `z` được inference thật bằng 16 bước reverse-mode GD trên
 `E = Σ‖P([s_x|z])−s_y‖² + λ‖z‖²`, với predictor Ridge và cột `z` khởi tạo tất định.
-Trên 5 seed, góc tới hướng canonical ρ thấp là 0.725 ± 0.443 rad — gợi ý nhưng không kết luận.
+Trên 5 seed (held-out suffix, v8.1.3), góc tới hướng canonical ρ thấp là 0.628 ± 0.390 rad — gợi ý nhưng không kết luận.
 
 T13 lặp với **50 seed**, 2000 bootstrap resamples và null = hướng ngẫu nhiên:
 
 | Thước đo | Giá trị |
 |---|---|
-| Góc trung bình | 0.894 rad |
-| CI 95% | [0.780, 1.002] |
-| Null (ngẫu nhiên) | 0.862 rad |
-| Tỉ lệ z thắng null | 48% (< 50%) |
-| `z_norm` | 0.271 |
+| Góc trung bình | 0.921 rad |
+| CI 95% | [0.805, 1.037] |
+| Null (ngẫu nhiên) | 0.904 rad |
+| Tỉ lệ z thắng null | 46% (< 50%) |
+| `z_norm` | 0.344 |
 
 `z` có tín hiệu nhưng **không căn chỉnh tốt hơn ngẫu nhiên** → SJ-4 bị bác bỏ trên pendulum tổng hợp.
 

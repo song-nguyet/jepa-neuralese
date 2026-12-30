@@ -1,7 +1,7 @@
 {
   "schema_version": "8.0.0",
   "source_schema_version": "8.0.0",
-  "telemetry_sha256": "5f3d583b8235f7e72737896a8270308f86fced2d98f2e6bdad80fbc0c7138171",
+  "telemetry_sha256": "476bfa4bfab59ae30b19432c567dfa322bc804a5f35ee86c698c280e9812eef7",
   "seeds": [
     0,
     1,
@@ -121,7 +121,7 @@
     "status": "Bị bác bỏ (50 seed)",
     "label": "Bị bác bỏ (50 seed)",
     "claim": "z của EB-JEPA căn chỉnh với không gian con ρ thấp",
-    "evidence": "T13.angle_mean=0.894, CI95=[0.780,1.002], T13.null_angle_mean=0.862, T13.beat_null_fraction=0.48",
+    "evidence": "T13.angle_mean=0.921, CI95=[0.805,1.037], T13.null_angle_mean=0.904, T13.beat_null_fraction=0.46",
     "evidence_refs": [
       "T13.angle_mean",
       "T13.angle_ci95_lo",
@@ -130,27 +130,27 @@
       "T13.beat_null_fraction",
       "T13.n_seeds"
     ],
-    "limits": "Bị bác bỏ (50 seed) trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (48% < 50%), CI chứa null. Rút lại trạng thái \"inconclusive\" của v1.7",
-    "angle_mean": 0.89387155,
-    "angle_std": 0.41235146,
-    "ci95_lo": 0.7803773,
-    "ci95_hi": 1.0023543,
+    "limits": "Bị bác bỏ (50 seed) trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (46% < 50%), CI chứa null. Đánh giá held-out suffix từ v8.1.3",
+    "angle_mean": 0.9212458,
+    "angle_std": 0.43280068,
+    "ci95_lo": 0.80477023,
+    "ci95_hi": 1.0365599,
     "ci95": [
-      0.7803773,
-      1.0023543
+      0.80477023,
+      1.0365599
     ],
-    "null_angle_mean": 0.86171144,
-    "null_angle_std": 0.41558057,
+    "null_angle_mean": 0.9042522,
+    "null_angle_std": 0.43073964,
     "null_in_ci": true,
-    "beat_null_fraction": 0.48,
+    "beat_null_fraction": 0.46,
     "beat_null_threshold": 0.5,
     "n_seeds": 50,
     "n_bootstrap_resamples": 2000,
     "resamples": 2000,
     "null_type": "random-direction null",
     "test": "50-seed bootstrap + random-direction null",
-    "z_norm_mean": 0.27097455,
-    "z_norm_std": 0.09643369
+    "z_norm_mean": 0.34429368,
+    "z_norm_std": 0.19465402
   },
   "SJ-5": {
     "id": "SJ-5",
@@ -177,37 +177,37 @@
     ]
   },
   "sj4_bootstrap_ci": {
-    "angle_mean": 0.89387155,
-    "angle_std": 0.41235146,
-    "ci95_lo": 0.7803773,
-    "ci95_hi": 1.0023543,
+    "angle_mean": 0.9212458,
+    "angle_std": 0.43280068,
+    "ci95_lo": 0.80477023,
+    "ci95_hi": 1.0365599,
     "ci95": [
-      0.7803773,
-      1.0023543
+      0.80477023,
+      1.0365599
     ],
-    "null_angle_mean": 0.86171144,
-    "null_angle_std": 0.41558057,
+    "null_angle_mean": 0.9042522,
+    "null_angle_std": 0.43073964,
     "null_in_ci": true,
-    "beat_null_fraction": 0.48,
+    "beat_null_fraction": 0.46,
     "beat_null_threshold": 0.5,
     "n_seeds": 50,
     "n_bootstrap_resamples": 2000,
     "resamples": 2000,
     "null_type": "random-direction null",
     "test": "50-seed bootstrap + random-direction null",
-    "z_norm_mean": 0.27097455,
-    "z_norm_std": 0.09643369,
+    "z_norm_mean": 0.34429368,
+    "z_norm_std": 0.19465402,
     "verdict": "refuted",
     "label": "Bị bác bỏ (50 seed)"
   },
   "sj4_exploratory": {
     "label": "exploratory (5 seeds, T4b — không dùng để kết luận SJ-4)",
-    "lowrho_angle_mean": 0.7246691,
-    "lowrho_angle_std": 0.4432679,
-    "principal_angle_mean": 0.8783921,
-    "principal_angle_std": 0.4518909,
-    "z_norm_mean": 0.22904558,
-    "z_norm_std": 0.07787064,
+    "lowrho_angle_mean": 0.62767124,
+    "lowrho_angle_std": 0.38951278,
+    "principal_angle_mean": 0.73026097,
+    "principal_angle_std": 0.30743495,
+    "z_norm_mean": 0.24632785,
+    "z_norm_std": 0.10944949,
     "sj4_exploratory": 1,
     "limits": "v1.1: z inference thật (16 bước GD), không còn stub"
   },
@@ -417,16 +417,17 @@
     },
     "T4b": {
       "metrics": {
-        "lowrho_angle_mean": 0.7246691,
-        "lowrho_angle_std": 0.4432679,
-        "principal_angle_mean": 0.8783921,
-        "principal_angle_std": 0.4518909,
+        "lowrho_angle_mean": 0.62767124,
+        "lowrho_angle_std": 0.38951278,
+        "principal_angle_mean": 0.73026097,
+        "principal_angle_std": 0.30743495,
         "sj4_exploratory": 1,
-        "z_norm_mean": 0.22904558,
-        "z_norm_std": 0.07787064
+        "z_norm_mean": 0.24632785,
+        "z_norm_std": 0.10944949
       },
       "metadata": {
         "d": "16",
+        "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "z_inference": "16 GD steps on E(s_x,s_y,z)"
       }
     },
@@ -626,18 +627,19 @@
     },
     "T13": {
       "metrics": {
-        "angle_ci95_hi": 1.0023543,
-        "angle_ci95_lo": 0.7803773,
-        "angle_mean": 0.89387155,
-        "angle_std": 0.41235146,
-        "beat_null_fraction": 0.48,
+        "angle_ci95_hi": 1.0365599,
+        "angle_ci95_lo": 0.80477023,
+        "angle_mean": 0.9212458,
+        "angle_std": 0.43280068,
+        "beat_null_fraction": 0.46,
         "n_seeds": 50,
-        "null_angle_mean": 0.86171144,
-        "null_angle_std": 0.41558057,
-        "z_norm_mean": 0.27097455,
-        "z_norm_std": 0.09643369
+        "null_angle_mean": 0.9042522,
+        "null_angle_std": 0.43073964,
+        "z_norm_mean": 0.34429368,
+        "z_norm_std": 0.19465402
       },
       "metadata": {
+        "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "test": "50-seed bootstrap + random-direction null"
       }
     },
@@ -667,7 +669,7 @@
   },
   "meta": {
     "schema_version": "8.0.0",
-    "telemetry_sha256": "5f3d583b8235f7e72737896a8270308f86fced2d98f2e6bdad80fbc0c7138171",
+    "telemetry_sha256": "476bfa4bfab59ae30b19432c567dfa322bc804a5f35ee86c698c280e9812eef7",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
@@ -754,7 +756,7 @@
       "status": "Bị bác bỏ (50 seed)",
       "label": "Bị bác bỏ (50 seed)",
       "claim": "z của EB-JEPA căn chỉnh với không gian con ρ thấp",
-      "evidence": "T13.angle_mean=0.894, CI95=[0.780,1.002], T13.null_angle_mean=0.862, T13.beat_null_fraction=0.48",
+      "evidence": "T13.angle_mean=0.921, CI95=[0.805,1.037], T13.null_angle_mean=0.904, T13.beat_null_fraction=0.46",
       "evidence_refs": [
         "T13.angle_mean",
         "T13.angle_ci95_lo",
@@ -763,27 +765,27 @@
         "T13.beat_null_fraction",
         "T13.n_seeds"
       ],
-      "limits": "Bị bác bỏ (50 seed) trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (48% < 50%), CI chứa null. Rút lại trạng thái \"inconclusive\" của v1.7",
-      "angle_mean": 0.89387155,
-      "angle_std": 0.41235146,
-      "ci95_lo": 0.7803773,
-      "ci95_hi": 1.0023543,
+      "limits": "Bị bác bỏ (50 seed) trên pendulum tổng hợp: z không tốt hơn hướng ngẫu nhiên (46% < 50%), CI chứa null. Đánh giá held-out suffix từ v8.1.3",
+      "angle_mean": 0.9212458,
+      "angle_std": 0.43280068,
+      "ci95_lo": 0.80477023,
+      "ci95_hi": 1.0365599,
       "ci95": [
-        0.7803773,
-        1.0023543
+        0.80477023,
+        1.0365599
       ],
-      "null_angle_mean": 0.86171144,
-      "null_angle_std": 0.41558057,
+      "null_angle_mean": 0.9042522,
+      "null_angle_std": 0.43073964,
       "null_in_ci": true,
-      "beat_null_fraction": 0.48,
+      "beat_null_fraction": 0.46,
       "beat_null_threshold": 0.5,
       "n_seeds": 50,
       "n_bootstrap_resamples": 2000,
       "resamples": 2000,
       "null_type": "random-direction null",
       "test": "50-seed bootstrap + random-direction null",
-      "z_norm_mean": 0.27097455,
-      "z_norm_std": 0.09643369
+      "z_norm_mean": 0.34429368,
+      "z_norm_std": 0.19465402
     },
     "SJ-5": {
       "id": "SJ-5",
@@ -811,26 +813,26 @@
     }
   },
   "t13": {
-    "angle_mean": 0.89387155,
-    "angle_std": 0.41235146,
-    "ci95_lo": 0.7803773,
-    "ci95_hi": 1.0023543,
+    "angle_mean": 0.9212458,
+    "angle_std": 0.43280068,
+    "ci95_lo": 0.80477023,
+    "ci95_hi": 1.0365599,
     "ci95": [
-      0.7803773,
-      1.0023543
+      0.80477023,
+      1.0365599
     ],
-    "null_angle_mean": 0.86171144,
-    "null_angle_std": 0.41558057,
+    "null_angle_mean": 0.9042522,
+    "null_angle_std": 0.43073964,
     "null_in_ci": true,
-    "beat_null_fraction": 0.48,
+    "beat_null_fraction": 0.46,
     "beat_null_threshold": 0.5,
     "n_seeds": 50,
     "n_bootstrap_resamples": 2000,
     "resamples": 2000,
     "null_type": "random-direction null",
     "test": "50-seed bootstrap + random-direction null",
-    "z_norm_mean": 0.27097455,
-    "z_norm_std": 0.09643369,
+    "z_norm_mean": 0.34429368,
+    "z_norm_std": 0.19465402,
     "verdict": "refuted",
     "label": "Bị bác bỏ (50 seed)"
   },

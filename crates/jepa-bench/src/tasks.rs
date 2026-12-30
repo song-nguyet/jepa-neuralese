@@ -216,27 +216,34 @@ pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
         env.reset(seed);
         let traj = collect_transitions(&env, seed, transitions);
         let n = traj.len().min(400);
-        let mut x = Vec::with_capacity(n * 2);
-        let mut y = Vec::with_capacity(n * 2);
-        for (o, _, no) in traj.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
-        let xt = Tensor::from_vec(n, 2, x);
-        let yt = Tensor::from_vec(n, 2, y);
+        let split = (n * 3 / 4).max(2);
+        let mut x = Vec::with_capacity(split * 2);
+        let mut y = Vec::with_capacity(split * 2);
+        for (o, _, no) in traj.iter().take(split) { x.extend_from_slice(o); y.extend_from_slice(no); }
+        let xt = Tensor::from_vec(split, 2, x);
+        let yt = Tensor::from_vec(split, 2, y);
+        let n_eval = n - split;
+        let mut xe = Vec::with_capacity(n_eval * 2);
+        let mut ye = Vec::with_capacity(n_eval * 2);
+        for (o, _, no) in traj.iter().skip(split).take(n_eval) { xe.extend_from_slice(o); ye.extend_from_slice(no); }
+        let xte = Tensor::from_vec(n_eval, 2, xe);
+        let yte = Tensor::from_vec(n_eval, 2, ye);
         let (w, b) = fit_predictor(&xt, &yt, cfg.residual_dim, 1e-4);
-        let z = infer_z(&xt, &yt, &w, &b, &cfg);
-        z_norms.push(z.frobenius() / (n as f32).sqrt());
+        let z = infer_z(&xte, &yte, &w, &b, &cfg);
+        z_norms.push(z.frobenius() / (n_eval as f32).sqrt());
 
-        // Low-rho subspace: eigenvector of the context covariance with the
-        // smaller variance (least predictable direction).
+        // Low-rho subspace (train): eigenvector of the context covariance with
+        // the smaller variance (least predictable direction).
         let cov = xt.centered().transpose().matmul(&xt.centered());
         let (_, vecs) = jepa_core::spectral::jacobi_eigh(&cov);
         let low = Tensor::from_vec(2, 1, vec![vecs.get(0, 1), vecs.get(1, 1)]);
-        // Span of inferred z: project onto its leading principal direction.
+        // Span of inferred z (held-out): project onto its leading direction.
         let zcov = z.centered().transpose().matmul(&z.centered());
         let (_, zvecs) = jepa_core::spectral::jacobi_eigh(&zcov);
         let zlead = Tensor::from_vec(2, 1, vec![zvecs.get(0, 0), zvecs.get(1, 0)]);
         let ang = principal_angles(&zlead, &low, 1e-5);
         angles.push(ang[0]);
-        // Proper SJ-4 reference: the target canonical direction with lowest ρ.
+        // Proper SJ-4 reference (train): target canonical direction with lowest ρ.
         let (rho_c, vy) = canonical_directions(&xt, &yt, 1e-4);
         let kmin = rho_c.iter().enumerate().min_by(|a, b| a.1.partial_cmp(b.1).unwrap())
             .map(|(i, _)| i).unwrap_or(0);
@@ -257,6 +264,7 @@ pub fn task_t4b(seeds: &[u64], transitions: usize, d: usize) -> TaskResult {
     let mut md = BTreeMap::new();
     md.insert("d".into(), d.to_string());
     md.insert("z_inference".into(), format!("{} GD steps on E(s_x,s_y,z)", cfg.steps));
+    md.insert("evaluation".into(), "held-out suffix (predictor and canonical directions fit on prefix)".into());
     TaskResult {
         name: "T4b".into(), metrics, metadata: md,
         wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0,
@@ -724,14 +732,21 @@ pub fn task_t13(n_seeds: usize, transitions: usize) -> TaskResult {
         env.reset(s);
         let traj = collect_transitions(&env, s, transitions);
         let n = traj.len().min(400);
-        let mut x = Vec::with_capacity(n * 2);
-        let mut y = Vec::with_capacity(n * 2);
-        for (o, _, no) in traj.iter().take(n) { x.extend_from_slice(o); y.extend_from_slice(no); }
-        let xt = Tensor::from_vec(n, 2, x);
-        let yt = Tensor::from_vec(n, 2, y);
+        let split = (n * 3 / 4).max(2);
+        let mut x = Vec::with_capacity(split * 2);
+        let mut y = Vec::with_capacity(split * 2);
+        for (o, _, no) in traj.iter().take(split) { x.extend_from_slice(o); y.extend_from_slice(no); }
+        let xt = Tensor::from_vec(split, 2, x);
+        let yt = Tensor::from_vec(split, 2, y);
+        let n_eval = n - split;
+        let mut xe = Vec::with_capacity(n_eval * 2);
+        let mut ye = Vec::with_capacity(n_eval * 2);
+        for (o, _, no) in traj.iter().skip(split).take(n_eval) { xe.extend_from_slice(o); ye.extend_from_slice(no); }
+        let xte = Tensor::from_vec(n_eval, 2, xe);
+        let yte = Tensor::from_vec(n_eval, 2, ye);
         let (w, b) = jepa_core::eb::fit_predictor(&xt, &yt, cfg.residual_dim, 1e-4);
-        let z = jepa_core::eb::infer_z(&xt, &yt, &w, &b, &cfg);
-        norms.push(z.frobenius() / (n as f32).sqrt());
+        let z = jepa_core::eb::infer_z(&xte, &yte, &w, &b, &cfg);
+        norms.push(z.frobenius() / (n_eval as f32).sqrt());
 
         let (rho, vy) = canonical_directions(&xt, &yt, 1e-4);
         let kmin = rho.iter().enumerate().min_by(|a, b| a.1.partial_cmp(b.1).unwrap())
@@ -779,6 +794,7 @@ pub fn task_t13(n_seeds: usize, transitions: usize) -> TaskResult {
     metrics.insert("z_norm_std".into(), zs);
     metrics.insert("n_seeds".into(), n_seeds as f32);
     let mut md = BTreeMap::new();
+    md.insert("evaluation".into(), "held-out suffix (predictor and canonical directions fit on prefix)".into());
     md.insert("test".into(), "50-seed bootstrap + random-direction null".into());
     TaskResult { name: "T13".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }

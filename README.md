@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
 [![Live Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-38bdf8)](https://song-nguyet.github.io/jepa-neuralese/)
-[![Release](https://img.shields.io/badge/Release-v8.1.2-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v8.1.2)
+[![Release](https://img.shields.io/badge/Release-v8.1.3-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v8.1.3)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa)](LICENSE)
 
 > **Part of the Post-Language Scientific AI series (`@song-nguyet`).**
@@ -28,9 +28,11 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
 
-**v8.1.2 EigenModel basis fix:** `EigenModel` now pairs each covariance eigenvector with the x→y correlation measured along that same mode (canonical ρ values are in a different basis and were previously paired by index). Only T5 EigenMpc diagnostic costs change slightly; planning success is unchanged. Schema stays `8.0.0`, metrics-only SHA `5f3d583b8235f7e7…`.
+**v8.1.3 held-out SJ-4 tests:** T4b and T13 now fit the predictor and canonical directions on the first 75% of transitions and infer/score z on the held-out final 25%. T13 remains refuted (angle 0.921, CI [0.805,1.037], null 0.904, beats null 46%); T4b low-ρ angle 0.628±0.390. Schema stays `8.0.0`, metrics-only SHA `476bfa4bfab59ae3…`.
 
-**v8.1.1 held-out evaluation:** T9 now scores CCA on a disjoint held-out content batch (learned 3.956 vs oracle 3.988, gap 0.032); T12 RMSE diagnostic fits the model on the prefix and scores the final unseen horizon (1-step 0.0082 → 25-step 0.0990). Removed the unused `SpectralModel.whitener`. Schema stays `8.0.0`, metrics-only SHA `5f3d583b8235f7e7…`.
+**v8.1.2 EigenModel basis fix:** `EigenModel` now pairs each covariance eigenvector with the x→y correlation measured along that same mode (canonical ρ values are in a different basis and were previously paired by index). Only T5 EigenMpc diagnostic costs change slightly; planning success is unchanged. Schema stays `8.0.0`, metrics-only SHA `476bfa4bfab59ae3…`.
+
+**v8.1.1 held-out evaluation:** T9 now scores CCA on a disjoint held-out content batch (learned 3.956 vs oracle 3.988, gap 0.032); T12 RMSE diagnostic fits the model on the prefix and scores the final unseen horizon (1-step 0.0082 → 25-step 0.0990). Removed the unused `SpectralModel.whitener`. Schema stays `8.0.0`, metrics-only SHA `476bfa4bfab59ae3…`.
 
 **v8.1.0 real pendulum dynamics:** `Pendulum::step` and `ObservablePendulum::step` now use the gravity torque `ω' = a − 0.5·sin(θ)` instead of the gravity-free `−0.5·sin(ω)`, matching the T4 analytic linearisation. Dynamics-dependent metrics were regenerated: T4 error 0.0028, T13 angle 0.894 (still refuted), T11 open 0.2/MPC 0.6, T12 Lifted 0.2/0.2 & Linear 0.0/0.2, T14 open-loop 0.6→0.4→0.2 with MPC 0.8 and oracle 1.0. Schema stays `8.0.0`, metrics-only SHA `1b967f49d80dcf8c…`.
 
@@ -44,7 +46,7 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 **v7.0 planning curve (corrected in v8.0.3):** the historical v7.0 curve reported 192×10 CEM reaching 1.0 = oracle. After the v8.0.3 env-state fix the same five seeds give open-loop **0.6 → 0.8 → 0.8** (MPC 0.8, oracle 1.0), so the 1.0 = oracle claim is withdrawn. Schema `7.0.0`.
 
-**v6.0 statistical test of SJ-4:** with 50 seeds, 2000 bootstrap resamples and a random-direction null, the inferred residual latent is *no better than chance* at aligning with the low-ρ canonical direction (angle 0.894, 95% CI [0.780, 1.002], null 0.862, beats null in 48% of seeds). SJ-4 is refuted on this synthetic system. Schema `6.0.0`.
+**v6.0 statistical test of SJ-4:** with 50 seeds, 2000 bootstrap resamples and a random-direction null, the inferred residual latent is *no better than chance* at aligning with the low-ρ canonical direction (angle 0.921, 95% CI [0.805, 1.037], null 0.904, beats null in 46% of seeds). SJ-4 is refuted on this synthetic system. Schema `6.0.0`.
 
 **v5.0 budget ablation:** with true-environment grading, the EDMD lifted world model plus a larger CEM budget (96×6 vs 24×3) reaches **0.8** success versus 0.6 for small budget and 0.6 for the linear model at either budget. Lifted 1-step RMSE 0.0058 grows to 0.0424 over 25 steps — the remaining gap to oracle 1.0 is mainly CEM optimisation budget, not model accuracy. Schema `5.0.0`.
 
@@ -52,7 +54,7 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 **v3.0 scientific result:** T10 isolates the planning metric while holding the EDMD world model fixed. Uniform weights succeed in 0.2 of seeds; both SJ-5's `1−ρₖ` and precision `1/σₖ²` succeed in 0.4. A new proposition shows `ρₖ = 1 − c·σₖ² + o(σₖ²)`, so ρ-weighting is an inverse-uncertainty reweighting. SJ-5 is therefore **partially rehabilitated** as a metric principle, but still insufficient for full long-horizon planning (oracle 1.0). Earlier refutations were confounded by changing the model together with the metric. Schema `3.0.0`.
 
-**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v8.1.2` (schema `8.0.0`).
+**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v8.1.3` (schema `8.0.0`).
 
 **v1.8 addition:** the promised future-work test — EDMD lifted-space world models (`φ=[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`) instead of one-step linear models. Spectral-EDMD still ties plain lifted and MLP planners (0.2 vs oracle 1.0). SJ-5 is now refuted four ways. Schema `1.8.0`.
 
@@ -76,7 +78,7 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 | SJ-1b | Nonlinear encoder converges to content CCA | 🟢 weakly supported on toy (ρ gap 0.032 / 4, held-out) |
 | SJ-2 | Collapse = canonical spectrum at zero | ✅ supported on synthetic |
 | SJ-3 | Predictor on (h_t, h_{t+1}) = Koopman/EDMD | ✅ supported (5% gate, pendulum) |
-| SJ-4 | Residual latent z aligns with low-ρ subspace | ❌ **refuted** on 50 seeds (angle 0.894, CI [0.780,1.002] vs null 0.862, beats null 48%) |
+| SJ-4 | Residual latent z aligns with low-ρ subspace | ❌ **refuted** on 50 seeds (angle 0.921, CI [0.805,1.037] vs null 0.904, beats null 46%) |
 | T1-ViT | I-JEPA patch-mask ViT | ❌ underperforms (v8.0: probe 0.339 ≈ chance, ER 1.351 ± 0.388; v7.0: probe 0.296, ER 1.067 ± 0.031 — 3/25 = 12% escape rate in both, Welch p≈0.76) |
 | SJ-5 | Spectral planner beats MLP-MPC at long horizon | ❌ **not supported** with true evaluation (T11 open 0.2 / MPC 0.6, oracle 1.0; T14 open 0.6→0.4→0.2 < oracle 1.0); earlier metric wins were measurement artifacts |
 
@@ -108,10 +110,10 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 ## Giải thích chi tiết bằng tiếng Việt
 
-**JEPA-NEURALESE (`v8.1.2`, schema `8.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
+**JEPA-NEURALESE (`v8.1.3`, schema `8.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
 - **Học:** field guide 24 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman và các kiểm chứng T1–T14, mỗi chương có module và test tương ứng.
-- **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, **bác bỏ SJ-4** trên 50 seed ở `v8.1.0`/T13 (góc 0.894, CI [0.780, 1.002] vs null 0.862, thắng null 48%) và ở `v8.1.0`/T14 (pendulum gravity thật) world model EDMD lifted + CEM open-loop đạt **0.6 → 0.4 → 0.2** ở `24×3 → 96×6 → 192×10`, MPC 0.8, oracle 1.0 — **chưa đạt oracle**; claim 1.0 cũ đã rút lại, trong khi metric riêng của **SJ-5 vẫn không được ủng hộ**. Ở `v8.0.0`, `Pcg32::next_gauss` bỏ phụ thuộc `libm`; dịch chuyển `T1-ViT` (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`) phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`). Lịch sử `v1.3`: sửa lỗi optimizer để encoder học thật; T1 phân biệt ba phương pháp — **JEPA thắng về probe (0.890) nhưng thua SimCLR về invariance (0.713 vs 0.725)**.
+- **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, **bác bỏ SJ-4** trên 50 seed ở `v8.1.3`/T13 (góc 0.921, CI [0.805, 1.037] vs null 0.904, thắng null 46%) và ở `v8.1.0`/T14 (pendulum gravity thật) world model EDMD lifted + CEM open-loop đạt **0.6 → 0.4 → 0.2** ở `24×3 → 96×6 → 192×10`, MPC 0.8, oracle 1.0 — **chưa đạt oracle**; claim 1.0 cũ đã rút lại, trong khi metric riêng của **SJ-5 vẫn không được ủng hộ**. Ở `v8.0.0`, `Pcg32::next_gauss` bỏ phụ thuộc `libm`; dịch chuyển `T1-ViT` (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`) phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`). Lịch sử `v1.3`: sửa lỗi optimizer để encoder học thật; T1 phân biệt ba phương pháp — **JEPA thắng về probe (0.890) nhưng thua SimCLR về invariance (0.713 vs 0.725)**.
 - **Ứng dụng:** studio WASM 7 tab chạy trên điện thoại: vẽ mặt nạ, xem lại đường huấn luyện, phổ canonical, kéo mục tiêu cho planner CEM, tube masking video, bảng tuyên bố/thống kê (Claims), và đường cong ngân sách lập kế hoạch (Curve).
 
 **Lịch sử `v1.1`:** thêm T3 (video 3 khung, tube mask) và EB-JEPA đầy đủ — `z` được **inference** bằng 16 bước gradient descent thật trên năng lượng, không còn là stub. Khi đó SJ-4 báo cáo không kết luận được (góc 0.571 ± 0.475 rad, phương sai lớn); kết luận này đã được rút lại ở `v6.0.0`/T13 sau kiểm định 50 seed (SJ-4 **bị bác bỏ**).
