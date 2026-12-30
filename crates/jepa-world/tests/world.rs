@@ -1,4 +1,4 @@
-use jepa_world::envs::{CartPole, Env, NoisyPendulum, ObservablePendulum, Pendulum, SpringMass};
+use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
 use jepa_core::tensor::Tensor;
@@ -214,4 +214,19 @@ fn spring_mass_is_deterministic_and_bounded() {
     for _ in 0..100 { a.step(0.5); }
     assert!(a.observe().data.iter().all(|v| v.is_finite()));
     assert!(a.goal_dist().is_finite() && a.goal_dist() >= 0.0);
+}
+
+#[test]
+fn transfer_envs_are_deterministic_and_bounded() {
+    fn check<E: Env>(mut a: E, mut b: E, action: f32, steps: usize) {
+        a.reset(9); b.reset(9);
+        assert_eq!(a.observe().data, b.observe().data);
+        for _ in 0..steps { a.step(action); }
+        assert!(a.observe().data.iter().all(|v| v.is_finite()));
+        assert!(a.goal_dist().is_finite() && a.goal_dist() >= 0.0);
+    }
+    check(DoublePendulum::new(), DoublePendulum::new(), 0.4, 60);
+    check(Acrobot::new(), Acrobot::new(), 0.4, 60);
+    check(MountainCar::new(), MountainCar::new(), 0.8, 100);
+    check(PixelCartPole::new(), PixelCartPole::new(), 0.2, 40);
 }

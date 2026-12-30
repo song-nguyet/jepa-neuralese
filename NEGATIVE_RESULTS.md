@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `f965c81153f78208…`, metrics-only SHA `283409deed569a8b…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `0995d51731a6817c…`, metrics-only SHA `ac377c92608167b1…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -78,6 +78,23 @@ gravity thật, horizon 15, 20 seeds, chấm trên môi trường thật):
 Mở rộng v10.0.0 (cùng 20 seeds, horizon 15): budget lớn 96×6 cho Linear/Spectral/Eigen = `0.05/0.05/0.00`; MPC short_h=5 cho Linear/Spectral/Eigen/Oracle = `0.10/0.10/0.05/0.90`. Spectral **không vượt** Linear ở mọi chế độ; oracle mở đầu vẫn cách xa.
 
 Môi trường thứ ba **T16 SpringMass** (dao động phi tuyến `x''=-2x-0.2v-0.5x³+a`, goal x=0.5, horizon 25, 20 seeds): Random `0.20`, Linear = Spectral = Eigen `0.30`, Oracle `1.00` — không có lợi thế phổ. Đây là các lần bác bỏ thứ năm/sáu của SJ-5 trên các họ động lực khác.
+
+---
+
+## 2c. Transfer suite T17–T20 (v11.0.0)
+
+Bốn môi trường/task mới, 20 seeds, true environment rollout:
+
+| Task | Env | Linear | Spectral | Eigen | Random | Oracle |
+|---|---|---|---|---|---|---|
+| T17 | DoublePendulum (4-D) | 0.80 | 0.80 | 0.80 | 0.70 | 0.85 |
+| T18 | Acrobot (6-D trig) | 0.95 | 0.95 | 0.95 | 0.65 | 1.00 |
+| T19 | MountainCar (2-D) | 0.25 | 0.25 | 0.20 | 0.10 | 1.00 |
+| T20 | PixelCartPole 4×4 (16-D) | 0.00 | 0.00 | 0.00 | 0.00 | 0.95 |
+
+Spectral **không vượt** Linear ở bất kỳ môi trường nào. T20 là negative result rõ
+cho pixel-space planning với linear model trên ảnh thô: oracle 0.95 nhưng mọi
+planner học đều 0.0.
 
 ---
 

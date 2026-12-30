@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v10.0.0
+# REPRO — jepa-neuralese v11.0.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -9,7 +9,7 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release --offline               # 37 tests (AD, spectral, world, bench)
+cargo test --release --offline               # 38 tests (AD, spectral, world, bench)
 python3 -B -m unittest discover -s tests -v  # 16 tests (telemetry + studio + CLI + version/docs)
 ```
 
@@ -43,9 +43,10 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v8.3.0 tăng toàn bộ task lên 20 seeds; T1 SimCLR thắng cả invariance (0.710) và probe (0.854 vs JEPA 0.791)
 - v9.0.0 thêm env `CartPole` + task T15 (schema 9.0.0, 16 tasks)
 - v10.0.0 thêm env `SpringMass` + T16, mở rộng T15 budget/MPC, Studio CartPole toggle, banner lịch sử (schema 10.0.0, 17 tasks)
+- v11.0.0 thêm DoublePendulum T17, Acrobot T18, MountainCar T19, PixelCartPole T20 (schema 11.0.0, 21 tasks)
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 10.0.0, 17 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10/T11/T12/T13/T14/T15/T16). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
+Kết quả: `artifacts/telemetry.json` (schema 11.0.0, 21 task T1..T20 + T4b). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

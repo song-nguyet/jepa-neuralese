@@ -29,6 +29,10 @@ PRETTY = {
     "T14": "CEM budget scaling curve (T14)",
     "T15": "Transfer to continuous-force CartPole (T15)",
     "T16": "Transfer to nonlinear SpringMass oscillator (T16)",
+    "T17": "Transfer to coupled DoublePendulum (T17)",
+    "T18": "Transfer to Acrobot (T18)",
+    "T19": "Transfer to MountainCar (T19)",
+    "T20": "Plan from pixel observations — PixelCartPole 4x4 (T20)",
 }
 
 

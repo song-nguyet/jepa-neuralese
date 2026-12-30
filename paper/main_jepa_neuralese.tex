@@ -420,7 +420,12 @@ With a $96\times6$ budget the three learned planners drop to $0.05/0.05/0.00$,
 and receding MPC gives linear/spectral/eigen/oracle $0.10/0.10/0.05/0.90$.
 T16 transfers the test to a nonlinear spring-mass oscillator (goal $x=0.5$,
 horizon 25, 20 seeds): random $0.20$, linear $=$ spectral $=$ eigen $0.30$,
-oracle $1.0$ (Table~\ref{tab:t16}) — again no spectral advantage.
+oracle $1.0$ (Table~\ref{tab:t16}) — again no spectral advantage. A four-environment
+transfer suite (T17–T20, 20 seeds) extends this further: double pendulum
+(linear = spectral = eigen $0.80$, oracle $0.85$), Acrobot ($0.95$ each,
+oracle $1.0$), MountainCar (linear = spectral $0.25$, eigen $0.20$, random
+$0.10$, oracle $1.0$), and pixel-observation CartPole (learned planners $0.0$,
+oracle $0.95$; Tables~\ref{tab:t17}–\ref{tab:t20}).
 
 \section{Direct test of SJ-1b}
 \label{sec:sj1b}

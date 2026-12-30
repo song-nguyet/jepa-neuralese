@@ -77,6 +77,13 @@ Môi trường thứ hai `CartPole` (lực liên tục, gravity thật, obs 5-D 
 ## Chương 26 — T16: SpringMass phi tuyến (v10.0.0)
 Môi trường thứ ba `SpringMass` (`x''=-2x-0.2v-0.5x³+a`, goal x=0.5, obs 2-D, horizon 25, 20 seeds): Random 0.20, Linear = Spectral = Eigen 0.30, Oracle 1.00 — lại không có lợi thế phổ.
 
+## Chương 27 — Transfer suite T17–T20 (v11.0.0)
+- **T17 DoublePendulum** (4-D, hỗn loạn): Linear = Spectral = Eigen 0.80, Random 0.70, Oracle 0.85.
+- **T18 Acrobot** (6-D trig): Linear = Spectral = Eigen 0.95, Random 0.65, Oracle 1.00.
+- **T19 MountainCar** (2-D, horizon 80): Linear = Spectral 0.25, Eigen 0.20, Random 0.10, Oracle 1.00.
+- **T20 PixelCartPole** (ảnh 4×4 = 16-D): mọi planner học 0.0, Oracle 0.95 — negative result cho pixel-space planning.
+Spectral không vượt Linear ở bất kỳ môi trường nào.
+
 ## Chương 12 — Tự tay kiểm chứng
 ```bash
 cargo test --release

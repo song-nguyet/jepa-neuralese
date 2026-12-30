@@ -8,7 +8,7 @@ use jepa_core::data::gen_content_batch;
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, principal_angles};
 use jepa_core::tensor::Tensor;
-use jepa_world::envs::{CartPole, Env, NoisyPendulum, ObservablePendulum, Pendulum, SpringMass};
+use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
@@ -962,6 +962,72 @@ pub fn task_t16(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     TaskResult { name: "T16".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+fn transfer_results<E: Env>(
+    seeds: &[u64], transitions: usize, horizon: usize, seed_offset: u64, make: impl Fn() -> E,
+) -> BTreeMap<String, Vec<f32>> {
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let data = make();
+        let traj = collect_transitions(&data, seed, transitions);
+        let dim = data.obs_dim();
+        let linear = LinearModel::fit(&traj, dim);
+        let spectral = SpectralModel::fit(&traj, dim);
+        let eigen = EigenModel::fit(&traj, dim);
+        let fresh = || { let mut e = make(); e.reset(seed + seed_offset); e };
+        let e = fresh();
+        let oracle = oracle_plan(&e, horizon, 64, seed);
+        results.entry("Oracle".into()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
+        let e = fresh();
+        let random = cem_plan(&e, &RandomWalkModel, horizon, 24, 3, seed).success;
+        let e = fresh();
+        let lin = cem_plan(&e, &linear, horizon, 24, 3, seed).success;
+        let e = fresh();
+        let spec = cem_plan(&e, &spectral, horizon, 24, 3, seed).success;
+        let e = fresh();
+        let eig = cem_plan(&e, &eigen, horizon, 24, 3, seed).success;
+        for (name, ok) in [("Random", random), ("Linear", lin), ("Spectral", spec), ("Eigen", eig)] {
+            results.entry(name.to_string()).or_default().push(if ok { 1.0 } else { 0.0 });
+        }
+    }
+    results
+}
+
+fn summarize_transfer(name: &str, env: &str, horizon: usize, results: BTreeMap<String, Vec<f32>>) -> TaskResult {
+    let t0 = Instant::now();
+    let mut metrics = Metrics::new();
+    for (k, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", k), m);
+        metrics.insert(format!("{}_success_std", k), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), env.into());
+    md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: name.into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
+pub fn task_t17(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let r = transfer_results(seeds, transitions, horizon, 3500, DoublePendulum::new);
+    summarize_transfer("T17", "DoublePendulum coupled chaotic 4-D obs [theta1,w1,theta2,w2]", horizon, r)
+}
+
+pub fn task_t18(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let r = transfer_results(seeds, transitions, horizon, 3700, Acrobot::new);
+    summarize_transfer("T18", "Acrobot 2-link trig observation 6-D [sin,cos,sin,cos,w1,w2]", horizon, r)
+}
+
+pub fn task_t19(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let r = transfer_results(seeds, transitions, horizon, 3900, MountainCar::new);
+    summarize_transfer("T19", "MountainCar continuous control (goal x>=0.5)", horizon, r)
+}
+
+pub fn task_t20(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let r = transfer_results(seeds, transitions, horizon, 4100, PixelCartPole::new);
+    summarize_transfer("T20", "PixelCartPole 4x4 rendered image observation (16-D)", horizon, r)
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..20).collect() };
@@ -985,6 +1051,10 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t14(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
         task_t15(&seeds, trans, 15),
         task_t16(&seeds, trans, 25),
+        task_t17(&seeds, trans, 25),
+        task_t18(&seeds, trans, 25),
+        task_t19(&seeds, trans, if smoke { 20 } else { 80 }),
+        task_t20(&seeds, trans, 15),
     ];
     out
 }

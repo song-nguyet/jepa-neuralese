@@ -1,7 +1,7 @@
 {
-  "schema_version": "10.0.0",
-  "source_schema_version": "10.0.0",
-  "telemetry_sha256": "283409deed569a8bece6df794f9e469c354b8e49fcb79eb2aa483c69481baa9c",
+  "schema_version": "11.0.0",
+  "source_schema_version": "11.0.0",
+  "telemetry_sha256": "ac377c92608167b1cb0ae28d8eae542d4378f3302f2004ed8de39fa3080d098a",
   "seeds": [
     0,
     1,
@@ -41,7 +41,11 @@
     "T13",
     "T14",
     "T15",
-    "T16"
+    "T16",
+    "T17",
+    "T18",
+    "T19",
+    "T20"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -175,7 +179,7 @@
     "status": "Metric ρ không có lợi thế; planning dưới oracle",
     "label": "Metric ρ không có lợi thế; planning dưới oracle",
     "claim": "Planner phổ thắng MLP-MPC ở horizon dài",
-    "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4, T15.*_success_mean, T16.*_success_mean",
+    "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4, T15..T20.*_success_mean",
     "evidence_refs": [
       "T10.Uniform_success_mean",
       "T11.OpenUniform_true_success_mean",
@@ -190,9 +194,17 @@
       "T16.Linear_success_mean",
       "T16.Spectral_success_mean",
       "T16.Eigen_success_mean",
-      "T16.Oracle_success_mean"
+      "T16.Oracle_success_mean",
+      "T17.Linear_success_mean",
+      "T17.Spectral_success_mean",
+      "T18.Linear_success_mean",
+      "T18.Spectral_success_mean",
+      "T19.Linear_success_mean",
+      "T19.Spectral_success_mean",
+      "T20.Linear_success_mean",
+      "T20.Oracle_success_mean"
     ],
-    "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; CartPole T15 spectral = linear 0.15 (MPC 0.10/0.10, large 0.05/0.05); SpringMass T16 linear = spectral = eigen 0.30 → SJ-5 không có lợi thế",
+    "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; T15–T19 spectral = linear trên CartPole/SpringMass/DoublePendulum/Acrobot/MountainCar, T20 pixel-space 0.0 → SJ-5 không có lợi thế",
     "rho_no_advantage": true,
     "planning_oracle_success": 0.4,
     "true_evaluation_success": [
@@ -746,15 +758,95 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       }
+    },
+    "T17": {
+      "metrics": {
+        "Eigen_success_mean": 0.8,
+        "Eigen_success_std": 0.4,
+        "Linear_success_mean": 0.8,
+        "Linear_success_std": 0.4,
+        "Oracle_success_mean": 0.85,
+        "Oracle_success_std": 0.35707143,
+        "Random_success_mean": 0.7,
+        "Random_success_std": 0.4582576,
+        "Spectral_success_mean": 0.8,
+        "Spectral_success_std": 0.4
+      },
+      "metadata": {
+        "env": "DoublePendulum coupled chaotic 4-D obs [theta1,w1,theta2,w2]",
+        "evaluation": "true environment rollout",
+        "horizon": "25",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
+    },
+    "T18": {
+      "metrics": {
+        "Eigen_success_mean": 0.95,
+        "Eigen_success_std": 0.21794495,
+        "Linear_success_mean": 0.95,
+        "Linear_success_std": 0.21794495,
+        "Oracle_success_mean": 1,
+        "Oracle_success_std": 0,
+        "Random_success_mean": 0.65,
+        "Random_success_std": 0.47696957,
+        "Spectral_success_mean": 0.95,
+        "Spectral_success_std": 0.21794495
+      },
+      "metadata": {
+        "env": "Acrobot 2-link trig observation 6-D [sin,cos,sin,cos,w1,w2]",
+        "evaluation": "true environment rollout",
+        "horizon": "25",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
+    },
+    "T19": {
+      "metrics": {
+        "Eigen_success_mean": 0.2,
+        "Eigen_success_std": 0.4,
+        "Linear_success_mean": 0.25,
+        "Linear_success_std": 0.4330127,
+        "Oracle_success_mean": 1,
+        "Oracle_success_std": 0,
+        "Random_success_mean": 0.1,
+        "Random_success_std": 0.29999998,
+        "Spectral_success_mean": 0.25,
+        "Spectral_success_std": 0.4330127
+      },
+      "metadata": {
+        "env": "MountainCar continuous control (goal x>=0.5)",
+        "evaluation": "true environment rollout",
+        "horizon": "80",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
+    },
+    "T20": {
+      "metrics": {
+        "Eigen_success_mean": 0,
+        "Eigen_success_std": 0,
+        "Linear_success_mean": 0,
+        "Linear_success_std": 0,
+        "Oracle_success_mean": 0.95,
+        "Oracle_success_std": 0.21794495,
+        "Random_success_mean": 0,
+        "Random_success_std": 0,
+        "Spectral_success_mean": 0,
+        "Spectral_success_std": 0
+      },
+      "metadata": {
+        "env": "PixelCartPole 4x4 rendered image observation (16-D)",
+        "evaluation": "true environment rollout",
+        "horizon": "15",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
     }
   },
   "meta": {
-    "schema_version": "10.0.0",
-    "telemetry_sha256": "283409deed569a8bece6df794f9e469c354b8e49fcb79eb2aa483c69481baa9c",
+    "schema_version": "11.0.0",
+    "telemetry_sha256": "ac377c92608167b1cb0ae28d8eae542d4378f3302f2004ed8de39fa3080d098a",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 17
+    "n_tasks": 21
   },
   "claims": {
     "SJ-1": {
@@ -874,7 +966,7 @@
       "status": "Metric ρ không có lợi thế; planning dưới oracle",
       "label": "Metric ρ không có lợi thế; planning dưới oracle",
       "claim": "Planner phổ thắng MLP-MPC ở horizon dài",
-      "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4, T15.*_success_mean, T16.*_success_mean",
+      "evidence": "T11.*_true_success_mean, T14.open_192x10_success_mean=0.4, T15..T20.*_success_mean",
       "evidence_refs": [
         "T10.Uniform_success_mean",
         "T11.OpenUniform_true_success_mean",
@@ -889,9 +981,17 @@
         "T16.Linear_success_mean",
         "T16.Spectral_success_mean",
         "T16.Eigen_success_mean",
-        "T16.Oracle_success_mean"
+        "T16.Oracle_success_mean",
+        "T17.Linear_success_mean",
+        "T17.Spectral_success_mean",
+        "T18.Linear_success_mean",
+        "T18.Spectral_success_mean",
+        "T19.Linear_success_mean",
+        "T19.Spectral_success_mean",
+        "T20.Linear_success_mean",
+        "T20.Oracle_success_mean"
       ],
-      "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; CartPole T15 spectral = linear 0.15 (MPC 0.10/0.10, large 0.05/0.05); SpringMass T16 linear = spectral = eigen 0.30 → SJ-5 không có lợi thế",
+      "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; T15–T19 spectral = linear trên CartPole/SpringMass/DoublePendulum/Acrobot/MountainCar, T20 pixel-space 0.0 → SJ-5 không có lợi thế",
       "rho_no_advantage": true,
       "planning_oracle_success": 0.4,
       "true_evaluation_success": [

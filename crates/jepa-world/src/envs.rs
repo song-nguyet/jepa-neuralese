@@ -294,3 +294,134 @@ impl Env for SpringMass {
     fn obs_dim(&self) -> usize { 2 }
     fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
 }
+
+/// Coupled double pendulum with torque on the first joint:
+/// θ1'' = a - 0.5 sin θ1 - 0.2 sin(θ1-θ2), θ2'' = -0.5 sin θ2 - 0.2 sin(θ2-θ1).
+/// Observation [θ1, ω1, θ2, ω2] (4-D); goal is both links upright at rest.
+#[derive(Clone)]
+pub struct DoublePendulum { th1: f32, w1: f32, th2: f32, w2: f32, dt: f32 }
+impl Default for DoublePendulum { fn default() -> Self { Self::new() } }
+impl DoublePendulum {
+    pub fn new() -> Self { DoublePendulum { th1: 0.0, w1: 0.0, th2: 0.0, w2: 0.0, dt: 0.05 } }
+    fn wrap(a: f32) -> f32 {
+        let mut t = a;
+        while t > std::f32::consts::PI { t -= 2.0 * std::f32::consts::PI; }
+        while t < -std::f32::consts::PI { t += 2.0 * std::f32::consts::PI; }
+        t
+    }
+}
+impl Env for DoublePendulum {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.th1 = -0.25 + 0.5 * rng.next_f32();
+        self.w1 = -0.4 + 0.8 * rng.next_f32();
+        self.th2 = -0.25 + 0.5 * rng.next_f32();
+        self.w2 = -0.4 + 0.8 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-2.0, 2.0);
+        let a1 = a - 0.5 * self.th1.sin() - 0.2 * (self.th1 - self.th2).sin();
+        let a2 = -0.5 * self.th2.sin() - 0.2 * (self.th2 - self.th1).sin();
+        self.w1 += a1 * self.dt; self.th1 = Self::wrap(self.th1 + self.w1 * self.dt);
+        self.w2 += a2 * self.dt; self.th2 = Self::wrap(self.th2 + self.w2 * self.dt);
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor { Tensor::from_vec(1, 4, vec![self.th1, self.w1, self.th2, self.w2]) }
+    fn goal(&self) -> Vec<f32> { vec![0.0, 0.0, 0.0, 0.0] }
+    fn goal_dist(&self) -> f32 { 2.0 * ((1.0 - self.th1.cos()) + (1.0 - self.th2.cos())) + 0.1 * (self.w1 * self.w1 + self.w2 * self.w2) }
+    fn simulate(&self, actions: &[f32]) -> f32 { let mut e = self.clone(); for &a in actions { e.step(a); } e.goal_dist() }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        2.0 * ((1.0 - r[0].cos()) + (1.0 - r[2].cos())) + 0.1 * (r[1] * r[1] + r[3] * r[3])
+    }
+    fn obs_dim(&self) -> usize { 4 }
+    fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
+}
+
+/// Acrobot-style 2-link pendulum observed via [sin θ1, cos θ1, sin θ2, cos θ2, ω1, ω2].
+#[derive(Clone)]
+pub struct Acrobot { inner: DoublePendulum }
+impl Default for Acrobot { fn default() -> Self { Self::new() } }
+impl Acrobot { pub fn new() -> Self { Acrobot { inner: DoublePendulum::new() } } }
+impl Env for Acrobot {
+    fn reset(&mut self, seed: u64) { self.inner.reset(seed); }
+    fn step(&mut self, action: f32) -> f32 { self.inner.step(action) }
+    fn observe(&self) -> Tensor {
+        let r = self.inner.observe();
+        let v = r.row(0);
+        Tensor::from_vec(1, 6, vec![v[0].sin(), v[0].cos(), v[2].sin(), v[2].cos(), v[1], v[3]])
+    }
+    fn goal(&self) -> Vec<f32> { vec![0.0, 1.0, 0.0, 1.0, 0.0, 0.0] }
+    fn goal_dist(&self) -> f32 { self.inner.goal_dist() }
+    fn simulate(&self, actions: &[f32]) -> f32 { self.inner.simulate(actions) }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        2.0 * ((1.0 - r[1]) + (1.0 - r[3])) + 0.1 * (r[4] * r[4] + r[5] * r[5])
+    }
+    fn obs_dim(&self) -> usize { 6 }
+    fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
+}
+
+/// MountainCar: build momentum to reach x >= 0.5 from the valley.
+#[derive(Clone)]
+pub struct MountainCar { x: f32, v: f32 }
+impl Default for MountainCar { fn default() -> Self { Self::new() } }
+impl MountainCar { pub fn new() -> Self { MountainCar { x: -0.5, v: 0.0 } } }
+impl Env for MountainCar {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.x = -0.6 + 0.2 * rng.next_f32();
+        self.v = -0.02 + 0.04 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-1.0, 1.0);
+        self.v += 0.01 * a - 0.0025 * (3.0 * self.x).cos();
+        self.v = self.v.clamp(-0.07, 0.07);
+        self.x += self.v;
+        if self.x < -1.2 { self.x = -1.2; self.v = 0.0; }
+        if self.x > 0.6 { self.x = 0.6; }
+        self.v *= 0.999;
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor { Tensor::from_vec(1, 2, vec![self.x, self.v]) }
+    fn goal(&self) -> Vec<f32> { vec![0.5, 0.0] }
+    fn goal_dist(&self) -> f32 { ((0.5 - self.x).max(0.0)) + 0.1 * self.v.abs() }
+    fn simulate(&self, actions: &[f32]) -> f32 { let mut e = self.clone(); for &a in actions { e.step(a); } e.goal_dist() }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 { let r = obs.row(0); (0.5 - r[0]).max(0.0) + 0.1 * r[1].abs() }
+    fn obs_dim(&self) -> usize { 2 }
+    fn action_range(&self) -> (f32, f32) { (-1.0, 1.0) }
+}
+
+/// Pixel-observation wrapper around CartPole: a 4x4 rendered image encodes cart
+/// position (bottom row) and pole angle (upper rows). Observation dim = 16.
+#[derive(Clone)]
+pub struct PixelCartPole { inner: CartPole }
+impl Default for PixelCartPole { fn default() -> Self { Self::new() } }
+impl PixelCartPole { pub fn new() -> Self { PixelCartPole { inner: CartPole::new() } } }
+fn render_cartpole(x: f32, theta: f32) -> Vec<f32> {
+    let mut img = vec![0.0f32; 16];
+    let cx = ((x + 0.6) / 1.2).clamp(0.0, 1.0) * 3.0;
+    for c in 0..4 { let d = c as f32 - cx; img[12 + c] = (-(d * d) / 0.4).exp(); }
+    let px = (theta.sin().clamp(-0.5, 0.5) + 0.5) / 1.0 * 3.0;
+    for r in 0..3 { let d = r as f32 - (2.0 - 2.0 * (theta.abs().min(0.5) / 0.5)) * 1.5; for c in 0..4 { let dd = c as f32 - px; img[r * 4 + c] += 0.7 * (-(dd * dd) / 0.4).exp() * (-(d * d) / 0.5).exp(); } }
+    img
+}
+impl Env for PixelCartPole {
+    fn reset(&mut self, seed: u64) { self.inner.reset(seed); }
+    fn step(&mut self, action: f32) -> f32 { self.inner.step(action) }
+    fn observe(&self) -> Tensor {
+        let o = self.inner.observe();
+        let row = o.row(0);
+        let theta = row[2].atan2(row[3]);
+        Tensor::from_vec(1, 16, render_cartpole(row[0], theta))
+    }
+    fn goal(&self) -> Vec<f32> { render_cartpole(0.0, 0.0) }
+    fn goal_dist(&self) -> f32 { self.inner.goal_dist() }
+    fn simulate(&self, actions: &[f32]) -> f32 { self.inner.simulate(actions) }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0); let g = self.goal();
+        (0..16).map(|i| (r[i] - g[i]) * (r[i] - g[i])).sum()
+    }
+    fn obs_dim(&self) -> usize { 16 }
+    fn action_range(&self) -> (f32, f32) { (-1.0, 1.0) }
+}
