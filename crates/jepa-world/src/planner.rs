@@ -39,18 +39,41 @@ impl PlanResult {
     }
 }
 
-/// Oracle: uses the env's true horizon cost directly (cheating, upper bound).
+/// Oracle: CEM directly on the env's true horizon cost (cheating, upper bound).
+/// Uses the same sample budget per iteration as the learned CEM planners, but
+/// refines around elites for `ORACLE_ITERATIONS` iterations instead of a single
+/// random-shooting pass.
+pub const ORACLE_ITERATIONS: usize = 5;
+
 pub fn oracle_plan<E: Env>(env: &E, horizon: usize, samples: usize, seed: u64) -> PlanResult {
+    assert!(samples > 0, "samples must be greater than zero");
     let mut rng = Pcg32::new(seed);
     let (lo, hi) = env.action_range();
-    let mut best = (f32::INFINITY, vec![0.0f32; horizon]);
-    for _ in 0..samples {
-        let actions: Vec<f32> = (0..horizon).map(|_| lo + (hi - lo) * rng.next_f32()).collect();
-        let c = env.simulate(&actions);
-        if c < best.0 { best = (c, actions); }
+    let mut mean = vec![0.0f32; horizon];
+    let mut std = vec![(hi - lo) * 0.25f32; horizon];
+    let mut best_cost = f32::INFINITY;
+    let mut best_actions = mean.clone();
+    for _ in 0..ORACLE_ITERATIONS {
+        let mut candidates: Vec<(f32, Vec<f32>)> = Vec::with_capacity(samples);
+        for _ in 0..samples {
+            let actions: Vec<f32> = (0..horizon)
+                .map(|t| (mean[t] + std[t] * rng.next_gauss()).clamp(lo, hi))
+                .collect();
+            candidates.push((env.simulate(&actions), actions));
+        }
+        candidates.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let elite = (samples / 5).max(1);
+        if candidates[0].0 < best_cost {
+            best_cost = candidates[0].0;
+            best_actions = candidates[0].1.clone();
+        }
+        for t in 0..horizon {
+            mean[t] = candidates[..elite].iter().map(|(_, a)| a[t]).sum::<f32>() / elite as f32;
+            std[t] = (candidates[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
+        }
     }
-    let success = best.0.is_finite() && actions_are_finite(&best.1) && best.0 < TRUE_SUCCESS_COST;
-    PlanResult { actions: best.1, success, final_cost: best.0 }
+    let success = best_cost.is_finite() && actions_are_finite(&best_actions) && best_cost < TRUE_SUCCESS_COST;
+    PlanResult { actions: best_actions, success, final_cost: best_cost }
 }
 
 /// Model-based CEM planner. `model=None` means pixel/raw rollout via env clone.

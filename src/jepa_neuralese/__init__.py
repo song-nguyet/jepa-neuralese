@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-__version__ = "8.1.3"
+__version__ = "8.1.4"
 ARTIFACTS = Path(__file__).resolve().parents[2] / "artifacts" / "telemetry.json"
 
 

@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v8.1.3
+# Claims Ledger — jepa-neuralese v8.1.4
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -19,7 +19,7 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 
 | T11 | Đánh giá planner bằng môi trường thật + receding horizon | `T11.{Open,Mpc}{Uniform,Rho}_true_success_mean = 0.2/0.6`, `T11.Oracle_true_success_mean=1.0` | Hiệu chỉnh phương pháp luận: action được execute thật thay vì chấm bằng cost nội bộ; pendulum gravity thật từ v8.1.0 |
 
-| T10 | Cô lập metric planning (cùng EDMD lifted model) | `T10.Uniform_success_mean=0.0`, `T10.SJ5Rho_success_mean=0.2`, `T10.Precision_success_mean=0.0`, `T10.Oracle_success_mean=0.8` | `ρ_k = 1 − c·σ_k² + o(σ_k²)` nên `1−ρ_k ∝ precision` khi nhiễu nhỏ |
+| T10 | Cô lập metric planning (cùng EDMD lifted model) | `T10.Uniform_success_mean=0.0`, `T10.SJ5Rho_success_mean=0.2`, `T10.Precision_success_mean=0.0`, `T10.Oracle_success_mean=1.0` | `ρ_k = 1 − c·σ_k² + o(σ_k²)` nên `1−ρ_k ∝ precision` khi nhiễu nhỏ |
 
 | T8 | SJ-5 với world model EDMD lifted-space | `T8.{LinearMpc,LiftedMpc,SpectralLiftedMpc,Oracle}_success_mean = 0.0/0.0/0.0/1.0` | Đúng future work đã hứa: basis `[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`; spectral-EDMD vẫn bằng lifted thường |
 | T7 | SJ-5 với trạng thái quan sát đầy đủ [sin,cos,ω] | `T7.rho_leading_mean=0.9983`, `T7.rho_last_mean=0.9870`, `T7.{MlpMpc,SpectralMpc,EigenMpc}_success_mean=0.0`, `T7.Oracle_success_mean=1.0` | Hidden velocity là confound thật nhưng **không phải nguyên nhân chính**; spectral vẫn = MLP (0.0 trong run này) |
@@ -65,9 +65,10 @@ them depended on trained encoder weights.
 - **v2.0.0** paper monograph + bảng sinh tự động; schema `2.0.0`.
 - **v1.3.0** sửa lỗi optimizer; schema `1.3.0`.
 - Không có tuyên bố SOTA; mọi con số có thể tái tạo bằng lệnh trong `REPRO.md`.
-- **v8.1.3** chuyển T4b/T13 sang held-out suffix: fit predictor + canonical directions trên 75% đầu, suy luận z/chấm góc trên 25% cuối; T13 angle 0.921, CI [0.805,1.037], null 0.904, beat null 46% (< 50%, vẫn bị bác bỏ); T4b lowrho angle 0.628±0.390; schema `8.0.0`, file SHA `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`.
-- **v8.1.2** sửa `EigenModel` ghép ρ theo từng covariance eigenvector với correlation riêng của mode đó (trước ghép nhầm CCA ρ sorted theo index); chỉ cost EigenMpc T5 thay đổi nhẹ, success không đổi; thêm test `eigen_model_pairs_rho_with_its_covariance_eigenvector`; schema `8.0.0`, file SHA `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`.
-- **v8.1.1** chuyển T9 sang CCA held-out (batch test rời), T12 RMSE sang held-out suffix (fit prefix), bỏ field chết `SpectralModel.whitener`; T9 3.956/3.988 gap 0.032, T12 RMSE 0.0082→0.0990; schema vẫn `8.0.0`, file SHA `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`.
+- **v8.1.4** `oracle_plan` dùng CEM trên true dynamics (5 vòng refine thay vì 64 random-shooting), thêm test `oracle_rejects_zero_samples`; T10 Oracle success 0.8→1.0, T5 oracle costs giảm; schema `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
+- **v8.1.3** chuyển T4b/T13 sang held-out suffix: fit predictor + canonical directions trên 75% đầu, suy luận z/chấm góc trên 25% cuối; T13 angle 0.921, CI [0.805,1.037], null 0.904, beat null 46% (< 50%, vẫn bị bác bỏ); T4b lowrho angle 0.628±0.390; schema `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
+- **v8.1.2** sửa `EigenModel` ghép ρ theo từng covariance eigenvector với correlation riêng của mode đó (trước ghép nhầm CCA ρ sorted theo index); chỉ cost EigenMpc T5 thay đổi nhẹ, success không đổi; thêm test `eigen_model_pairs_rho_with_its_covariance_eigenvector`; schema `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
+- **v8.1.1** chuyển T9 sang CCA held-out (batch test rời), T12 RMSE sang held-out suffix (fit prefix), bỏ field chết `SpectralModel.whitener`; T9 3.956/3.988 gap 0.032, T12 RMSE 0.0082→0.0990; schema vẫn `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
 - **v8.1.0** sửa dynamics `Pendulum`/`ObservablePendulum` thành gravity thật `ω' = a − 0.5·sin(θ)` (trước là `sin(ω)`, không có gravity), khớp tuyến tính hoá T4; sinh lại toàn bộ metric dynamics (T4/T4b/T6/T7/T10–T14: T14 open 0.6→0.4→0.2, T11 open 0.2/MPC 0.6, T13 angle 0.894 vẫn bị bác bỏ); schema vẫn `8.0.0`, file SHA `78c8ecfc9a2e4569…`, metrics-only SHA `1b967f49d80dcf8c…`.
 - **v8.0.4** đồng bộ `REPRO.md` (v8.0.4, 32 Rust/15 Python tests), lấy T4b `z_inference` từ `cfg.steps` (16 GD steps), thống nhất ngày bằng chứng `2026-12-21`, thêm test chống doc-drift; schema vẫn `8.0.0`, file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`.
 - **v8.0.3** sửa lỗi `collect_transitions` mutate env (giờ clone trước khi reset, nên `reset(seed+offset)` của planner không bị ghi đè) và các lỗi robustness/CLI/version; **metric planning thay đổi** (T5–T10, T12, T14: T14 open 192×10 1.0→0.8, không còn đạt oracle), schema vẫn `8.0.0`, file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`.

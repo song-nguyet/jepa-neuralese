@@ -48,7 +48,7 @@ T12 đổi ngân sách CEM (24×3 → 96×6) và model (Linear vs EDMD Lifted), 
 Các planner trước báo success từ *cost dự báo của chính model*, oracle dùng `simulate()` thật — không công bằng. T11 execute action thật và thêm MPC tái lập kế hoạch (pendulum gravity thật v8.1.0): open-loop **0.2**, MPC **0.6**, oracle **1.0**; ρ không hơn uniform. Lợi thế metric ở T10 là artifact phép đo. Bài học: luôn đánh giá planner bằng môi trường thật.
 
 ## Chương 20 — T10: cô lập metric planning (v3.0, số sửa v8.0.3)
-Bốn lần bác bỏ SJ-5 trước đổi **cả world model lẫn metric**. T10 giữ cố định EDMD lifted model, chỉ đổi trọng số: Euclid `1` → 0.0, SJ-5 `1−ρₖ` → **0.2**, precision `1/σₖ²` → **0.0**, oracle 0.8. Proposition: `ρₖ = 1 − c·σₖ² + o(σₖ²)` nên `1−ρₖ` xấp xỉ inverse-variance; lợi thế metric ở T10 từng bị xác định là artifact phép đo khi đánh giá bằng môi trường thật (T11).
+Bốn lần bác bỏ SJ-5 trước đổi **cả world model lẫn metric**. T10 giữ cố định EDMD lifted model, chỉ đổi trọng số: Euclid `1` → 0.0, SJ-5 `1−ρₖ` → **0.2**, precision `1/σₖ²` → **0.0**, oracle 1.0 (CEM true dynamics từ v8.1.4). Proposition: `ρₖ = 1 − c·σₖ² + o(σₖ²)` nên `1−ρₖ` xấp xỉ inverse-variance; lợi thế metric ở T10 từng bị xác định là artifact phép đo khi đánh giá bằng môi trường thật (T11).
 
 ## Chương 19 — T9: SJ-1b đo trực tiếp (v1.9)
 `gen_content_batch` trả biến nội dung thật (one-hot class + vị trí). Encoder huấn luyện trên batch train, CCA chấm trên batch held-out rời (v8.1.1): tổng 4 ρ₁₋₄ học được **3.956** vs oracle **3.988** — cách **0.032**. SJ-1b có bằng chứng ủng hộ yếu trên toy này, không khẳng định trên dữ liệu thực.

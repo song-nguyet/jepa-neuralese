@@ -50,6 +50,13 @@ fn spectral_model_is_stable_and_comparable() {
 
 #[test]
 #[should_panic(expected = "samples must be greater than zero")]
+fn oracle_rejects_zero_samples() {
+    let e = Pendulum::new();
+    let _ = oracle_plan(&e, 5, 0, 1);
+}
+
+#[test]
+#[should_panic(expected = "samples must be greater than zero")]
 fn cem_rejects_zero_samples() {
     let mut e = Pendulum::new();
     e.reset(1);

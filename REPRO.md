@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v8.1.3
+# REPRO — jepa-neuralese v8.1.4
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -9,7 +9,7 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release --offline               # 34 tests (AD, spectral, world, bench)
+cargo test --release --offline               # 35 tests (AD, spectral, world, bench)
 python3 -B -m unittest discover -s tests -v  # 16 tests (telemetry + studio + CLI + version/docs)
 ```
 
@@ -38,6 +38,7 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v8.1.1 T9 CCA held-out (gap 0.032), T12 RMSE held-out (0.0082→0.0990), bỏ `SpectralModel.whitener`.
 - v8.1.2 `EigenModel` ghép ρ theo đúng covariance eigenvector/mode correlation
 - v8.1.3 T4b/T13 held-out suffix (SJ-4 vẫn bị bác bỏ: góc 0.921, thắng null 46%)
+- v8.1.4 oracle CEM trên true dynamics (T10 oracle 1.0)
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
 Kết quả: `artifacts/telemetry.json` (schema 8.0.0, 15 task T1/T2/T3/T4/T4b/T5/T6/T7/T8/T9/T10/T11/T12/T13/T14). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).

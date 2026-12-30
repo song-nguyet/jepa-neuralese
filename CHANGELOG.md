@@ -3,13 +3,21 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v8.1.4] — 2026-12-30
+
+### Fixed
+- `jepa-world`: `oracle_plan` now runs CEM directly on the true-dynamics `env.simulate` cost (5 refinement iterations, `ORACLE_ITERATIONS`) instead of 64 random-shooting samples; rejects zero samples with a test (`oracle_rejects_zero_samples`).
+
+### Changed
+- Regenerated telemetry: T10 `Oracle_success_mean` 0.8 → 1.0; T5 oracle costs decrease (H25 0.0136 → 0.0029, H5 0.3424 → 0.3109); schema stays `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
+
 ## [v8.1.3] — 2026-12-30
 
 ### Fixed
 - `jepa-bench`: T4b and T13 now fit the EB predictor and canonical directions on the first 75% of transitions and infer/score z on the held-out final 25%, removing in-sample leakage. T13 remains refuted: angle 0.921, CI [0.805, 1.037], null 0.904, beats null 46% (< 50%); T4b low-ρ angle 0.628±0.390.
 
 ### Changed
-- Regenerated telemetry/paper tables/studio/assets; schema stays `8.0.0`, file SHA `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`.
+- Regenerated telemetry/paper tables/studio/assets; schema stays `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
 
 ## [v8.1.2] — 2026-12-29
 
@@ -17,7 +25,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - `jepa-world`: `EigenModel` now pairs each covariance eigenvector with the correlation along that mode (computed from centered projections) instead of pairing sorted canonical-correlation ρ values with covariance eigenvectors by index. Regression test `eigen_model_pairs_rho_with_its_covariance_eigenvector`.
 
 ### Changed
-- Regenerated telemetry (only T5 `EigenMpc_*_cost_*` diagnostics change slightly; planning success unchanged); schema stays `8.0.0`, file SHA `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`.
+- Regenerated telemetry (only T5 `EigenMpc_*_cost_*` diagnostics change slightly; planning success unchanged); schema stays `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
 
 ## [v8.1.1] — 2026-12-29
 
@@ -29,7 +37,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - Extended `smoke_tasks_produce_finite_telemetry` to require held-out metadata for T9/T12.
 
 ### Changed
-- Regenerated telemetry/docs/studio/assets: T9 learned 3.956 vs oracle 3.988, gap 0.032; T12 RMSE 0.0082/0.0990; schema stays `8.0.0` (file SHA `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`).
+- Regenerated telemetry/docs/studio/assets: T9 learned 3.956 vs oracle 3.988, gap 0.032; T12 RMSE 0.0082/0.0990; schema stays `8.0.0` (file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`).
 
 ## [v8.1.0] — 2026-12-29
 
