@@ -1122,7 +1122,7 @@ pub fn task_t21(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
 
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
-    let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..20).collect() };
+    let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..50).collect() };
     let (n, d, epochs) = if smoke { (80, 8, 4) } else { (200, 16, 12) };
     let trans = if smoke { 150 } else { 400 };
     let out = vec![
