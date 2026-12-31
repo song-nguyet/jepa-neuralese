@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use jepa_core::data::gen_content_batch;
 use jepa_core::rng::Pcg32;
-use jepa_core::spectral::{canonical_correlations, canonical_directions, principal_angles};
+use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
@@ -1028,6 +1028,98 @@ pub fn task_t20(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     summarize_transfer("T20", "PixelCartPole 4x4 rendered image observation (16-D)", horizon, r)
 }
 
+/// T21 (v12.0): pixel-observation planning with an unsupervised PCA linear
+/// encoder (fit on pixel transitions) + latent linear dynamics planner.
+pub fn task_t21(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let data = PixelCartPole::new();
+        let traj = collect_transitions(&data, seed, transitions);
+        let n = traj.len();
+        let dim = data.obs_dim();
+        // PCA basis from current pixel observations.
+        let mut flat = Vec::with_capacity(n * dim);
+        for (o, _, _) in &traj { flat.extend_from_slice(o); }
+        let xt = Tensor::from_vec(n, dim, flat);
+        let xc = xt.centered();
+        let cov = xc.transpose().matmul(&xc).scale(1.0 / n as f32);
+        let (_, vecs) = jacobi_eigh(&cov);
+        let mut basis = Tensor::zeros(dim, latent_d);
+        for i in 0..dim { for j in 0..latent_d { basis.set(i, j, vecs.get(i, j)); } }
+        let project = |v: &[f32]| -> Vec<f32> {
+            let vt = Tensor::from_vec(1, dim, v.to_vec());
+            vt.matmul(&basis).row(0).to_vec()
+        };
+        let mut lat_traj: Vec<(Vec<f32>, f32, Vec<f32>)> = Vec::with_capacity(n);
+        for (o, a, no) in &traj {
+            lat_traj.push((project(o), *a, project(no)));
+        }
+        let lat_model = LinearModel::fit(&lat_traj, latent_d);
+        let pixel_model = LinearModel::fit(&traj, dim);
+        let goal_lat = project(&data.goal());
+        let mut fresh = || { let mut e = PixelCartPole::new(); e.reset(seed + 4300); e };
+        let e = fresh();
+        let oracle = oracle_plan(&e, horizon, 64, seed);
+        results.entry("Oracle".into()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
+        let e = fresh();
+        let pixel = cem_plan(&e, &pixel_model, horizon, 24, 3, seed).success;
+        results.entry("PixelLinear".into()).or_default().push(if pixel { 1.0 } else { 0.0 });
+        // Latent CEM: sample actions, roll out latent linear model, distance to goal latent.
+        let e = fresh();
+        let obs0 = e.observe().row(0).to_vec();
+        let z0 = Tensor::from_vec(1, latent_d, project(&obs0));
+        let mut rng = Pcg32::new(seed);
+        let (lo, hi) = e.action_range();
+        let mut mean = vec![0.0f32; horizon];
+        let mut std = vec![(hi - lo) * 0.25f32; horizon];
+        let mut best_cost = f32::INFINITY;
+        let mut best_actions = mean.clone();
+        for _ in 0..3 {
+            let mut cand: Vec<(f32, Vec<f32>)> = Vec::with_capacity(24);
+            for _ in 0..24 {
+                let actions: Vec<f32> = (0..horizon)
+                    .map(|t| (mean[t] + std[t] * rng.next_gauss()).clamp(lo, hi))
+                    .collect();
+                let mut cur = z0.clone();
+                let mut cost = 0.0f32;
+                for &a in &actions {
+                    let mut x = cur.row(0).to_vec();
+                    x.push(a);
+                    cur = Tensor::from_vec(1, latent_d + 1, x).matmul(&lat_model.w);
+                    if !cur.is_finite() { cost = f32::INFINITY; break; }
+                    let row = cur.row(0);
+                    for k in 0..latent_d { let d = row[k] - goal_lat[k]; cost += d * d; }
+                }
+                cand.push((cost, actions));
+            }
+            cand.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            let elite = 4usize;
+            if cand[0].0 < best_cost { best_cost = cand[0].0; best_actions = cand[0].1.clone(); }
+            for t in 0..horizon {
+                mean[t] = cand[..elite].iter().map(|(_, a)| a[t]).sum::<f32>() / elite as f32;
+                std[t] = (cand[..elite].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / elite as f32).sqrt().max(1e-3);
+            }
+        }
+        let latent_ok = best_cost.is_finite() && reaches_goal(&e, &best_actions);
+        results.entry("LatentPCA".into()).or_default().push(if latent_ok { 1.0 } else { 0.0 });
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), "PixelCartPole 4x4 rendered image observation (16-D)".into());
+    md.insert("latent_dim".into(), latent_d.to_string());
+    md.insert("encoder".into(), "unsupervised PCA basis on pixel transitions".into());
+    md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T21".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..20).collect() };
@@ -1055,6 +1147,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t18(&seeds, trans, 25),
         task_t19(&seeds, trans, if smoke { 20 } else { 80 }),
         task_t20(&seeds, trans, 15),
+        task_t21(&seeds, trans, 15, if smoke { 3 } else { 6 }),
     ];
     out
 }

@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `0995d51731a6817c…`, metrics-only SHA `ac377c92608167b1…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `0a2c134225e9b57b…`, metrics-only SHA `9f0aaf4f5b44b832…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -95,6 +95,20 @@ Bốn môi trường/task mới, 20 seeds, true environment rollout:
 Spectral **không vượt** Linear ở bất kỳ môi trường nào. T20 là negative result rõ
 cho pixel-space planning với linear model trên ảnh thô: oracle 0.95 nhưng mọi
 planner học đều 0.0.
+
+---
+
+## 2d. T21 — latent PCA encoder vẫn thất bại trên pixel CartPole (v12.0.0)
+
+T21 học PCA basis không giám sát từ pixel transitions của `PixelCartPole` (16-D → latent 6-D), fit `LinearModel` trong latent, rồi CEM trên latent (20 seeds, horizon 15):
+
+| Planner | True success |
+|---|---|
+| PixelLinear (raw pixels) | 0.00 |
+| LatentPCA (PCA encoder + linear latent dynamics) | 0.00 |
+| Oracle (true-dynamics CEM) | 0.95 |
+
+PCA tuyến tính không đủ để tách trạng thái CartPole từ ảnh 4×4; cả planning trực tiếp trên pixel lẫn trong latent PCA đều thất bại trong khi oracle đạt 0.95. Cần encoder phi tuyến/JEPA thật sự.
 
 ---
 

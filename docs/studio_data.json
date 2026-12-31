@@ -1,7 +1,7 @@
 {
-  "schema_version": "11.0.0",
-  "source_schema_version": "11.0.0",
-  "telemetry_sha256": "ac377c92608167b1cb0ae28d8eae542d4378f3302f2004ed8de39fa3080d098a",
+  "schema_version": "12.0.0",
+  "source_schema_version": "12.0.0",
+  "telemetry_sha256": "9f0aaf4f5b44b8323a1d632f745f454c47c0110e173dc28aa8ae6d5c0397dcd0",
   "seeds": [
     0,
     1,
@@ -45,7 +45,8 @@
     "T17",
     "T18",
     "T19",
-    "T20"
+    "T20",
+    "T21"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -202,7 +203,10 @@
       "T19.Linear_success_mean",
       "T19.Spectral_success_mean",
       "T20.Linear_success_mean",
-      "T20.Oracle_success_mean"
+      "T20.Oracle_success_mean",
+      "T21.PixelLinear_success_mean",
+      "T21.LatentPCA_success_mean",
+      "T21.Oracle_success_mean"
     ],
     "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; T15–T19 spectral = linear trên CartPole/SpringMass/DoublePendulum/Acrobot/MountainCar, T20 pixel-space 0.0 → SJ-5 không có lợi thế",
     "rho_no_advantage": true,
@@ -838,15 +842,33 @@
         "horizon": "15",
         "success_metric": "True environment rollout cost (<0.2)"
       }
+    },
+    "T21": {
+      "metrics": {
+        "LatentPCA_success_mean": 0,
+        "LatentPCA_success_std": 0,
+        "Oracle_success_mean": 0.95,
+        "Oracle_success_std": 0.21794493,
+        "PixelLinear_success_mean": 0,
+        "PixelLinear_success_std": 0
+      },
+      "metadata": {
+        "encoder": "unsupervised PCA basis on pixel transitions",
+        "env": "PixelCartPole 4x4 rendered image observation (16-D)",
+        "evaluation": "true environment rollout",
+        "horizon": "15",
+        "latent_dim": "6",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
     }
   },
   "meta": {
-    "schema_version": "11.0.0",
-    "telemetry_sha256": "ac377c92608167b1cb0ae28d8eae542d4378f3302f2004ed8de39fa3080d098a",
+    "schema_version": "12.0.0",
+    "telemetry_sha256": "9f0aaf4f5b44b8323a1d632f745f454c47c0110e173dc28aa8ae6d5c0397dcd0",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 21
+    "n_tasks": 22
   },
   "claims": {
     "SJ-1": {
@@ -989,7 +1011,10 @@
         "T19.Linear_success_mean",
         "T19.Spectral_success_mean",
         "T20.Linear_success_mean",
-        "T20.Oracle_success_mean"
+        "T20.Oracle_success_mean",
+        "T21.PixelLinear_success_mean",
+        "T21.LatentPCA_success_mean",
+        "T21.Oracle_success_mean"
       ],
       "limits": "Metric ρ không vượt uniform dưới đánh giá thật; T14 open 192×10 = 0.40, không đạt oracle 1.0; T15–T19 spectral = linear trên CartPole/SpringMass/DoublePendulum/Acrobot/MountainCar, T20 pixel-space 0.0 → SJ-5 không có lợi thế",
       "rho_no_advantage": true,

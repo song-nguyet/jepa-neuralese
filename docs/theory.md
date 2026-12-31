@@ -84,6 +84,9 @@ Môi trường thứ ba `SpringMass` (`x''=-2x-0.2v-0.5x³+a`, goal x=0.5, obs 2
 - **T20 PixelCartPole** (ảnh 4×4 = 16-D): mọi planner học 0.0, Oracle 0.95 — negative result cho pixel-space planning.
 Spectral không vượt Linear ở bất kỳ môi trường nào.
 
+## Chương 28 — T21: latent PCA encoder cho pixel CartPole (v12.0.0)
+T21 học PCA basis không giám sát từ pixel `PixelCartPole` (16-D → latent 6-D), fit `LinearModel` trong latent và chạy CEM latent: PixelLinear 0.0, LatentPCA 0.0, Oracle 0.95 — cần encoder phi tuyến/JEPA thật sự.
+
 ## Chương 12 — Tự tay kiểm chứng
 ```bash
 cargo test --release

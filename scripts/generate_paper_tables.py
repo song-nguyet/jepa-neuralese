@@ -33,6 +33,7 @@ PRETTY = {
     "T18": "Transfer to Acrobot (T18)",
     "T19": "Transfer to MountainCar (T19)",
     "T20": "Plan from pixel observations — PixelCartPole 4x4 (T20)",
+    "T21": "Pixel-space planning with unsupervised PCA latent encoder (T21)",
 }
 
 
