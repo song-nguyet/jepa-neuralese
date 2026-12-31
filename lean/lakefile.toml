@@ -1,0 +1,5 @@
+name = "neuralese-lean-jepa_neuralese"
+version = "1.0.0"
+defaultTargets = ["NeuraleseVerify"]
+[[lean_lib]]
+name = "NeuraleseVerify"

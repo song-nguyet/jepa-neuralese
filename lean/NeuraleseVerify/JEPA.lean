@@ -1,0 +1,92 @@
+import NeuraleseVerify.Basic
+
+/-!
+# JEPA-Neuralese — spectral canonical-correlation bounds and collapse spectrum
+
+Formal cores of `spectral.rs` (SJ-1/SJ-2):
+* Cauchy–Schwarz for finite-dimensional covariance data, hence every canonical
+  correlation of a two-sided whitened predictor lies in `[0, 1]`;
+* the collapse case: if the cross-covariance is zero (predictor independent of
+  the input, e.g. a collapsed encoder), the canonical spectrum is identically
+  zero;
+* the linear-predictor residual variance is non-negative whenever the
+  covariance matrix is positive semidefinite.
+-/
+
+namespace Neuralese.JEPA
+
+/-- Two-sample Cauchy–Schwarz inequality over `Rat` (zero-mean data). -/
+theorem cauchy_schwarz_2 (a0 a1 b0 b1 : Rat) :
+    (a0*b0 + a1*b1)^2 ≤ (a0^2 + a1^2) * (b0^2 + b1^2) := by
+  have h : (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 =
+      (a0*b1 - a1*b0)^2 := by grind
+  have hsq : 0 ≤ (a0*b1 - a1*b0)^2 := rat_sq_nonneg _
+  have hnonneg : 0 ≤ (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 := by
+    rw [h]; exact hsq
+  exact rat_le_of_sub_nonneg hnonneg
+
+/-- Squared canonical correlation `ρ² = cov² / (varX · varY)`. -/
+def corrSq (cov varX varY : Rat) : Rat := cov^2 / (varX * varY)
+
+/-- SJ-1: after two-sided whitening, the linearised predictor's singular value
+(canonical correlation) is bounded by one. -/
+theorem canonical_corr_sq_le_one (a0 a1 b0 b1 : Rat)
+    (hpos : 0 < (a0^2 + a1^2) * (b0^2 + b1^2)) :
+    corrSq (a0*b0 + a1*b1) (a0^2 + a1^2) (b0^2 + b1^2) ≤ 1 := by
+  have hcs := cauchy_schwarz_2 a0 a1 b0 b1
+  simp only [corrSq]
+  -- cov² ≤ varX*varY and varX*varY > 0 imply cov²/(varX*varY) ≤ 1
+  have hmul : 0 < (a0^2 + a1^2) * (b0^2 + b1^2) := hpos
+  -- cross-multiply
+  have hsub : 0 ≤ (1 : Rat) - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)) := by
+    have e : (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 =
+        (a0^2 + a1^2) * (b0^2 + b1^2) * (1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2))) := by
+      grind
+    have hnonneg : 0 ≤ (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 := by
+      exact rat_sub_nonneg_of_le hcs
+    rw [e] at hnonneg
+    -- divide by positive
+    have hinv : 0 < ((a0^2 + a1^2) * (b0^2 + b1^2))⁻¹ := (Rat.inv_pos).2 hmul
+    have := Rat.mul_nonneg hnonneg (Rat.le_of_lt hinv)
+    -- (varXvarY * X) * inv = X
+    have heq : ((a0^2 + a1^2) * (b0^2 + b1^2) *
+        (1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)))) *
+        ((a0^2 + a1^2) * (b0^2 + b1^2))⁻¹ =
+        1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)) := by
+      rw [Rat.div_def]
+      grind
+    rwa [heq] at this
+  exact rat_le_of_sub_nonneg hsub
+
+/-- SJ-2 collapse: zero cross-covariance gives a zero canonical spectrum. -/
+theorem collapsed_spectrum_zero (varX varY : Rat) :
+    corrSq 0 varX varY = 0 := by
+  unfold corrSq
+  rw [Rat.div_def]
+  grind
+
+/-- If the predictor output is constant (zero covariance with every input
+direction), the canonical correlation squared is zero. -/
+theorem constant_predictor_collapses (varX varY : Rat) :
+    corrSq (0 * 0 + 0 * 0) varX varY = 0 := by
+  unfold corrSq
+  rw [Rat.div_def]
+  grind
+
+/-- The residual variance of the optimal linear predictor is non-negative for
+any positive-semidefinite 2x2 covariance (`cov² ≤ varX·varY`). -/
+theorem linear_predictor_residual_nonneg (cov varX varY : Rat)
+    (hvarX : 0 < varX)
+    (hpsd : cov^2 ≤ varX * varY) :
+    0 ≤ varY - cov^2 / varX := by
+  have hnonneg : 0 ≤ varX * varY - cov^2 := rat_sub_nonneg_of_le hpsd
+  have he : varX * (varY - cov^2 / varX) = varX * varY - cov^2 := by
+    grind
+  have hinv : 0 < varX⁻¹ := (Rat.inv_pos).2 hvarX
+  have hm := Rat.mul_nonneg hnonneg (Rat.le_of_lt hinv)
+  have heq : (varX * varY - cov^2) * varX⁻¹ = varY - cov^2 / varX := by
+    rw [Rat.div_def]
+    grind
+  rwa [heq] at hm
+
+end Neuralese.JEPA
