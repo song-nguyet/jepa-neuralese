@@ -1058,7 +1058,7 @@ pub fn task_t21(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
         let lat_model = LinearModel::fit(&lat_traj, latent_d);
         let pixel_model = LinearModel::fit(&traj, dim);
         let goal_lat = project(&data.goal());
-        let mut fresh = || { let mut e = PixelCartPole::new(); e.reset(seed + 4300); e };
+        let fresh = || { let mut e = PixelCartPole::new(); e.reset(seed + 4300); e };
         let e = fresh();
         let oracle = oracle_plan(&e, horizon, 64, seed);
         results.entry("Oracle".into()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
