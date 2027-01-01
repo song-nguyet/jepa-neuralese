@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `204fe2e1e7bec75e…`, metrics-only SHA `324d3f5aa6dc60b8…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `017b43abcca3bb4f…`, metrics-only SHA `05d830064d646d1b…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -133,6 +133,12 @@ Trên subset digits thật đã commit (`assets/digits_subset.csv`, 240 mẫu, B
 ## 2h. T28 — scaling full digits chưa cải thiện với cùng ngân sách epoch (v22.0.0)
 
 Full digits 1796 mẫu (80/20 stratified), MLP hidden 48, latent 16, chỉ 4 epochs (100 seeds): learned **3.226** vs oracle **3.735** (gap **0.509**), eval probe **0.756**. Kém hơn T27 subset 240 (gap 0.197, probe 0.948) — thêm data + encoder rộng hơn nhưng ít epoch hơn nên chưa scale thành công; cần tuning ngân sách train.
+
+---
+
+## 2i. T29 — controlled scaling vẫn không vượt T27 subset (v23.0.0)
+
+Full digits 1796 (80/20), encoder/budget giống T27 (hidden32, d16, 12 epochs, 100 seeds): learned **3.251** vs oracle **3.735** (gap **0.484**), eval probe **0.710** — gần ngang T28 (gap 0.509) và vẫn kém xa T27 subset 240 (gap 0.197, probe 0.948). Thêm dữ liệu đơn thuần không cải thiện representation với objective/encoder hiện tại.
 
 ---
 

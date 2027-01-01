@@ -41,6 +41,7 @@ PRETTY = {
     "T26": "Transfer to chaotic TriplePendulum (T26)",
     "T27": "Real handwritten digits representation learning (T27)",
     "T28": "Scaling study: full digits 1796 samples, wider encoder (T28)",
+    "T29": "Controlled scaling: full digits with T27 encoder/budget (T29)",
 }
 
 

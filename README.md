@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
 [![Live Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-38bdf8)](https://song-nguyet.github.io/jepa-neuralese/)
-[![Release](https://img.shields.io/badge/Release-v22.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v22.0.0)
+[![Release](https://img.shields.io/badge/Release-v23.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v23.0.0)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa)](LICENSE)
 
 > **Part of the Post-Language Scientific AI series (`@song-nguyet`).**
@@ -66,7 +66,7 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 **v3.0 scientific result:** T10 isolates the planning metric while holding the EDMD world model fixed. Uniform weights succeed in 0.2 of seeds; both SJ-5's `1−ρₖ` and precision `1/σₖ²` succeed in 0.4. A new proposition shows `ρₖ = 1 − c·σₖ² + o(σₖ²)`, so ρ-weighting is an inverse-uncertainty reweighting. SJ-5 is therefore **partially rehabilitated** as a metric principle, but still insufficient for full long-horizon planning (oracle 1.0). Earlier refutations were confounded by changing the model together with the metric. Schema `3.0.0`.
 
-**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v22.0.0` (schema `22.0.0`).
+**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v23.0.0` (schema `23.0.0`).
 
 **v1.8 addition:** the promised future-work test — EDMD lifted-space world models (`φ=[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`) instead of one-step linear models. Spectral-EDMD still ties plain lifted and MLP planners (0.2 vs oracle 1.0). SJ-5 is now refuted four ways. Schema `1.8.0`.
 
@@ -122,7 +122,7 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 ## Giải thích chi tiết bằng tiếng Việt
 
-**JEPA-NEURALESE (`v22.0.0`, schema `22.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
+**JEPA-NEURALESE (`v23.0.0`, schema `23.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
 - **Học:** field guide 24 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman và các kiểm chứng T1–T14, mỗi chương có module và test tương ứng.
 - **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, **bác bỏ SJ-4** trên 50 seed ở `v8.1.3`/T13 (góc 0.921, CI [0.805, 1.037] vs null 0.904, thắng null 46%) và ở `v8.2.0`/T14 (pendulum gravity thật, 20 planning seeds) world model EDMD lifted + CEM open-loop đạt **0.45 → 0.45 → 0.40** ở `24×3 → 96×6 → 192×10`, MPC 0.65–0.70, oracle 1.0 — **chưa đạt oracle**; claim 1.0 cũ đã rút lại, trong khi metric riêng của **SJ-5 vẫn không được ủng hộ**. Ở `v8.0.0`, `Pcg32::next_gauss` bỏ phụ thuộc `libm`; dịch chuyển `T1-ViT` (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`) phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`). Lịch sử `v1.3`: sửa lỗi optimizer để encoder học thật; T1 (20 seeds) — **SimCLR thắng cả probe (0.854 vs JEPA 0.791, MAE 0.779) lẫn invariance (0.710 vs 0.703)**.
