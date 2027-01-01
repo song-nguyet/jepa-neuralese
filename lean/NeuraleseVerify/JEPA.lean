@@ -203,17 +203,37 @@ private theorem dotOn_self_nonneg {ι : Type} (u : ι → Rat) (indices : List �
     exact Rat.add_nonneg (rat_mul_self_nonneg (u i)) ih
 
 private theorem dotOn_zero_left {ι : Type} (u v : ι → Rat) (indices : List ι)
-    (hz : dotOn u u indices = 0) : dotOn u v indices = 0 := by
+    (h : ∀ i ∈ indices, u i = 0) : dotOn u v indices = 0 := by
   induction indices with
   | nil => rfl
   | cons i rest ih =>
-    simp only [dotOn] at hz ⊢
+    rw [dotOn, h i List.mem_cons_self, Rat.zero_mul,
+      ih (fun j hj => h j (List.mem_cons_of_mem _ hj))] <;> decide +kernel
+
+private theorem dotOn_self_eq_zero {ι : Type} (u : ι → Rat) (indices : List ι)
+    (h : dotOn u u indices = 0) : ∀ i ∈ indices, u i = 0 := by
+  induction indices with
+  | nil => intro i hi; simp at hi
+  | cons i rest ih =>
+    simp only [dotOn] at h
     have head_nonneg := rat_mul_self_nonneg (u i)
     have tail_nonneg := dotOn_self_nonneg u rest
     have head_zero : u i * u i = 0 := by grind
     have tail_zero : dotOn u u rest = 0 := by grind
-    have coordinate_zero := rat_nonneg_of_sq_zero head_zero
-    rw [coordinate_zero, Rat.zero_mul, ih tail_zero] <;> decide +kernel
+    intro j hj
+    rcases List.mem_cons.mp hj with hj | hj
+    · subst j
+      exact rat_nonneg_of_sq_zero head_zero
+    · exact ih tail_zero j hj
+
+private theorem dotOn_smul_right {ι : Type} (u v : ι → Rat) (indices : List ι)
+    (scale : Rat) :
+    dotOn u (fun i => scale * v i) indices = scale * dotOn u v indices := by
+  induction indices with
+  | nil => simp [dotOn] <;> grind
+  | cons i rest ih =>
+    simp only [dotOn, ih]
+    grind
 
 private theorem dotOn_residual_sq {ι : Type} (u v : ι → Rat) (indices : List ι)
     (scale projection : Rat) :
@@ -235,6 +255,27 @@ def dotFin {n : Nat} (u v : Fin n → Rat) : Rat :=
 theorem dotFin_self_nonneg {n : Nat} (u : Fin n → Rat) : 0 ≤ dotFin u u :=
   dotOn_self_nonneg u (List.finRange n)
 
+/-- A finite rational vector has zero squared norm exactly when it vanishes. -/
+theorem dotFin_self_eq_zero_iff {n : Nat} (u : Fin n → Rat) :
+    dotFin u u = 0 ↔ ∀ i, u i = 0 := by
+  constructor
+  · intro h i
+    exact dotOn_self_eq_zero u (List.finRange n) h i (by simp)
+  · intro h
+    exact dotOn_zero_left u u (List.finRange n) (fun i _ => h i)
+
+private theorem dotFin_gram_residual {n : Nat} (u v : Fin n → Rat) :
+    let uu := dotFin u u
+    let uv := dotFin u v
+    let residual : Fin n → Rat := fun i => uu * v i - uv * u i
+    dotFin residual residual = uu * (uu * dotFin v v - uv^2) := by
+  dsimp only
+  calc
+    _ = (dotFin u u)^2 * dotFin v v - 2 * dotFin u u * dotFin u v * dotFin u v +
+          (dotFin u v)^2 * dotFin u u :=
+      dotOn_residual_sq u v (List.finRange n) (dotFin u u) (dotFin u v)
+    _ = _ := by grind
+
 /-- Cauchy–Schwarz in arbitrary finite dimension, including dimension zero. -/
 theorem cauchy_schwarz_fin {n : Nat} (u v : Fin n → Rat) :
     (dotFin u v)^2 ≤ dotFin u u * dotFin v v := by
@@ -243,17 +284,15 @@ theorem cauchy_schwarz_fin {n : Nat} (u v : Fin n → Rat) :
   let uv := dotFin u v
   change uv^2 ≤ uu * vv
   by_cases hzero : uu = 0
-  · have huv : uv = 0 := dotOn_zero_left u v (List.finRange n) hzero
+  · have huv : uv = 0 := dotOn_zero_left u v (List.finRange n)
+      (fun i _ => (dotFin_self_eq_zero_iff u).mp hzero i)
     rw [hzero, huv]
     grind
   · have huu_nonneg : 0 ≤ uu := dotFin_self_nonneg u
     have huu : 0 < uu := by grind
     let residual : Fin n → Rat := fun i => uu * v i - uv * u i
-    have hresidual : dotFin residual residual = uu * (uu * vv - uv^2) := by
-      calc
-        dotFin residual residual = uu^2 * vv - 2 * uu * uv * uv + uv^2 * uu :=
-          dotOn_residual_sq u v (List.finRange n) uu uv
-        _ = uu * (uu * vv - uv^2) := by grind
+    have hresidual : dotFin residual residual = uu * (uu * vv - uv^2) :=
+      dotFin_gram_residual u v
     have hproduct : 0 ≤ uu * (uu * vv - uv^2) := hresidual ▸ dotFin_self_nonneg residual
     have hscaled := Rat.mul_nonneg hproduct (Rat.le_of_lt ((Rat.inv_pos).2 huu))
     have hcancel : (uu * (uu * vv - uv^2)) * uu⁻¹ = uu * vv - uv^2 := by grind
@@ -265,5 +304,73 @@ theorem canonical_corr_sq_le_one_fin {n : Nat} (u v : Fin n → Rat) :
     corrSq (dotFin u v) (dotFin u u) (dotFin v v) ≤ 1 :=
   corrSq_le_one_of_cs _ _ _ (dotFin_self_nonneg u) (dotFin_self_nonneg v)
     (cauchy_schwarz_fin u v)
+
+/-- When `u` is nonzero, equality in Cauchy–Schwarz means `v` is a scalar
+multiple of `u`, including the case `v = 0`. -/
+theorem cauchy_schwarz_fin_eq_iff {n : Nat} (u v : Fin n → Rat)
+    (hu : dotFin u u ≠ 0) :
+    (dotFin u v)^2 = dotFin u u * dotFin v v ↔
+      ∃ scale : Rat, ∀ i, v i = scale * u i := by
+  let uu := dotFin u u
+  let uv := dotFin u v
+  let vv := dotFin v v
+  let residual : Fin n → Rat := fun i => uu * v i - uv * u i
+  have huu : uu ≠ 0 := hu
+  have hresidual : dotFin residual residual = uu * (uu * vv - uv^2) :=
+    dotFin_gram_residual u v
+  change uv^2 = uu * vv ↔ ∃ scale : Rat, ∀ i, v i = scale * u i
+  constructor
+  · intro h
+    have hzero : dotFin residual residual = 0 := by
+      rw [hresidual, h]
+      grind
+    refine ⟨uv / uu, fun i => ?_⟩
+    have hcoord : uu * v i - uv * u i = 0 :=
+      (dotFin_self_eq_zero_iff residual).mp hzero i
+    calc
+      v i = (uu * v i) * uu⁻¹ := by grind
+      _ = uv / uu * u i := by rw [Rat.div_def]; grind
+  · rintro ⟨scale, hv⟩
+    have huv : uv = scale * uu := calc
+      uv = dotFin u (fun i => scale * u i) := congrArg (dotFin u) (funext hv)
+      _ = scale * uu := dotOn_smul_right u u (List.finRange n) scale
+    have hzero : dotFin residual residual = 0 := by
+      apply (dotFin_self_eq_zero_iff residual).mpr
+      intro i
+      change uu * v i - uv * u i = 0
+      rw [hv i, huv]
+      grind
+    rw [hresidual] at hzero
+    grind
+
+/-- Squared correlation reaches one exactly for two nonzero proportional
+vectors. If either vector has zero norm, `corrSq` is zero. -/
+theorem canonical_corr_sq_eq_one_fin_iff {n : Nat} (u v : Fin n → Rat) :
+    corrSq (dotFin u v) (dotFin u u) (dotFin v v) = 1 ↔
+      dotFin u u ≠ 0 ∧ dotFin v v ≠ 0 ∧ ∃ scale : Rat, ∀ i, v i = scale * u i := by
+  let uu := dotFin u u
+  let uv := dotFin u v
+  let vv := dotFin v v
+  change corrSq uv uu vv = 1 ↔ uu ≠ 0 ∧ vv ≠ 0 ∧ ∃ scale : Rat, ∀ i, v i = scale * u i
+  constructor
+  · intro h
+    have hden : uu * vv ≠ 0 := by
+      intro hz
+      have hcorr : corrSq uv uu vv = 0 := by
+        rw [corrSq, hz, Rat.div_def]
+        grind
+      rw [hcorr] at h
+      exact (by decide +kernel : (0 : Rat) ≠ 1) h
+    have huu : uu ≠ 0 := by grind
+    have hvv : vv ≠ 0 := by grind
+    have hdet : uv^2 = uu * vv := by
+      unfold corrSq at h
+      grind
+    exact ⟨huu, hvv, (cauchy_schwarz_fin_eq_iff u v huu).mp hdet⟩
+  · rintro ⟨huu, hvv, hscale⟩
+    have hdet : uv^2 = uu * vv := (cauchy_schwarz_fin_eq_iff u v huu).mpr hscale
+    have hden : uu * vv ≠ 0 := by grind
+    rw [corrSq, hdet]
+    grind
 
 end Neuralese.JEPA
