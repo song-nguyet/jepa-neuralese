@@ -95,4 +95,21 @@ theorem linear_predictor_residual_nonneg (cov varX varY : Rat)
     grind
   rwa [heq] at hm
 
+/-- Three-coordinate Cauchy–Schwarz inequality over `Rat`. -/
+theorem cauchy_schwarz_3 (a0 a1 a2 b0 b1 b2 : Rat) :
+    (a0*b0 + a1*b1 + a2*b2)^2 ≤
+      (a0^2 + a1^2 + a2^2) * (b0^2 + b1^2 + b2^2) := by
+  have h : (a0^2 + a1^2 + a2^2) * (b0^2 + b1^2 + b2^2) -
+      (a0*b0 + a1*b1 + a2*b2)^2 =
+      (a0*b1 - a1*b0)^2 + (a0*b2 - a2*b0)^2 + (a1*b2 - a2*b1)^2 := by grind
+  have hnonneg : 0 ≤ (a0^2 + a1^2 + a2^2) * (b0^2 + b1^2 + b2^2) -
+      (a0*b0 + a1*b1 + a2*b2)^2 := by
+    rw [h]
+    exact Rat.add_nonneg (a := (a0*b1 - a1*b0)^2 + (a0*b2 - a2*b0)^2)
+      (b := (a1*b2 - a2*b1)^2)
+      (Rat.add_nonneg (a := (a0*b1 - a1*b0)^2) (b := (a0*b2 - a2*b0)^2)
+        (rat_sq_nonneg _) (rat_sq_nonneg _))
+      (rat_sq_nonneg _)
+  exact rat_le_of_sub_nonneg hnonneg
+
 end Neuralese.JEPA
