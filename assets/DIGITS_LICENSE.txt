@@ -1,0 +1,3 @@
+Source: scikit-learn sklearn/datasets/data/digits.csv.gz (BSD-3-Clause, see scikit-learn LICENSE).
+Original data: UCI Machine Learning Repository handwritten digits (8x8, 0-16 intensities).
+This file is a deterministic stratified subset: first 24 samples per class (240 total), values unchanged.

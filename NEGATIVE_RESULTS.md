@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `322d87200826452e…`, metrics-only SHA `099921af346545ce…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `a1159c0708070bde…`, metrics-only SHA `da01989ed6adb180…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -121,6 +121,12 @@ T22 dùng feature map thủ công `[p, p²]` (32-D) + LinearModel trong feature 
 ## 2f. T26 — TriplePendulum hỗn loạn (v19.0.0)
 
 T26 (50 seeds, horizon 25): Random 0.22, Linear = Spectral = Eigen 0.34, Oracle 0.38. Ngay cả oracle CEM mở chỉ đạt 0.38 trên hệ hỗn loạn 3 mắt; mọi planner học đều bằng nhau và gần oracle — không có lợi thế phổ.
+
+---
+
+## 2g. T27 — dữ liệu thật (digits) hoạt động tốt (v20.0.0)
+
+Trên subset digits thật đã commit (`assets/digits_subset.csv`, 240 mẫu, BSD), held-out nửa sau: learned CCA top-4 **3.719** vs oracle pixel **3.912** (gap **0.194**), eval probe **0.958** (50 seeds). Trái với ComplexSprite tổng hợp (gap 1.258, probe 0.408), encoder học giữ tốt nội dung digit thật.
 
 ---
 

@@ -170,7 +170,8 @@ pub fn knn_accuracy(train: &Tensor, train_labels: &[usize], test: &Tensor, test_
             })
             .collect();
         dists.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-        let mut votes = [0usize; 4];
+        let classes = train_labels.iter().max().copied().unwrap_or(0) + 1;
+        let mut votes = vec![0usize; classes];
         for (_, lab) in dists.into_iter().take(k) { votes[lab] += 1; }
         let pred = votes.iter().enumerate().max_by_key(|(_, v)| *v).map(|(c, _)| c).unwrap();
         if pred == test_label { correct += 1; }
@@ -212,4 +213,24 @@ pub fn gen_complex_batch(rng: &mut Pcg32, n: usize) -> (Tensor, Tensor) {
         content.push(y as f32 / 7.0);
     }
     (Tensor::from_vec(n, 64, images), Tensor::from_vec(n, 6, content))
+}
+
+/// Load the committed real handwritten-digits subset (240 samples, 8x8,
+/// stratified 24/class). Pixel intensities 0..16 are scaled to 0..1.
+pub fn load_digits_subset() -> (Tensor, Vec<usize>) {
+    const CSV: &str = include_str!("../../../assets/digits_subset.csv");
+    let mut data = Vec::new();
+    let mut labels = Vec::new();
+    for (i, line) in CSV.lines().enumerate() {
+        if i == 0 || line.is_empty() { continue; }
+        let mut it = line.split(',');
+        let target: usize = it.next().unwrap_or("0").parse().unwrap_or(0);
+        labels.push(target);
+        for tok in it.take(64) {
+            let v: f32 = tok.parse().unwrap_or(0.0);
+            data.push(v / 16.0);
+        }
+    }
+    let n = labels.len();
+    (Tensor::from_vec(n, 64, data), labels)
 }

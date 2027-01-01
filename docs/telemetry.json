@@ -1,5 +1,5 @@
 {
-  "schema_version": "19.0.0",
+  "schema_version": "20.0.0",
   "tasks": {
     "T1": {
       "metrics": {
@@ -24,7 +24,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 43761.557
+      "wall_clock_ms": 47281.603
     },
     "T2": {
       "metrics": {
@@ -40,7 +40,7 @@
       },
       "metadata": {
       },
-      "wall_clock_ms": 1852.967
+      "wall_clock_ms": 2431.689
     },
     "T3": {
       "metrics": {
@@ -53,7 +53,7 @@
         "frames": "3",
         "mask": "tube (1 spatial patch across all frames)"
       },
-      "wall_clock_ms": 749.141
+      "wall_clock_ms": 741.425
     },
     "T4": {
       "metrics": {
@@ -68,7 +68,7 @@
         "lorenz": "qualitative only; no numeric claim in v1.0.0",
         "reference": "analytic linearization at stable equilibrium"
       },
-      "wall_clock_ms": 4.827
+      "wall_clock_ms": 5.727
     },
     "T4b": {
       "metrics": {
@@ -85,7 +85,7 @@
         "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "z_inference": "16 GD steps on E(s_x,s_y,z)"
       },
-      "wall_clock_ms": 17.396
+      "wall_clock_ms": 19.596
     },
     "T5": {
       "metrics": {
@@ -143,7 +143,7 @@
         "seeds": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 169.275
+      "wall_clock_ms": 198.569
     },
     "T6": {
       "metrics": {
@@ -166,7 +166,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 86.380
+      "wall_clock_ms": 129.491
     },
     "T7": {
       "metrics": {
@@ -190,7 +190,7 @@
         "horizon": "25",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 101.772
+      "wall_clock_ms": 134.046
     },
     "T8": {
       "metrics": {
@@ -210,7 +210,7 @@
         "model": "EDMD lifted phi=[sin,cos,w,sin*cos,sin^2,cos^2,w^2,sin*w,cos*w,1]",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 117.161
+      "wall_clock_ms": 137.430
     },
     "T9": {
       "metrics": {
@@ -225,7 +225,7 @@
         "content": "one-hot class(4) + normalized position(2)",
         "evaluation": "held-out content batch (encoder trained on a disjoint batch)"
       },
-      "wall_clock_ms": 1869.791
+      "wall_clock_ms": 2552.771
     },
     "T10": {
       "metrics": {
@@ -245,7 +245,7 @@
         "model": "LiftedModel (fixed across metrics)",
         "success_metric": "CEM: predicted model cost (<0.3); Oracle: true-environment rollout"
       },
-      "wall_clock_ms": 101.259
+      "wall_clock_ms": 148.556
     },
     "T11": {
       "metrics": {
@@ -265,7 +265,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2) for all planners"
       },
-      "wall_clock_ms": 319.393
+      "wall_clock_ms": 581.533
     },
     "T12": {
       "metrics": {
@@ -287,7 +287,7 @@
         "rmse_evaluation": "held-out last horizon (model fit on prefix)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 310.654
+      "wall_clock_ms": 446.713
     },
     "T13": {
       "metrics": {
@@ -306,7 +306,7 @@
         "evaluation": "held-out suffix (predictor and canonical directions fit on prefix)",
         "test": "50-seed bootstrap + random-direction null"
       },
-      "wall_clock_ms": 16.982
+      "wall_clock_ms": 24.989
     },
     "T14": {
       "metrics": {
@@ -330,7 +330,7 @@
         "model": "LiftedModel (EDMD)",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 5168.425
+      "wall_clock_ms": 6085.355
     },
     "T15": {
       "metrics": {
@@ -366,7 +366,7 @@
         "mpc_short_h": "5",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 794.583
+      "wall_clock_ms": 948.976
     },
     "T16": {
       "metrics": {
@@ -387,7 +387,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 81.645
+      "wall_clock_ms": 105.412
     },
     "T17": {
       "metrics": {
@@ -408,7 +408,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 0.005
+      "wall_clock_ms": 0.020
     },
     "T18": {
       "metrics": {
@@ -429,7 +429,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 0.006
+      "wall_clock_ms": 0.015
     },
     "T19": {
       "metrics": {
@@ -450,7 +450,7 @@
         "horizon": "80",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 0.007
+      "wall_clock_ms": 0.013
     },
     "T20": {
       "metrics": {
@@ -471,7 +471,7 @@
         "horizon": "15",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 0.012
+      "wall_clock_ms": 0.017
     },
     "T21": {
       "metrics": {
@@ -490,7 +490,7 @@
         "latent_dim": "6",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 89.156
+      "wall_clock_ms": 121.890
     },
     "T22": {
       "metrics": {
@@ -506,7 +506,7 @@
         "horizon": "15",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 84.551
+      "wall_clock_ms": 105.474
     },
     "T23": {
       "metrics": {
@@ -528,7 +528,7 @@
         "success_metric": "True environment rollout cost (<0.2)",
         "train_transitions": "2000"
       },
-      "wall_clock_ms": 132329.012
+      "wall_clock_ms": 144600.190
     },
     "T24": {
       "metrics": {
@@ -549,7 +549,7 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 0.007
+      "wall_clock_ms": 0.010
     },
     "T25": {
       "metrics": {
@@ -566,7 +566,7 @@
         "dataset": "ComplexSprite 8x8: overlapping shape + distractor + lighting + Gaussian noise",
         "evaluation": "held-out second half"
       },
-      "wall_clock_ms": 2085.598
+      "wall_clock_ms": 2087.548
     },
     "T26": {
       "metrics": {
@@ -587,7 +587,24 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       },
-      "wall_clock_ms": 0.015
+      "wall_clock_ms": 0.018
+    },
+    "T27": {
+      "metrics": {
+        "eval_probe_mean": 0.95816666,
+        "eval_probe_std": 0.06935194,
+        "learned_rho_sum_top4_mean": 3.718833,
+        "learned_rho_sum_top4_std": 0.036482997,
+        "oracle_rho_sum_top4_mean": 3.9124708,
+        "oracle_rho_sum_top4_std": 0.000002861023,
+        "rho_gap_mean": 0.19363466,
+        "rho_gap_std": 0.036482994
+      },
+      "metadata": {
+        "dataset": "scikit-learn digits subset (240 samples, 24/class, BSD-3-Clause; assets/digits_subset.csv)",
+        "evaluation": "held-out second half per class"
+      },
+      "wall_clock_ms": 2423.989
     }
   }
 }

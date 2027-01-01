@@ -39,6 +39,7 @@ PRETTY = {
     "T24": "Transfer to DoubleCartPole two-pole cart (T24)",
     "T25": "Complex 8x8 sprite representation learning (T25)",
     "T26": "Transfer to chaotic TriplePendulum (T26)",
+    "T27": "Real handwritten digits representation learning (T27)",
 }
 
 

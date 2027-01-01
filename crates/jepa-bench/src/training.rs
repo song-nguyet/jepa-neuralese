@@ -91,7 +91,8 @@ fn train_jepa_rng(
     let emb_b = enc.forward(&Var::new((*view2).clone())).value().clone();
     let eval_emb = eval_view1.map(|v| enc.forward(&Var::new(v.clone())).value().clone());
     let diag = jepa_core::diagnostics::diagnostics(&emb);
-    let probe = linear_probe(&emb, labels, 4, 60, 0.1);
+    let n_classes = labels.iter().max().copied().unwrap_or(3) + 1;
+    let probe = linear_probe(&emb, labels, n_classes, 60, 0.1);
     let knn = knn_accuracy(&emb, labels, &emb, labels, 3);
     (TrainResult {
         embeddings: emb, embeddings_b: emb_b, probe, knn,

@@ -1,7 +1,7 @@
 {
-  "schema_version": "19.0.0",
-  "source_schema_version": "19.0.0",
-  "telemetry_sha256": "099921af346545ce92f92ce5fb41c84c23fdb609a0c5357f7464cf049b4daa98",
+  "schema_version": "20.0.0",
+  "source_schema_version": "20.0.0",
+  "telemetry_sha256": "da01989ed6adb180f3b9ce4fe5dc8105430bcf8277f3220ee06b0adde7a025f9",
   "seeds": [
     0,
     1,
@@ -81,7 +81,8 @@
     "T23",
     "T24",
     "T25",
-    "T26"
+    "T26",
+    "T27"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -987,15 +988,31 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       }
+    },
+    "T27": {
+      "metrics": {
+        "eval_probe_mean": 0.95816666,
+        "eval_probe_std": 0.06935194,
+        "learned_rho_sum_top4_mean": 3.718833,
+        "learned_rho_sum_top4_std": 0.036482997,
+        "oracle_rho_sum_top4_mean": 3.9124708,
+        "oracle_rho_sum_top4_std": 2.861023e-06,
+        "rho_gap_mean": 0.19363466,
+        "rho_gap_std": 0.036482994
+      },
+      "metadata": {
+        "dataset": "scikit-learn digits subset (240 samples, 24/class, BSD-3-Clause; assets/digits_subset.csv)",
+        "evaluation": "held-out second half per class"
+      }
     }
   },
   "meta": {
-    "schema_version": "19.0.0",
-    "telemetry_sha256": "099921af346545ce92f92ce5fb41c84c23fdb609a0c5357f7464cf049b4daa98",
+    "schema_version": "20.0.0",
+    "telemetry_sha256": "da01989ed6adb180f3b9ce4fe5dc8105430bcf8277f3220ee06b0adde7a025f9",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 27
+    "n_tasks": 28
   },
   "claims": {
     "SJ-1": {
