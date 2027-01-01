@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use jepa_core::data::{gen_complex_batch, gen_content_batch, linear_probe, load_digits_subset};
+use jepa_core::data::{gen_complex_batch, gen_content_batch, linear_probe, load_digits_full, load_digits_subset};
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
@@ -12,7 +12,7 @@ use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, M
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
-use crate::training::{invariance_score, train_jepa, train_jepa_data_eval, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa, LatentPlanner};
+use crate::training::{invariance_score, train_jepa, train_jepa_data_eval, train_jepa_data_eval_cfg, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa, LatentPlanner};
 use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
 
 pub type Metrics = BTreeMap<String, f32>;
@@ -1415,6 +1415,75 @@ pub fn task_t27(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
     TaskResult { name: "T27".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T28 (v22): scaling study on the full real digits dataset (1796 samples),
+/// 80/20 stratified split, wider MLP encoder (hidden 48, latent 16).
+pub fn task_t28(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let (images, labels_all) = load_digits_full();
+    let n = images.rows;
+    let dim = images.cols;
+    let mut train_idx = Vec::new();
+    let mut eval_idx = Vec::new();
+    for c in 0..10usize {
+        let idx: Vec<usize> = (0..n).filter(|&i| labels_all[i] == c).collect();
+        let cut = idx.len() * 4 / 5;
+        train_idx.extend_from_slice(&idx[..cut]);
+        eval_idx.extend_from_slice(&idx[cut..]);
+    }
+    let pick = |idxs: &[usize]| -> Tensor {
+        let mut v = Vec::with_capacity(idxs.len() * dim);
+        for &i in idxs { v.extend_from_slice(images.row(i)); }
+        Tensor::from_vec(idxs.len(), dim, v)
+    };
+    let train_imgs = pick(&train_idx);
+    let eval_imgs = pick(&eval_idx);
+    let train_labels: Vec<usize> = train_idx.iter().map(|&i| labels_all[i]).collect();
+    let eval_labels: Vec<usize> = eval_idx.iter().map(|&i| labels_all[i]).collect();
+    let mut content_data = Vec::with_capacity(eval_idx.len() * 10);
+    for &lb in &eval_labels { for c in 0..10 { content_data.push(if c == lb { 1.0 } else { 0.0 }); } }
+    let eval_content = Tensor::from_vec(eval_idx.len(), 10, content_data);
+    let mut learned_sum = Vec::new();
+    let mut oracle_sum = Vec::new();
+    let mut gap = Vec::new();
+    let mut probes = Vec::new();
+    for &seed in seeds {
+        let mut rng2 = Pcg32::new(seed + 6600);
+        let mut view2 = Tensor::zeros(train_imgs.rows, dim);
+        for i in 0..train_imgs.rows {
+            let v = jepa_core::data::nuisance(&mut rng2, train_imgs.row(i), 0.08);
+            for j in 0..dim { view2.data[i * dim + j] = v[j]; }
+        }
+        let (_trained, eval_emb) = train_jepa_data_eval_cfg(
+            seed + 6700, &train_imgs, &view2, &train_labels, &eval_imgs, d, 48, 1, epochs,
+        );
+        let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
+        let oracle = canonical_correlations(&eval_imgs, &eval_content, 1e-4);
+        let k = 4usize.min(learned.rho.len());
+        learned_sum.push(learned.rho[..k].iter().sum::<f32>());
+        oracle_sum.push(oracle.rho[..k].iter().sum::<f32>());
+        gap.push((oracle.rho[..k].iter().sum::<f32>() - learned.rho[..k].iter().sum::<f32>()).abs());
+        probes.push(linear_probe(&eval_emb, &eval_labels, 10, 60, 0.1));
+    }
+    let (lm, ls) = mean_std(&learned_sum);
+    let (om, os) = mean_std(&oracle_sum);
+    let (gm, gs) = mean_std(&gap);
+    let (pm, ps) = mean_std(&probes);
+    let mut metrics = Metrics::new();
+    metrics.insert("learned_rho_sum_top4_mean".into(), lm);
+    metrics.insert("learned_rho_sum_top4_std".into(), ls);
+    metrics.insert("oracle_rho_sum_top4_mean".into(), om);
+    metrics.insert("oracle_rho_sum_top4_std".into(), os);
+    metrics.insert("rho_gap_mean".into(), gm);
+    metrics.insert("rho_gap_std".into(), gs);
+    metrics.insert("eval_probe_mean".into(), pm);
+    metrics.insert("eval_probe_std".into(), ps);
+    let mut md = BTreeMap::new();
+    md.insert("dataset".into(), "full scikit-learn digits (1796 samples, 80/20 stratified; BSD-3-Clause; assets/digits_full.csv)".into());
+    md.insert("encoder".into(), format!("MLP hidden 48 depth 1 latent {d}; {epochs} epochs"));
+    md.insert("evaluation".into(), "held-out 20% per class".into());
+    TaskResult { name: "T28".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..100).collect() };
@@ -1449,6 +1518,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t25(&seeds, if smoke { 60 } else { 200 }, d, if smoke { 4 } else { 12 }),
         task_t26(&seeds, trans, 25),
         task_t27(&seeds, d, if smoke { 4 } else { 12 }),
+        task_t28(&seeds, 16, if smoke { 1 } else { 4 }),
     ];
     out
 }

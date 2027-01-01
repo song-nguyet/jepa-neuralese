@@ -46,8 +46,23 @@ pub fn train_jepa_data_eval(
     d: usize,
     epochs: usize,
 ) -> (TrainResult, Tensor) {
+    train_jepa_data_eval_cfg(seed, view1, view2, labels, eval_view1, d, 32, 1, epochs)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn train_jepa_data_eval_cfg(
+    seed: u64,
+    view1: &Tensor,
+    view2: &Tensor,
+    labels: &[usize],
+    eval_view1: &Tensor,
+    d: usize,
+    hidden: usize,
+    depth: usize,
+    epochs: usize,
+) -> (TrainResult, Tensor) {
     let mut rng = Pcg32::new(seed);
-    let (res, eval) = train_jepa_rng(&mut rng, view1, view2, labels, Some(eval_view1), d, epochs);
+    let (res, eval) = train_jepa_rng_cfg(&mut rng, view1, view2, labels, Some(eval_view1), d, hidden, depth, epochs);
     (res, eval.expect("eval embeddings requested"))
 }
 
@@ -60,7 +75,22 @@ fn train_jepa_rng(
     d: usize,
     epochs: usize,
 ) -> (TrainResult, Option<Tensor>) {
-    let enc = MlpEncoder::new(rng, view1.cols, 32, d, 1);
+    train_jepa_rng_cfg(rng, view1, view2, labels, eval_view1, d, 32, 1, epochs)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn train_jepa_rng_cfg(
+    rng: &mut Pcg32,
+    view1: &Tensor,
+    view2: &Tensor,
+    labels: &[usize],
+    eval_view1: Option<&Tensor>,
+    d: usize,
+    hidden: usize,
+    depth: usize,
+    epochs: usize,
+) -> (TrainResult, Option<Tensor>) {
+    let enc = MlpEncoder::new(rng, view1.cols, hidden, d, depth);
     let pred = jepa_core::layers::Linear::new(rng, d, d);
     let mut params = enc.params();
     params.extend(pred.params());

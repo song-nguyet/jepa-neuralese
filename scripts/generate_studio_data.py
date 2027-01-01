@@ -19,7 +19,7 @@ CLAIMS = ROOT / "CLAIMS.md"
 OUT = ROOT / "docs" / "studio_data.json"
 
 # Studio schema version.
-STUDIO_SCHEMA_VERSION = "21.0.0"
+STUDIO_SCHEMA_VERSION = "22.0.0"
 # As-of date of the latest external-reproduction record (NEGATIVE_RESULTS.md:123,
 # gap report G26); CLAIMS.md:38 records the earliest observation 2026-12-19.
 EVIDENCE_AS_OF = "2026-12-21"

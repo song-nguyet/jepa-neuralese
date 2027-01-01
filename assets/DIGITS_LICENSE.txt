@@ -1,3 +1,4 @@
 Source: scikit-learn sklearn/datasets/data/digits.csv.gz (BSD-3-Clause, see scikit-learn LICENSE).
 Original data: UCI Machine Learning Repository handwritten digits (8x8, 0-16 intensities).
-This file is a deterministic stratified subset: first 24 samples per class (240 total), values unchanged.
+assets/digits_subset.csv: deterministic stratified subset, first 24 samples per class (240 total), values unchanged.
+assets/digits_full.csv: full dataset (1796 samples, 64 pixels + target), values unchanged.

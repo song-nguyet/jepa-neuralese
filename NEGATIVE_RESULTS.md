@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `a1159c0708070bde…`, metrics-only SHA `da01989ed6adb180…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `204fe2e1e7bec75e…`, metrics-only SHA `324d3f5aa6dc60b8…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -127,6 +127,12 @@ T26 (50 seeds, horizon 25): Random 0.22, Linear = Spectral = Eigen 0.34, Oracle 
 ## 2g. T27 — dữ liệu thật (digits) hoạt động tốt (v20.0.0)
 
 Trên subset digits thật đã commit (`assets/digits_subset.csv`, 240 mẫu, BSD), held-out nửa sau: learned CCA top-4 **3.719** vs oracle pixel **3.912** (gap **0.194**), eval probe **0.958** (50 seeds). Trái với ComplexSprite tổng hợp (gap 1.258, probe 0.408), encoder học giữ tốt nội dung digit thật.
+
+---
+
+## 2h. T28 — scaling full digits chưa cải thiện với cùng ngân sách epoch (v22.0.0)
+
+Full digits 1796 mẫu (80/20 stratified), MLP hidden 48, latent 16, chỉ 4 epochs (100 seeds): learned **3.226** vs oracle **3.735** (gap **0.509**), eval probe **0.756**. Kém hơn T27 subset 240 (gap 0.197, probe 0.948) — thêm data + encoder rộng hơn nhưng ít epoch hơn nên chưa scale thành công; cần tuning ngân sách train.
 
 ---
 

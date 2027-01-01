@@ -215,13 +215,10 @@ pub fn gen_complex_batch(rng: &mut Pcg32, n: usize) -> (Tensor, Tensor) {
     (Tensor::from_vec(n, 64, images), Tensor::from_vec(n, 6, content))
 }
 
-/// Load the committed real handwritten-digits subset (240 samples, 8x8,
-/// stratified 24/class). Pixel intensities 0..16 are scaled to 0..1.
-pub fn load_digits_subset() -> (Tensor, Vec<usize>) {
-    const CSV: &str = include_str!("../../../assets/digits_subset.csv");
+fn parse_digits_csv(csv: &str) -> (Tensor, Vec<usize>) {
     let mut data = Vec::new();
     let mut labels = Vec::new();
-    for (i, line) in CSV.lines().enumerate() {
+    for (i, line) in csv.lines().enumerate() {
         if i == 0 || line.is_empty() { continue; }
         let mut it = line.split(',');
         let target: usize = it.next().unwrap_or("0").parse().unwrap_or(0);
@@ -233,4 +230,15 @@ pub fn load_digits_subset() -> (Tensor, Vec<usize>) {
     }
     let n = labels.len();
     (Tensor::from_vec(n, 64, data), labels)
+}
+
+/// Load the committed real handwritten-digits subset (240 samples, 8x8,
+/// stratified 24/class). Pixel intensities 0..16 are scaled to 0..1.
+pub fn load_digits_subset() -> (Tensor, Vec<usize>) {
+    parse_digits_csv(include_str!("../../../assets/digits_subset.csv"))
+}
+
+/// Load the full committed real handwritten-digits dataset (1796 samples, 8x8).
+pub fn load_digits_full() -> (Tensor, Vec<usize>) {
+    parse_digits_csv(include_str!("../../../assets/digits_full.csv"))
 }
