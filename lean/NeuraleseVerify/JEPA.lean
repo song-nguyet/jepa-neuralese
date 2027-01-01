@@ -259,6 +259,22 @@ def dotFin {n : Nat} (u v : Fin n → Rat) : Rat :=
 theorem dotFin_self_nonneg {n : Nat} (u : Fin n → Rat) : 0 ≤ dotFin u u :=
   dotOn_self_nonneg u (List.finRange n)
 
+private theorem dotOn_add_left {ι : Type} (u w v : ι → Rat) (indices : List ι) :
+    dotOn (fun i => u i + w i) v indices = dotOn u v indices + dotOn w v indices := by
+  induction indices with
+  | nil => simp [dotOn] <;> grind
+  | cons i rest ih =>
+    simp only [dotOn, ih]
+    grind
+
+private theorem dotOn_smul_left {ι : Type} (c : Rat) (u v : ι → Rat) (indices : List ι) :
+    dotOn (fun i => c * u i) v indices = c * dotOn u v indices := by
+  induction indices with
+  | nil => simp [dotOn] <;> grind
+  | cons i rest ih =>
+    simp only [dotOn, ih]
+    grind
+
 private theorem dotOn_comm {ι : Type} (u v : ι → Rat) (indices : List ι) :
     dotOn u v indices = dotOn v u indices := by
   induction indices with
@@ -269,6 +285,18 @@ private theorem dotOn_comm {ι : Type} (u v : ι → Rat) (indices : List ι) :
 
 theorem dotFin_comm {n : Nat} (u v : Fin n → Rat) : dotFin u v = dotFin v u :=
   dotOn_comm u v (List.finRange n)
+
+theorem dotFin_add_left {n : Nat} (u w v : Fin n → Rat) :
+    dotFin (fun i => u i + w i) v = dotFin u v + dotFin w v :=
+  dotOn_add_left u w v (List.finRange n)
+
+theorem dotFin_smul_left {n : Nat} (c : Rat) (u v : Fin n → Rat) :
+    dotFin (fun i => c * u i) v = c * dotFin u v :=
+  dotOn_smul_left c u v (List.finRange n)
+
+theorem dotFin_smul_right {n : Nat} (c : Rat) (u v : Fin n → Rat) :
+    dotFin u (fun i => c * v i) = c * dotFin u v :=
+  dotOn_smul_right u v (List.finRange n) c
 
 /-- A finite rational vector has zero squared norm exactly when it vanishes. -/
 theorem dotFin_self_eq_zero_iff {n : Nat} (u : Fin n → Rat) :
@@ -678,5 +706,42 @@ theorem ridge_corr_sq_eq_zero_iff {n : Nat} (u v : Fin n → Rat) (lambda : Rat)
     unfold ridgeCorrSq corrSq
     rw [h, Rat.div_def]
     grind
+
+theorem dotFin_neg_norm {n : Nat} (u : Fin n → Rat) :
+    dotFin (fun i => -u i) (fun i => -u i) = dotFin u u := by
+  have h1 : dotFin (fun i => -u i) (fun i => -u i) =
+      -(dotFin u (fun i => -u i)) := by
+    have h := dotFin_smul_left (-1) u (fun i => -u i)
+    have hfun : (fun i => (-1 : Rat) * u i) = (fun i => -u i) := by funext i; grind
+    rw [hfun] at h
+    rw [h]
+    grind
+  have h2 : dotFin u (fun i => -u i) = -dotFin u u := by
+    have h := dotFin_smul_right (-1) u u
+    have hfun : (fun i => (-1 : Rat) * u i) = (fun i => -u i) := by funext i; grind
+    rw [hfun] at h
+    rw [h]
+    grind
+  rw [h1, h2]
+  grind
+
+theorem ridge_corr_sq_neg_left {n : Nat} (u v : Fin n → Rat) (lambda : Rat) :
+    ridgeCorrSq (fun i => -u i) v lambda = ridgeCorrSq u v lambda := by
+  have hcov : dotFin (fun i => -u i) v = -dotFin u v := by
+    have h := dotFin_smul_left (-1) u v
+    have hfun : (fun i => (-1 : Rat) * u i) = (fun i => -u i) := by funext i; grind
+    rw [hfun] at h
+    rw [h]
+    grind
+  have hnorm := dotFin_neg_norm u
+  unfold ridgeCorrSq corrSq
+  rw [hcov, hnorm]
+  grind
+
+theorem ridge_corr_sq_neg_right {n : Nat} (u v : Fin n → Rat) (lambda : Rat) :
+    ridgeCorrSq u (fun i => -v i) lambda = ridgeCorrSq u v lambda := by
+  rw [ridge_corr_sq_comm u (fun i => -v i) lambda]
+  rw [ridge_corr_sq_neg_left v u lambda]
+  rw [ridge_corr_sq_comm v u lambda]
 
 end Neuralese.JEPA
