@@ -370,3 +370,57 @@ pub fn train_simclr_stub(seed: u64, n: usize, d: usize, epochs: usize) -> TrainR
         final_loss, diverged: !final_loss.is_finite(), steps: epochs,
     }
 }
+
+/// Learned nonlinear latent planner: MLP encoder + linear action-conditioned
+/// predictor trained jointly by next-latent prediction (JEPA-style stop-grad).
+pub struct LatentPlanner {
+    pub enc: MlpEncoder,
+    pub pred_s: jepa_core::layers::Linear,
+    pub pred_a: jepa_core::layers::Linear,
+    pub d: usize,
+}
+
+impl LatentPlanner {
+    pub fn fit(obs: &Tensor, actions: &[f32], next_obs: &Tensor, d: usize, epochs: usize, seed: u64) -> Self {
+        let mut rng = Pcg32::new(seed);
+        let enc = MlpEncoder::new(&mut rng, obs.cols, 32, d, 1);
+        let pred_s = jepa_core::layers::Linear::new(&mut rng, d, d);
+        let pred_a = jepa_core::layers::Linear::new(&mut rng, 1, d);
+        let mut params = enc.params();
+        params.extend(pred_s.params());
+        params.extend(pred_a.params());
+        let mut opt = AdamW::new(1e-2, 1e-4);
+        let x = Var::new(obs.clone());
+        let target_in = Var::new(next_obs.clone());
+        let n = obs.rows;
+        let a_t = Tensor::from_vec(n, 1, actions.to_vec());
+        let a_var = Var::new(a_t);
+        for _ in 0..epochs {
+            let s = enc.forward(&x);
+            let s_y = Var::new(enc.forward(&target_in).value().clone());
+            let p = jepa_core::autodiff::add(
+                &pred_s.forward(&s),
+                &pred_a.forward(&a_var),
+            );
+            let loss = add_losses(&mse(&p, &s_y), &scale(&sum_sq(&s), 1e-4));
+            let lv = loss.value().data[0];
+            if !lv.is_finite() { break; }
+            loss.backward();
+            opt.step(&mut params);
+        }
+        LatentPlanner { enc, pred_s, pred_a, d }
+    }
+
+    pub fn encode(&self, obs: &Tensor) -> Tensor {
+        self.enc.forward(&Var::new(obs.clone())).value().clone()
+    }
+
+    pub fn predict(&self, z: &Tensor, action: f32) -> Tensor {
+        let zt = Tensor::from_vec(1, self.d, z.row(0).to_vec());
+        let out = zt.matmul(&self.pred_s.w.value())
+            .add(&self.pred_a.w.value().scale(action))
+            .add(&self.pred_s.b.value())
+            .add(&self.pred_a.b.value());
+        if out.is_finite() { out } else { z.clone() }
+    }
+}

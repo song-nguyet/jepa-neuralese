@@ -1,7 +1,7 @@
 {
-  "schema_version": "14.0.0",
-  "source_schema_version": "14.0.0",
-  "telemetry_sha256": "0ed392e95311c34b884ad0edf9b5efc784403b5e3c5a8e7fd5fc880c7970308e",
+  "schema_version": "15.0.0",
+  "source_schema_version": "15.0.0",
+  "telemetry_sha256": "e07bf7c4127cd9cad3907dabee842d6fce2b3d220c839149d82852e915112fee",
   "seeds": [
     0,
     1,
@@ -77,7 +77,8 @@
     "T19",
     "T20",
     "T21",
-    "T22"
+    "T22",
+    "T23"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -906,15 +907,32 @@
         "horizon": "15",
         "success_metric": "True environment rollout cost (<0.2)"
       }
+    },
+    "T23": {
+      "metrics": {
+        "JEPALatent_success_mean": 0.02,
+        "JEPALatent_success_std": 0.14000002,
+        "Oracle_success_mean": 1,
+        "Oracle_success_std": 0
+      },
+      "metadata": {
+        "encoder": "MLP encoder + action-conditioned linear predictor, JEPA-style next-latent loss (stop-gradient target)",
+        "env": "PixelCartPole 4x4 rendered image observation (16-D)",
+        "epochs": "60",
+        "evaluation": "true environment rollout",
+        "horizon": "15",
+        "latent_dim": "4",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
     }
   },
   "meta": {
-    "schema_version": "14.0.0",
-    "telemetry_sha256": "0ed392e95311c34b884ad0edf9b5efc784403b5e3c5a8e7fd5fc880c7970308e",
+    "schema_version": "15.0.0",
+    "telemetry_sha256": "e07bf7c4127cd9cad3907dabee842d6fce2b3d220c839149d82852e915112fee",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 23
+    "n_tasks": 24
   },
   "claims": {
     "SJ-1": {

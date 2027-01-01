@@ -12,7 +12,7 @@ use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, Nois
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
-use crate::training::{invariance_score, train_jepa, train_jepa_data_eval, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa};
+use crate::training::{invariance_score, train_jepa, train_jepa_data_eval, train_mae_stub, train_simclr_stub, train_video_jepa, train_vit_jepa, LatentPlanner};
 use jepa_core::eb::{fit_predictor, infer_z, EbConfig};
 
 pub type Metrics = BTreeMap<String, f32>;
@@ -1194,6 +1194,81 @@ pub fn task_t22(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     TaskResult { name: "T22".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T23 (v15): learned nonlinear latent encoder (MLP + action-conditioned
+/// linear predictor trained by JEPA-style next-latent prediction). CEM in latent.
+pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usize, epochs: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for &seed in seeds {
+        let data = PixelCartPole::new();
+        let traj = collect_transitions(&data, seed, transitions);
+        let n = traj.len();
+        let dim = data.obs_dim();
+        let mut x = Vec::with_capacity(n * dim);
+        let mut y = Vec::with_capacity(n * dim);
+        let mut acts = Vec::with_capacity(n);
+        for (o, a, no) in &traj { x.extend_from_slice(o); y.extend_from_slice(no); acts.push(*a); }
+        let obs = Tensor::from_vec(n, dim, x);
+        let next = Tensor::from_vec(n, dim, y);
+        let planner = LatentPlanner::fit(&obs, &acts, &next, latent_d, epochs, seed + 4700);
+        let goal_lat = planner.encode(&Tensor::from_vec(1, dim, data.goal()));
+        let fresh = || { let mut e = PixelCartPole::new(); e.reset(seed + 4700); e };
+        let e = fresh();
+        let oracle = oracle_plan(&e, horizon, 64, seed);
+        results.entry("Oracle".into()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
+        let e = fresh();
+        let obs0 = e.observe();
+        let z0 = planner.encode(&obs0);
+        let mut rng = Pcg32::new(seed);
+        let (lo, hi) = e.action_range();
+        let mut mean = vec![0.0f32; horizon];
+        let mut std = vec![(hi - lo) * 0.25f32; horizon];
+        let mut best_cost = f32::INFINITY;
+        let mut best_actions = mean.clone();
+        for _ in 0..3 {
+            let mut cand: Vec<(f32, Vec<f32>)> = Vec::with_capacity(24);
+            for _ in 0..24 {
+                let actions: Vec<f32> = (0..horizon)
+                    .map(|t| (mean[t] + std[t] * rng.next_gauss()).clamp(lo, hi))
+                    .collect();
+                let mut cur = z0.clone();
+                let mut cost = 0.0f32;
+                for &a in &actions {
+                    cur = planner.predict(&cur, a);
+                    if !cur.is_finite() { cost = f32::INFINITY; break; }
+                    let row = cur.row(0);
+                    let gr = goal_lat.row(0);
+                    for k in 0..latent_d { let d = row[k] - gr[k]; cost += d * d; }
+                }
+                cand.push((cost, actions));
+            }
+            cand.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            if cand[0].0 < best_cost { best_cost = cand[0].0; best_actions = cand[0].1.clone(); }
+            for t in 0..horizon {
+                mean[t] = cand[..4].iter().map(|(_, a)| a[t]).sum::<f32>() / 4.0;
+                std[t] = (cand[..4].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / 4.0).sqrt().max(1e-3);
+            }
+        }
+        let ok = best_cost.is_finite() && reaches_goal(&e, &best_actions);
+        results.entry("JEPALatent".into()).or_default().push(if ok { 1.0 } else { 0.0 });
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), "PixelCartPole 4x4 rendered image observation (16-D)".into());
+    md.insert("latent_dim".into(), latent_d.to_string());
+    md.insert("encoder".into(), "MLP encoder + action-conditioned linear predictor, JEPA-style next-latent loss (stop-gradient target)".into());
+    md.insert("epochs".into(), epochs.to_string());
+    md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T23".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..50).collect() };
@@ -1223,6 +1298,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t20(&seeds, trans, 15),
         task_t21(&seeds, trans, 15, if smoke { 3 } else { 6 }),
         task_t22(&seeds, trans, 15),
+        task_t23(&seeds, trans, 15, 4, if smoke { 10 } else { 60 }),
     ];
     out
 }
