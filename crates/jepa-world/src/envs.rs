@@ -453,8 +453,8 @@ impl Env for DoubleCartPole {
         let a = action.clamp(-1.0, 1.0) * 2.0;
         let dt = 0.05f32;
         let xdd = a - 0.1 * self.xd - 0.2 * (self.th1.sin() + self.th2.sin());
-        let a1 = -1.0 * self.th1.sin() - 0.2 * (self.th1 - self.th2).sin();
-        let a2 = -1.0 * self.th2.sin() - 0.2 * (self.th2 - self.th1).sin();
+        let a1 = -self.th1.sin() - 0.2 * (self.th1 - self.th2).sin();
+        let a2 = -self.th2.sin() - 0.2 * (self.th2 - self.th1).sin();
         self.x += self.xd * dt; self.xd += xdd * dt;
         self.w1 += a1 * dt; self.th1 = Self::wrap(self.th1 + self.w1 * dt);
         self.w2 += a2 * dt; self.th2 = Self::wrap(self.th2 + self.w2 * dt);
