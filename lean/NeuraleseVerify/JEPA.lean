@@ -546,4 +546,57 @@ theorem linear_predictor_ridge_loss_eq_min_iff_fin {n : Nat} (u v : Fin n → Ra
   · intro h
     rw [h]
 
+
+/-- Ridge-shrunk squared correlation: covariance squared divided by the
+ridge-regularized variances. -/
+def ridgeCorrSq {n : Nat} (u v : Fin n → Rat) (lambda : Rat) : Rat :=
+  corrSq (dotFin u v) (dotFin u u + lambda) (dotFin v v + lambda)
+
+theorem ridge_corr_sq_zero_ridge {n : Nat} (u v : Fin n → Rat) :
+    ridgeCorrSq u v 0 = corrSq (dotFin u v) (dotFin u u) (dotFin v v) := by
+  have h1 : dotFin u u + 0 = dotFin u u := by grind
+  have h2 : dotFin v v + 0 = dotFin v v := by grind
+  simp [ridgeCorrSq, h1, h2]
+
+theorem ridge_corr_sq_nonneg_fin {n : Nat} (u v : Fin n → Rat) (lambda : Rat)
+    (hlambda : 0 < lambda) :
+    0 ≤ ridgeCorrSq u v lambda := by
+  unfold ridgeCorrSq corrSq
+  exact rat_div_nonneg (rat_sq_nonneg _)
+    (Rat.mul_pos
+      (by have h := dotFin_self_nonneg u; grind)
+      (by have h := dotFin_self_nonneg v; grind))
+
+theorem ridge_corr_sq_le_one_fin {n : Nat} (u v : Fin n → Rat) (lambda : Rat)
+    (hlambda : 0 ≤ lambda) :
+    ridgeCorrSq u v lambda ≤ 1 := by
+  by_cases hzero : lambda = 0
+  · rw [hzero, ridge_corr_sq_zero_ridge]
+    exact canonical_corr_sq_le_one_fin u v
+  · have hpos : 0 < lambda := by grind
+    have hA : 0 ≤ dotFin u u + lambda := by
+      have h := dotFin_self_nonneg u; grind
+    have hB : 0 ≤ dotFin v v + lambda := by
+      have h := dotFin_self_nonneg v; grind
+    have hcs := cauchy_schwarz_fin u v
+    have hprod_le : dotFin u v ^ 2 ≤
+        (dotFin u u + lambda) * (dotFin v v + lambda) := by
+      have hu := dotFin_self_nonneg u
+      have hv := dotFin_self_nonneg v
+      have hdiff : 0 ≤ (dotFin u u + lambda) * (dotFin v v + lambda) -
+          dotFin u u * dotFin v v := by
+        have hlv : 0 ≤ lambda * dotFin v v := Rat.mul_nonneg hlambda hv
+        have hlu : 0 ≤ lambda * dotFin u u := Rat.mul_nonneg hlambda hu
+        have hl2 : 0 ≤ lambda * lambda := Rat.mul_nonneg hlambda hlambda
+        have e : (dotFin u u + lambda) * (dotFin v v + lambda) -
+            dotFin u u * dotFin v v =
+            lambda * dotFin v v + lambda * dotFin u u + lambda * lambda := by grind
+        rw [e]
+        exact Rat.add_nonneg (Rat.add_nonneg hlv hlu) hl2
+      have hprod := rat_le_of_sub_nonneg hdiff
+      exact Rat.le_trans hcs hprod
+    unfold ridgeCorrSq
+    exact corrSq_le_one_of_cs (dotFin u v)
+      (dotFin u u + lambda) (dotFin v v + lambda) hA hB hprod_le
+
 end Neuralese.JEPA
