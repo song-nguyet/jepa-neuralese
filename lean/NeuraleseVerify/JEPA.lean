@@ -599,4 +599,39 @@ theorem ridge_corr_sq_le_one_fin {n : Nat} (u v : Fin n → Rat) (lambda : Rat)
     exact corrSq_le_one_of_cs (dotFin u v)
       (dotFin u u + lambda) (dotFin v v + lambda) hA hB hprod_le
 
+
+theorem ridge_corr_sq_lt_one_fin {n : Nat} (u v : Fin n → Rat) (lambda : Rat)
+    (hlambda : 0 < lambda) : ridgeCorrSq u v lambda < 1 := by
+  have hle := ridge_corr_sq_le_one_fin u v lambda (Rat.le_of_lt hlambda)
+  have hu := dotFin_self_nonneg u
+  have hv := dotFin_self_nonneg v
+  have hden_pos : 0 < (dotFin u u + lambda) * (dotFin v v + lambda) :=
+    Rat.mul_pos (by grind) (by grind)
+  have hcs := cauchy_schwarz_fin u v
+  have hgap : 0 < (dotFin u u + lambda) * (dotFin v v + lambda) - (dotFin u v)^2 := by
+    have h1 : 0 ≤ dotFin u u * dotFin v v - (dotFin u v)^2 := rat_sub_nonneg_of_le hcs
+    have h2 : 0 < (dotFin u u + lambda) * (dotFin v v + lambda) - dotFin u u * dotFin v v := by
+      have hlv : 0 ≤ lambda * dotFin v v := Rat.mul_nonneg (Rat.le_of_lt hlambda) hv
+      have hlu : 0 ≤ lambda * dotFin u u := Rat.mul_nonneg (Rat.le_of_lt hlambda) hu
+      have hl2 : 0 < lambda * lambda := Rat.mul_pos hlambda hlambda
+      have e : (dotFin u u + lambda) * (dotFin v v + lambda) - dotFin u u * dotFin v v =
+          lambda * dotFin v v + lambda * dotFin u u + lambda * lambda := by grind
+      rw [e]
+      grind
+    have e : (dotFin u u + lambda) * (dotFin v v + lambda) - (dotFin u v)^2 =
+        ((dotFin u u + lambda) * (dotFin v v + lambda) - dotFin u u * dotFin v v) +
+        (dotFin u u * dotFin v v - (dotFin u v)^2) := by grind
+    rw [e]
+    grind
+  have hpos : 0 < (1 : Rat) - ridgeCorrSq u v lambda := by
+    unfold ridgeCorrSq corrSq
+    have e : (1 : Rat) - (dotFin u v)^2 / ((dotFin u u + lambda) * (dotFin v v + lambda)) =
+        ((dotFin u u + lambda) * (dotFin v v + lambda) - (dotFin u v)^2) /
+          ((dotFin u u + lambda) * (dotFin v v + lambda)) := by
+      rw [Rat.div_def]
+      grind
+    rw [e]
+    exact rat_div_pos hgap hden_pos
+  grind
+
 end Neuralese.JEPA
