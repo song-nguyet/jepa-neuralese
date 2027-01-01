@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v20.0.0
+# REPRO — jepa-neuralese v21.0.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 

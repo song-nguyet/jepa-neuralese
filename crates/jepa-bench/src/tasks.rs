@@ -795,7 +795,7 @@ pub fn task_t13(n_seeds: usize, transitions: usize) -> TaskResult {
     metrics.insert("n_seeds".into(), n_seeds as f32);
     let mut md = BTreeMap::new();
     md.insert("evaluation".into(), "held-out suffix (predictor and canonical directions fit on prefix)".into());
-    md.insert("test".into(), "50-seed bootstrap + random-direction null".into());
+    md.insert("test".into(), format!("{}-seed bootstrap + random-direction null", n_seeds));
     TaskResult { name: "T13".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
@@ -1417,7 +1417,7 @@ pub fn task_t27(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
 
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
-    let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..50).collect() };
+    let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..100).collect() };
     let (n, d, epochs) = if smoke { (80, 8, 4) } else { (200, 16, 12) };
     let trans = if smoke { 150 } else { 400 };
     let out = vec![
@@ -1434,7 +1434,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t10(&seeds, trans, if smoke { 5 } else { 25 }),
         task_t11(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
         task_t12(&seeds, trans, if smoke { 5 } else { 25 }),
-        task_t13(if smoke { 10 } else { 50 }, trans),
+        task_t13(if smoke { 10 } else { 100 }, trans),
         task_t14(&seeds, trans, if smoke { 5 } else { 25 }, if smoke { 3 } else { 5 }),
         task_t15(&seeds, trans, 15),
         task_t16(&seeds, trans, 25),
