@@ -815,35 +815,38 @@ pub fn task_t13(n_seeds: usize, transitions: usize) -> TaskResult {
 
 /// T14 (v7.0): budget-scaling curve and receding-horizon combination to test
 /// whether the EDMD lifted world model can match the oracle at 1.0.
+fn t14_seed(seed: u64, transitions: usize, horizon: usize, short_h: usize) -> Vec<(String, f32)> {
+    let mut env = ObservablePendulum::new();
+    env.reset(seed + 2500);
+    let traj = collect_transitions(&env, seed, transitions);
+    let lifted = LiftedModel::fit(&traj, 3);
+    let uniform = vec![1.0f32; 3];
+    let mut out = Vec::new();
+    for (label, samples, iters) in [
+        ("24x3", 24usize, 3usize),
+        ("96x6", 96usize, 6usize),
+        ("192x10", 192usize, 10usize),
+    ] {
+        let plan = cem_plan_weighted(&env, &lifted, &env.goal(), &uniform, horizon, samples, iters, seed);
+        out.push((format!("open_{}", label), if plan.success { 1.0 } else { 0.0 }));
+        let mut e = ObservablePendulum::new();
+        e.reset(seed + 2500);
+        for _ in 0..horizon {
+            let p = cem_plan_weighted(&e, &lifted, &e.goal(), &uniform, short_h, samples, iters, seed);
+            if let Some(&a) = p.actions.first() { e.step(a); }
+        }
+        out.push((format!("mpc_{}", label), if reaches_goal(&e, &[]) { 1.0 } else { 0.0 }));
+    }
+    let oracle = oracle_plan(&env, horizon, 64, seed);
+    out.push(("oracle".to_string(), if oracle.success { 1.0 } else { 0.0 }));
+    out
+}
+
 pub fn task_t14(seeds: &[u64], transitions: usize, horizon: usize, short_h: usize) -> TaskResult {
     let t0 = Instant::now();
     let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
-    for &seed in seeds {
-        let mut env = ObservablePendulum::new();
-        env.reset(seed + 2500);
-        let traj = collect_transitions(&env, seed, transitions);
-        let lifted = LiftedModel::fit(&traj, 3);
-        let uniform = vec![1.0f32; 3];
-        for (label, samples, iters) in [
-            ("24x3", 24usize, 3usize),
-            ("96x6", 96usize, 6usize),
-            ("192x10", 192usize, 10usize),
-        ] {
-            let plan = cem_plan_weighted(&env, &lifted, &env.goal(), &uniform, horizon, samples, iters, seed);
-            results.entry(format!("open_{}", label)).or_default()
-                .push(if plan.success { 1.0 } else { 0.0 });
-
-            let mut e = ObservablePendulum::new();
-            e.reset(seed + 2500);
-            for _ in 0..horizon {
-                let p = cem_plan_weighted(&e, &lifted, &e.goal(), &uniform, short_h, samples, iters, seed);
-                if let Some(&a) = p.actions.first() { e.step(a); }
-            }
-            results.entry(format!("mpc_{}", label)).or_default()
-                .push(if reaches_goal(&e, &[]) { 1.0 } else { 0.0 });
-        }
-        let oracle = oracle_plan(&env, horizon, 64, seed);
-        results.entry("oracle".to_string()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
+    for row in parallel_seed_map(seeds, |seed| t14_seed(seed, transitions, horizon, short_h)) {
+        for (name, v) in row { results.entry(name).or_default().push(v); }
     }
     let mut metrics = Metrics::new();
     for (name, vals) in results {
@@ -857,6 +860,7 @@ pub fn task_t14(seeds: &[u64], transitions: usize, horizon: usize, short_h: usiz
     md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
     TaskResult { name: "T14".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
+
 
 /// T15 (v9.0): transfer check of the SJ-5 planners to a second dynamics family,
 /// the continuous-force CartPole (5-D observation, true-environment grading).
