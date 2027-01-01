@@ -8,7 +8,7 @@ use jepa_core::data::gen_content_batch;
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
-use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass};
+use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
@@ -1269,6 +1269,11 @@ pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
     TaskResult { name: "T23".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+pub fn task_t24(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let r = transfer_results(seeds, transitions, horizon, 5100, DoubleCartPole::new);
+    summarize_transfer("T24", "DoubleCartPole two coupled poles on a cart (6-D state)", horizon, r)
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..50).collect() };
@@ -1299,6 +1304,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t21(&seeds, trans, 15, if smoke { 3 } else { 6 }),
         task_t22(&seeds, trans, 15),
         task_t23(&seeds, trans, 15, 4, if smoke { 10 } else { 60 }),
+        task_t24(&seeds, trans, 25),
     ];
     out
 }

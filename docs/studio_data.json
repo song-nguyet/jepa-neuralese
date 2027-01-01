@@ -1,7 +1,7 @@
 {
-  "schema_version": "15.0.0",
-  "source_schema_version": "15.0.0",
-  "telemetry_sha256": "e07bf7c4127cd9cad3907dabee842d6fce2b3d220c839149d82852e915112fee",
+  "schema_version": "16.0.0",
+  "source_schema_version": "16.0.0",
+  "telemetry_sha256": "ed673c6c504aa805d074b956eb40c5d2a9cd4ec92d51818924ef940385ed5976",
   "seeds": [
     0,
     1,
@@ -78,7 +78,8 @@
     "T20",
     "T21",
     "T22",
-    "T23"
+    "T23",
+    "T24"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -924,15 +925,35 @@
         "latent_dim": "4",
         "success_metric": "True environment rollout cost (<0.2)"
       }
+    },
+    "T24": {
+      "metrics": {
+        "Eigen_success_mean": 0.42,
+        "Eigen_success_std": 0.4935586,
+        "Linear_success_mean": 0.42,
+        "Linear_success_std": 0.4935586,
+        "Oracle_success_mean": 0.5,
+        "Oracle_success_std": 0.5,
+        "Random_success_mean": 0.3,
+        "Random_success_std": 0.4582576,
+        "Spectral_success_mean": 0.42,
+        "Spectral_success_std": 0.4935586
+      },
+      "metadata": {
+        "env": "DoubleCartPole two coupled poles on a cart (6-D state)",
+        "evaluation": "true environment rollout",
+        "horizon": "25",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
     }
   },
   "meta": {
-    "schema_version": "15.0.0",
-    "telemetry_sha256": "e07bf7c4127cd9cad3907dabee842d6fce2b3d220c839149d82852e915112fee",
+    "schema_version": "16.0.0",
+    "telemetry_sha256": "ed673c6c504aa805d074b956eb40c5d2a9cd4ec92d51818924ef940385ed5976",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 24
+    "n_tasks": 25
   },
   "claims": {
     "SJ-1": {

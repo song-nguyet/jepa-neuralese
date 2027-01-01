@@ -36,6 +36,7 @@ PRETTY = {
     "T21": "Pixel-space planning with unsupervised PCA latent encoder (T21)",
     "T22": "Pixel planning with fixed quadratic feature encoder (T22)",
     "T23": "Pixel planning with learned JEPA-style MLP latent encoder (T23)",
+    "T24": "Transfer to DoubleCartPole two-pole cart (T24)",
 }
 
 

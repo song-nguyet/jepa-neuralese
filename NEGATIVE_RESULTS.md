@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `f2b4f688ec112163…`, metrics-only SHA `e07bf7c4127cd9ca…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `59b591ea88e1e4f4…`, metrics-only SHA `ed673c6c504aa805…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 

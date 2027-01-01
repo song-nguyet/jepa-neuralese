@@ -425,3 +425,53 @@ impl Env for PixelCartPole {
     fn obs_dim(&self) -> usize { 16 }
     fn action_range(&self) -> (f32, f32) { (-1.0, 1.0) }
 }
+
+/// Double-pole cart: cart x plus two coupled poles (6-D state).
+#[derive(Clone)]
+pub struct DoubleCartPole { x: f32, xd: f32, th1: f32, w1: f32, th2: f32, w2: f32 }
+impl Default for DoubleCartPole { fn default() -> Self { Self::new() } }
+impl DoubleCartPole {
+    pub fn new() -> Self { DoubleCartPole { x: 0.0, xd: 0.0, th1: 0.0, w1: 0.0, th2: 0.0, w2: 0.0 } }
+    fn wrap(a: f32) -> f32 {
+        let mut t = a;
+        while t > std::f32::consts::PI { t -= 2.0 * std::f32::consts::PI; }
+        while t < -std::f32::consts::PI { t += 2.0 * std::f32::consts::PI; }
+        t
+    }
+}
+impl Env for DoubleCartPole {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.x = -0.3 + 0.6 * rng.next_f32();
+        self.xd = -0.35 + 0.7 * rng.next_f32();
+        self.th1 = -0.3 + 0.6 * rng.next_f32();
+        self.w1 = -0.7 + 1.4 * rng.next_f32();
+        self.th2 = -0.3 + 0.6 * rng.next_f32();
+        self.w2 = -0.7 + 1.4 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-1.0, 1.0) * 2.0;
+        let dt = 0.05f32;
+        let xdd = a - 0.1 * self.xd - 0.2 * (self.th1.sin() + self.th2.sin());
+        let a1 = -1.0 * self.th1.sin() - 0.2 * (self.th1 - self.th2).sin();
+        let a2 = -1.0 * self.th2.sin() - 0.2 * (self.th2 - self.th1).sin();
+        self.x += self.xd * dt; self.xd += xdd * dt;
+        self.w1 += a1 * dt; self.th1 = Self::wrap(self.th1 + self.w1 * dt);
+        self.w2 += a2 * dt; self.th2 = Self::wrap(self.th2 + self.w2 * dt);
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor { Tensor::from_vec(1, 6, vec![self.x, self.xd, self.th1, self.w1, self.th2, self.w2]) }
+    fn goal(&self) -> Vec<f32> { vec![0.0; 6] }
+    fn goal_dist(&self) -> f32 {
+        2.0 * ((1.0 - self.th1.cos()) + (1.0 - self.th2.cos())) + 2.0 * self.x * self.x
+            + 0.1 * (self.xd * self.xd + self.w1 * self.w1 + self.w2 * self.w2)
+    }
+    fn simulate(&self, actions: &[f32]) -> f32 { let mut e = self.clone(); for &a in actions { e.step(a); } e.goal_dist() }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        2.0 * ((1.0 - r[2].cos()) + (1.0 - r[4].cos())) + 2.0 * r[0] * r[0]
+            + 0.1 * (r[1] * r[1] + r[3] * r[3] + r[5] * r[5])
+    }
+    fn obs_dim(&self) -> usize { 6 }
+    fn action_range(&self) -> (f32, f32) { (-1.0, 1.0) }
+}
