@@ -1,4 +1,4 @@
-# Claims Ledger — jepa-neuralese v18.0.0
+# Claims Ledger — jepa-neuralese v19.0.0
 
 Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát ≠0 nếu gate schema fail.
 
@@ -19,6 +19,7 @@ Mọi tuyên bố có: mã, artifact field, giới hạn. `verify-all` thoát �
 | T19 | Transfer sang MountainCar (goal x≥0.5) | `T19.{Linear,Spectral,Eigen,Random,Oracle}_success_mean = 0.25/0.25/0.20/0.10/1.0` | 20 seeds, horizon 80; linear = spectral 0.25 > eigen 0.20 > random 0.10 |
 | T20 | Planning từ ảnh pixel 4×4 của CartPole (obs 16-D) | `T20.{Linear,Spectral,Eigen,Random,Oracle}_success_mean = 0.0/0.0/0.0/0.0/0.95` | 20 seeds, horizon 15; linear model trên pixel thô thất bại hoàn toàn dù oracle 0.95 → negative result cho pixel-space planning |
 | T22 | Pixel CartPole với nonlinear quadratic feature encoder (32-D) | `T22.{QuadraticFeatures,Oracle}_success_mean = 0.0/1.0` | 50 seeds, horizon 15; fixed feature map `[p,p²]` + linear dynamics cũng 0.0 vs oracle 1.0 → negative result cho pixel planning với feature thủ công |
+| T26 | Transfer sang TriplePendulum hỗn loạn 3 mắt (6-D) | `T26.{Linear,Spectral,Eigen,Random,Oracle}_success_mean = 0.34/0.34/0.34/0.22/0.38` | 50 seeds, horizon 25; linear = spectral = eigen 0.34 ≈ oracle 0.38 → không có lợi thế SJ-5 trên dynamics hỗn loạn |
 | T25 | ComplexSprite 8×8 (chồng shape + distractor + ánh sáng + nhiễu) | `T25.learned_rho_sum_top4_mean=2.416`, `T25.oracle_rho_sum_top4_mean=3.674`, `T25.rho_gap_mean=1.258`, `T25.eval_probe_mean=0.408` | 50 seeds, held-out nửa sau, MLP-JEPA kém oracle pixel xa (gap 1.26/4), probe 0.408 (~chance 0.25) — negative result cho toy ảnh phức tạp |
 | T24 | Transfer sang DoubleCartPole (2 pole trên cart, 6-D) | `T24.{Linear,Spectral,Eigen,Random,Oracle}_success_mean = 0.42/0.42/0.42/0.30/0.50` | 50 seeds, horizon 25; linear = spectral = eigen 0.42 < oracle 0.50 → không có lợi thế SJ-5 |
 | T23 | Pixel CartPole với MLP encoder + action-conditioned predictor (JEPA-style) | `T23.{JEPALatent,JEPALatentMpc,Oracle}_success_mean = 0.06/0.14/1.0` | 50 seeds, horizon 15, latent 4-D, 2000 transitions/150 epochs; MPC receding-horizon cải thiện 0.02→0.14 nhưng vẫn xa oracle |

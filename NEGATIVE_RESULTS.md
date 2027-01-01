@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `322d87200826452e…`, metrics-only SHA `099921af346545ce…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -115,6 +115,12 @@ PCA tuyến tính không đủ để tách trạng thái CartPole từ ảnh 4×
 ## 2e. T22 — fixed quadratic features cũng thất bại trên pixel CartPole (v14.0.0)
 
 T22 dùng feature map thủ công `[p, p²]` (32-D) + LinearModel trong feature space: QuadraticFeatures **0.0** vs Oracle **1.0** (50 seeds, horizon 15). Pixel planning vẫn là negative result ở tầng feature tuyến tính/thủ công; cần encoder phi tuyến học được.
+
+---
+
+## 2f. T26 — TriplePendulum hỗn loạn (v19.0.0)
+
+T26 (50 seeds, horizon 25): Random 0.22, Linear = Spectral = Eigen 0.34, Oracle 0.38. Ngay cả oracle CEM mở chỉ đạt 0.38 trên hệ hỗn loạn 3 mắt; mọi planner học đều bằng nhau và gần oracle — không có lợi thế phổ.
 
 ---
 

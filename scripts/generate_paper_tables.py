@@ -38,6 +38,7 @@ PRETTY = {
     "T23": "Pixel planning with learned JEPA-style MLP latent encoder (T23)",
     "T24": "Transfer to DoubleCartPole two-pole cart (T24)",
     "T25": "Complex 8x8 sprite representation learning (T25)",
+    "T26": "Transfer to chaotic TriplePendulum (T26)",
 }
 
 

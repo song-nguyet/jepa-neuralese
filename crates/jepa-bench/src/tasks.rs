@@ -8,7 +8,7 @@ use jepa_core::data::{gen_complex_batch, gen_content_batch, linear_probe};
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
-use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass};
+use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TriplePendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
@@ -1342,6 +1342,11 @@ pub fn task_t25(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult 
     TaskResult { name: "T25".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+pub fn task_t26(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let r = transfer_results(seeds, transitions, horizon, 5300, TriplePendulum::new);
+    summarize_transfer("T26", "TriplePendulum three coupled chaotic links (6-D state)", horizon, r)
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..50).collect() };
@@ -1374,6 +1379,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t23(&seeds, trans, 15, 4, if smoke { 10 } else { 150 }),
         task_t24(&seeds, trans, 25),
         task_t25(&seeds, if smoke { 60 } else { 200 }, d, if smoke { 4 } else { 12 }),
+        task_t26(&seeds, trans, 25),
     ];
     out
 }

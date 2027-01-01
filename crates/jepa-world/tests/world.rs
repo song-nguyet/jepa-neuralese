@@ -1,4 +1,4 @@
-use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass};
+use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TriplePendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
 use jepa_core::tensor::Tensor;
@@ -226,6 +226,7 @@ fn transfer_envs_are_deterministic_and_bounded() {
         assert!(a.goal_dist().is_finite() && a.goal_dist() >= 0.0);
     }
     check(DoublePendulum::new(), DoublePendulum::new(), 0.4, 60);
+    check(TriplePendulum::new(), TriplePendulum::new(), 0.4, 60);
     check(Acrobot::new(), Acrobot::new(), 0.4, 60);
     check(MountainCar::new(), MountainCar::new(), 0.8, 100);
     check(PixelCartPole::new(), PixelCartPole::new(), 0.2, 40);

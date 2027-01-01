@@ -1,7 +1,7 @@
 {
-  "schema_version": "18.0.0",
-  "source_schema_version": "18.0.0",
-  "telemetry_sha256": "129ddc8084c36ce85dc230bdbcf72615619786ee2d190642bf4a52437750c386",
+  "schema_version": "19.0.0",
+  "source_schema_version": "19.0.0",
+  "telemetry_sha256": "099921af346545ce92f92ce5fb41c84c23fdb609a0c5357f7464cf049b4daa98",
   "seeds": [
     0,
     1,
@@ -80,7 +80,8 @@
     "T22",
     "T23",
     "T24",
-    "T25"
+    "T25",
+    "T26"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -966,15 +967,35 @@
         "dataset": "ComplexSprite 8x8: overlapping shape + distractor + lighting + Gaussian noise",
         "evaluation": "held-out second half"
       }
+    },
+    "T26": {
+      "metrics": {
+        "Eigen_success_mean": 0.34,
+        "Eigen_success_std": 0.47370875,
+        "Linear_success_mean": 0.34,
+        "Linear_success_std": 0.47370875,
+        "Oracle_success_mean": 0.38,
+        "Oracle_success_std": 0.48538643,
+        "Random_success_mean": 0.22,
+        "Random_success_std": 0.41424623,
+        "Spectral_success_mean": 0.34,
+        "Spectral_success_std": 0.47370875
+      },
+      "metadata": {
+        "env": "TriplePendulum three coupled chaotic links (6-D state)",
+        "evaluation": "true environment rollout",
+        "horizon": "25",
+        "success_metric": "True environment rollout cost (<0.2)"
+      }
     }
   },
   "meta": {
-    "schema_version": "18.0.0",
-    "telemetry_sha256": "129ddc8084c36ce85dc230bdbcf72615619786ee2d190642bf4a52437750c386",
+    "schema_version": "19.0.0",
+    "telemetry_sha256": "099921af346545ce92f92ce5fb41c84c23fdb609a0c5357f7464cf049b4daa98",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 26
+    "n_tasks": 27
   },
   "claims": {
     "SJ-1": {

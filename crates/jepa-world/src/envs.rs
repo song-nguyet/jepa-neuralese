@@ -475,3 +475,59 @@ impl Env for DoubleCartPole {
     fn obs_dim(&self) -> usize { 6 }
     fn action_range(&self) -> (f32, f32) { (-1.0, 1.0) }
 }
+
+/// Triple pendulum: three coupled links with torque on the first joint.
+/// State [θ1, ω1, θ2, ω2, θ3, ω3] (6-D); goal all upright at rest.
+#[derive(Clone)]
+pub struct TriplePendulum { th: [f32; 3], w: [f32; 3], dt: f32 }
+impl Default for TriplePendulum { fn default() -> Self { Self::new() } }
+impl TriplePendulum {
+    pub fn new() -> Self { TriplePendulum { th: [0.0;3], w: [0.0;3], dt: 0.05 } }
+    fn wrap(a: f32) -> f32 {
+        let mut t = a;
+        while t > std::f32::consts::PI { t -= 2.0 * std::f32::consts::PI; }
+        while t < -std::f32::consts::PI { t += 2.0 * std::f32::consts::PI; }
+        t
+    }
+}
+impl Env for TriplePendulum {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        for i in 0..3 {
+            self.th[i] = -0.25 + 0.5 * rng.next_f32();
+            self.w[i] = -0.6 + 1.2 * rng.next_f32();
+        }
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-2.0, 2.0);
+        let mut acc = [0.0f32; 3];
+        for i in 0..3 {
+            let mut v = -0.5 * self.th[i].sin();
+            if i > 0 { v -= 0.2 * (self.th[i] - self.th[i-1]).sin(); }
+            if i < 2 { v -= 0.2 * (self.th[i] - self.th[i+1]).sin(); }
+            acc[i] = v;
+        }
+        acc[0] += a;
+        for i in 0..3 {
+            self.w[i] += acc[i] * self.dt;
+            self.th[i] = Self::wrap(self.th[i] + self.w[i] * self.dt);
+        }
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor {
+        Tensor::from_vec(1, 6, vec![self.th[0], self.w[0], self.th[1], self.w[1], self.th[2], self.w[2]])
+    }
+    fn goal(&self) -> Vec<f32> { vec![0.0; 6] }
+    fn goal_dist(&self) -> f32 {
+        2.0 * ((1.0 - self.th[0].cos()) + (1.0 - self.th[1].cos()) + (1.0 - self.th[2].cos()))
+            + 0.1 * (self.w[0]*self.w[0] + self.w[1]*self.w[1] + self.w[2]*self.w[2])
+    }
+    fn simulate(&self, actions: &[f32]) -> f32 { let mut e = self.clone(); for &x in actions { e.step(x); } e.goal_dist() }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        2.0 * ((1.0 - r[0].cos()) + (1.0 - r[2].cos()) + (1.0 - r[4].cos()))
+            + 0.1 * (r[1]*r[1] + r[3]*r[3] + r[5]*r[5])
+    }
+    fn obs_dim(&self) -> usize { 6 }
+    fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
+}
