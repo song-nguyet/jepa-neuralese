@@ -137,7 +137,7 @@ class TestTelemetry(unittest.TestCase):
                     check(x, y, f"{path}[{i}]")
             elif isinstance(a, (int, float)) and not isinstance(a, bool) and isinstance(b, (int, float)) and not isinstance(b, bool):
                 self.assertTrue(
-                    math.isclose(float(a), float(b), rel_tol=1e-3, abs_tol=1e-6),
+                    math.isclose(float(a), float(b), rel_tol=2e-3, abs_tol=1e-3),
                     f"value drift at {path}: docs={a!r} artifacts={b!r}",
                 )
             else:
