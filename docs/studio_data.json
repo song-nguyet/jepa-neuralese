@@ -1,7 +1,7 @@
 {
-  "schema_version": "17.0.0",
-  "source_schema_version": "17.0.0",
-  "telemetry_sha256": "093a2b43e6b3c19571c7d11d0bed75d0e45d56f28a8bac1356502c08ae6564fe",
+  "schema_version": "18.0.0",
+  "source_schema_version": "18.0.0",
+  "telemetry_sha256": "129ddc8084c36ce85dc230bdbcf72615619786ee2d190642bf4a52437750c386",
   "seeds": [
     0,
     1,
@@ -912,19 +912,23 @@
     },
     "T23": {
       "metrics": {
-        "JEPALatent_success_mean": 0.02,
-        "JEPALatent_success_std": 0.14000002,
+        "JEPALatentMpc_success_mean": 0.14,
+        "JEPALatentMpc_success_std": 0.34698695,
+        "JEPALatent_success_mean": 0.06,
+        "JEPALatent_success_std": 0.23748682,
         "Oracle_success_mean": 1,
         "Oracle_success_std": 0
       },
       "metadata": {
         "encoder": "MLP encoder + action-conditioned linear predictor, JEPA-style next-latent loss (stop-gradient target)",
         "env": "PixelCartPole 4x4 rendered image observation (16-D)",
-        "epochs": "60",
+        "epochs": "150",
         "evaluation": "true environment rollout",
         "horizon": "15",
         "latent_dim": "4",
-        "success_metric": "True environment rollout cost (<0.2)"
+        "mpc_short_h": "5",
+        "success_metric": "True environment rollout cost (<0.2)",
+        "train_transitions": "2000"
       }
     },
     "T24": {
@@ -965,8 +969,8 @@
     }
   },
   "meta": {
-    "schema_version": "17.0.0",
-    "telemetry_sha256": "093a2b43e6b3c19571c7d11d0bed75d0e45d56f28a8bac1356502c08ae6564fe",
+    "schema_version": "18.0.0",
+    "telemetry_sha256": "129ddc8084c36ce85dc230bdbcf72615619786ee2d190642bf4a52437750c386",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,

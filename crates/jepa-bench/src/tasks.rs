@@ -1194,6 +1194,42 @@ pub fn task_t22(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     TaskResult { name: "T22".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+
+fn latent_cem_plan(planner: &LatentPlanner, z0: &Tensor, goal_lat: &Tensor, horizon: usize, seed: u64) -> (Vec<f32>, f32) {
+    let d = planner.d;
+    let mut rng = Pcg32::new(seed);
+    let (lo, hi) = (-1.0f32, 1.0f32);
+    let mut mean = vec![0.0f32; horizon];
+    let mut std = vec![(hi - lo) * 0.25f32; horizon];
+    let mut best_cost = f32::INFINITY;
+    let mut best_actions = mean.clone();
+    for _ in 0..3 {
+        let mut cand: Vec<(f32, Vec<f32>)> = Vec::with_capacity(24);
+        for _ in 0..24 {
+            let actions: Vec<f32> = (0..horizon)
+                .map(|t| (mean[t] + std[t] * rng.next_gauss()).clamp(lo, hi))
+                .collect();
+            let mut cur = z0.clone();
+            let mut cost = 0.0f32;
+            for &a in &actions {
+                cur = planner.predict(&cur, a);
+                if !cur.is_finite() { cost = f32::INFINITY; break; }
+                let row = cur.row(0);
+                let gr = goal_lat.row(0);
+                for k in 0..d { let dd = row[k] - gr[k]; cost += dd * dd; }
+            }
+            cand.push((cost, actions));
+        }
+        cand.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        if cand[0].0 < best_cost { best_cost = cand[0].0; best_actions = cand[0].1.clone(); }
+        for t in 0..horizon {
+            mean[t] = cand[..4].iter().map(|(_, a)| a[t]).sum::<f32>() / 4.0;
+            std[t] = (cand[..4].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / 4.0).sqrt().max(1e-3);
+        }
+    }
+    (best_actions, best_cost)
+}
+
 /// T23 (v15): learned nonlinear latent encoder (MLP + action-conditioned
 /// linear predictor trained by JEPA-style next-latent prediction). CEM in latent.
 pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usize, epochs: usize) -> TaskResult {
@@ -1201,7 +1237,7 @@ pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
     let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
     for &seed in seeds {
         let data = PixelCartPole::new();
-        let traj = collect_transitions(&data, seed, transitions);
+        let traj = collect_transitions(&data, seed, transitions * 5);
         let n = traj.len();
         let dim = data.obs_dim();
         let mut x = Vec::with_capacity(n * dim);
@@ -1217,40 +1253,17 @@ pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
         let oracle = oracle_plan(&e, horizon, 64, seed);
         results.entry("Oracle".into()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
         let e = fresh();
-        let obs0 = e.observe();
-        let z0 = planner.encode(&obs0);
-        let mut rng = Pcg32::new(seed);
-        let (lo, hi) = e.action_range();
-        let mut mean = vec![0.0f32; horizon];
-        let mut std = vec![(hi - lo) * 0.25f32; horizon];
-        let mut best_cost = f32::INFINITY;
-        let mut best_actions = mean.clone();
-        for _ in 0..3 {
-            let mut cand: Vec<(f32, Vec<f32>)> = Vec::with_capacity(24);
-            for _ in 0..24 {
-                let actions: Vec<f32> = (0..horizon)
-                    .map(|t| (mean[t] + std[t] * rng.next_gauss()).clamp(lo, hi))
-                    .collect();
-                let mut cur = z0.clone();
-                let mut cost = 0.0f32;
-                for &a in &actions {
-                    cur = planner.predict(&cur, a);
-                    if !cur.is_finite() { cost = f32::INFINITY; break; }
-                    let row = cur.row(0);
-                    let gr = goal_lat.row(0);
-                    for k in 0..latent_d { let d = row[k] - gr[k]; cost += d * d; }
-                }
-                cand.push((cost, actions));
-            }
-            cand.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-            if cand[0].0 < best_cost { best_cost = cand[0].0; best_actions = cand[0].1.clone(); }
-            for t in 0..horizon {
-                mean[t] = cand[..4].iter().map(|(_, a)| a[t]).sum::<f32>() / 4.0;
-                std[t] = (cand[..4].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / 4.0).sqrt().max(1e-3);
-            }
-        }
+        let z0 = planner.encode(&e.observe());
+        let (best_actions, best_cost) = latent_cem_plan(&planner, &z0, &goal_lat, horizon, seed);
         let ok = best_cost.is_finite() && reaches_goal(&e, &best_actions);
         results.entry("JEPALatent".into()).or_default().push(if ok { 1.0 } else { 0.0 });
+        let mut e_mpc = fresh();
+        for _ in 0..horizon {
+            let z = planner.encode(&e_mpc.observe());
+            let (acts, _) = latent_cem_plan(&planner, &z, &goal_lat, 5, seed);
+            if let Some(&a) = acts.first() { e_mpc.step(a); }
+        }
+        results.entry("JEPALatentMpc".into()).or_default().push(if reaches_goal(&e_mpc, &[]) { 1.0 } else { 0.0 });
     }
     let mut metrics = Metrics::new();
     for (name, vals) in results {
@@ -1263,6 +1276,8 @@ pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
     md.insert("latent_dim".into(), latent_d.to_string());
     md.insert("encoder".into(), "MLP encoder + action-conditioned linear predictor, JEPA-style next-latent loss (stop-gradient target)".into());
     md.insert("epochs".into(), epochs.to_string());
+    md.insert("train_transitions".into(), (transitions * 5).to_string());
+    md.insert("mpc_short_h".into(), "5".into());
     md.insert("evaluation".into(), "true environment rollout".into());
     md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
     md.insert("horizon".into(), horizon.to_string());
@@ -1356,7 +1371,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t20(&seeds, trans, 15),
         task_t21(&seeds, trans, 15, if smoke { 3 } else { 6 }),
         task_t22(&seeds, trans, 15),
-        task_t23(&seeds, trans, 15, 4, if smoke { 10 } else { 60 }),
+        task_t23(&seeds, trans, 15, 4, if smoke { 10 } else { 150 }),
         task_t24(&seeds, trans, 25),
         task_t25(&seeds, if smoke { 60 } else { 200 }, d, if smoke { 4 } else { 12 }),
     ];
