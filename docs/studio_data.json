@@ -1,7 +1,7 @@
 {
-  "schema_version": "23.0.0",
-  "source_schema_version": "23.0.0",
-  "telemetry_sha256": "05d830064d646d1b42e6c1a4c36bba88cbb0bc60b3791d29f94460f51b021f79",
+  "schema_version": "24.0.0",
+  "source_schema_version": "24.0.0",
+  "telemetry_sha256": "e52985105c5df99273a64b8829152cf8b4846b49f546d96185302ea7a5218aaf",
   "seeds": [
     0,
     1,
@@ -134,7 +134,8 @@
     "T26",
     "T27",
     "T28",
-    "T29"
+    "T29",
+    "T30"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -1090,15 +1091,32 @@
         "encoder": "MLP hidden 32 depth 1 latent 16; 12 epochs",
         "evaluation": "held-out 20% per class"
       }
+    },
+    "T30": {
+      "metrics": {
+        "eval_probe_mean": 0.8360437,
+        "eval_probe_std": 0.07637054,
+        "learned_rho_sum_top4_mean": 3.5651429,
+        "learned_rho_sum_top4_std": 0.032453027,
+        "oracle_rho_sum_top4_mean": 3.7354434,
+        "oracle_rho_sum_top4_std": 1.1920929e-06,
+        "rho_gap_mean": 0.17030157,
+        "rho_gap_std": 0.032453027
+      },
+      "metadata": {
+        "dataset": "full scikit-learn digits (1796 samples, 80/20 stratified; BSD-3-Clause; assets/digits_full.csv)",
+        "encoder": "MLP hidden 64 depth 2 latent 32; 8 epochs",
+        "evaluation": "held-out 20% per class"
+      }
     }
   },
   "meta": {
-    "schema_version": "23.0.0",
-    "telemetry_sha256": "05d830064d646d1b42e6c1a4c36bba88cbb0bc60b3791d29f94460f51b021f79",
+    "schema_version": "24.0.0",
+    "telemetry_sha256": "e52985105c5df99273a64b8829152cf8b4846b49f546d96185302ea7a5218aaf",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 30
+    "n_tasks": 31
   },
   "claims": {
     "SJ-1": {

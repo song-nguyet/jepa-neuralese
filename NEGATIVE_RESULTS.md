@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `017b43abcca3bb4f…`, metrics-only SHA `05d830064d646d1b…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `017aeda0447e2892…`, metrics-only SHA `e52985105c5df992…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -139,6 +139,12 @@ Full digits 1796 mẫu (80/20 stratified), MLP hidden 48, latent 16, chỉ 4 epo
 ## 2i. T29 — controlled scaling vẫn không vượt T27 subset (v23.0.0)
 
 Full digits 1796 (80/20), encoder/budget giống T27 (hidden32, d16, 12 epochs, 100 seeds): learned **3.251** vs oracle **3.735** (gap **0.484**), eval probe **0.710** — gần ngang T28 (gap 0.509) và vẫn kém xa T27 subset 240 (gap 0.197, probe 0.948). Thêm dữ liệu đơn thuần không cải thiện representation với objective/encoder hiện tại.
+
+---
+
+## 2j. T30 — scaling hiệu quả khi tăng capacity/depth (v24.0.0)
+
+Full digits 1796 (80/20), MLP hidden64 depth2 latent32, 8 epochs (100 seeds): learned **3.565** vs oracle **3.735** (gap **0.170**), eval probe **0.836**. Đây là gap tốt nhất trên full digits — vượt T27 subset 240 (gap 0.197), T28 (0.509) và T29 (0.484). Kết luận: scaling dữ liệu cần đi cùng capacity/depth phù hợp.
 
 ---
 
