@@ -1120,6 +1120,80 @@ pub fn task_t21(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
     TaskResult { name: "T21".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
+/// T22 (v14.0): pixel planning with a fixed nonlinear quadratic feature map
+/// phi(p) = [p, p^2] (32-D) and linear dynamics in feature space.
+pub fn task_t22(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    let feat = |v: &[f32]| -> Vec<f32> {
+        let mut out = Vec::with_capacity(v.len() * 2);
+        out.extend_from_slice(v);
+        out.extend(v.iter().map(|x| x * x));
+        out
+    };
+    for &seed in seeds {
+        let data = PixelCartPole::new();
+        let traj = collect_transitions(&data, seed, transitions);
+        let mut f_traj: Vec<(Vec<f32>, f32, Vec<f32>)> = Vec::with_capacity(traj.len());
+        for (o, a, no) in &traj { f_traj.push((feat(o), *a, feat(no))); }
+        let model = LinearModel::fit(&f_traj, 32);
+        let goal_f = feat(&data.goal());
+        let fresh = || { let mut e = PixelCartPole::new(); e.reset(seed + 4500); e };
+        let e = fresh();
+        let oracle = oracle_plan(&e, horizon, 64, seed);
+        results.entry("Oracle".into()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
+        let e = fresh();
+        let obs0 = e.observe().row(0).to_vec();
+        let z0 = feat(&obs0);
+        let mut rng = Pcg32::new(seed);
+        let (lo, hi) = e.action_range();
+        let mut mean = vec![0.0f32; horizon];
+        let mut std = vec![(hi - lo) * 0.25f32; horizon];
+        let mut best_cost = f32::INFINITY;
+        let mut best_actions = mean.clone();
+        for _ in 0..3 {
+            let mut cand: Vec<(f32, Vec<f32>)> = Vec::with_capacity(24);
+            for _ in 0..24 {
+                let actions: Vec<f32> = (0..horizon)
+                    .map(|t| (mean[t] + std[t] * rng.next_gauss()).clamp(lo, hi))
+                    .collect();
+                let mut cur = Tensor::from_vec(1, 32, z0.clone());
+                let mut cost = 0.0f32;
+                for &a in &actions {
+                    let mut x = cur.row(0).to_vec();
+                    x.push(a);
+                    cur = Tensor::from_vec(1, 33, x).matmul(&model.w);
+                    if !cur.is_finite() { cost = f32::INFINITY; break; }
+                    let row = cur.row(0);
+                    for k in 0..32 { let d = row[k] - goal_f[k]; cost += d * d; }
+                }
+                cand.push((cost, actions));
+            }
+            cand.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            if cand[0].0 < best_cost { best_cost = cand[0].0; best_actions = cand[0].1.clone(); }
+            for t in 0..horizon {
+                mean[t] = cand[..4].iter().map(|(_, a)| a[t]).sum::<f32>() / 4.0;
+                std[t] = (cand[..4].iter().map(|(_, a)| (a[t] - mean[t]) * (a[t] - mean[t])).sum::<f32>() / 4.0).sqrt().max(1e-3);
+            }
+        }
+        let ok = best_cost.is_finite() && reaches_goal(&e, &best_actions);
+        results.entry("QuadraticFeatures".into()).or_default().push(if ok { 1.0 } else { 0.0 });
+    }
+    let mut metrics = Metrics::new();
+    for (name, vals) in results {
+        let (m, s) = mean_std(&vals);
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), "PixelCartPole 4x4 rendered image observation (16-D)".into());
+    md.insert("encoder".into(), "fixed nonlinear quadratic feature map [p, p^2] (32-D)".into());
+    md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
+    md.insert("horizon".into(), horizon.to_string());
+    TaskResult { name: "T22".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..50).collect() };
@@ -1148,6 +1222,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t19(&seeds, trans, if smoke { 20 } else { 80 }),
         task_t20(&seeds, trans, 15),
         task_t21(&seeds, trans, 15, if smoke { 3 } else { 6 }),
+        task_t22(&seeds, trans, 15),
     ];
     out
 }

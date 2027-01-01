@@ -34,6 +34,7 @@ PRETTY = {
     "T19": "Transfer to MountainCar (T19)",
     "T20": "Plan from pixel observations — PixelCartPole 4x4 (T20)",
     "T21": "Pixel-space planning with unsupervised PCA latent encoder (T21)",
+    "T22": "Pixel planning with fixed quadratic feature encoder (T22)",
 }
 
 

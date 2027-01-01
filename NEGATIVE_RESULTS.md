@@ -3,7 +3,7 @@
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
 > Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `0606a3f500ead7ed…`, metrics-only SHA `245109852c020ad5…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> `34db6eab1ba855c8…`, metrics-only SHA `0ed392e95311c34b…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -109,6 +109,12 @@ T21 học PCA basis không giám sát từ pixel transitions của `PixelCartPol
 | Oracle (true-dynamics CEM) | 0.95 |
 
 PCA tuyến tính không đủ để tách trạng thái CartPole từ ảnh 4×4; cả planning trực tiếp trên pixel lẫn trong latent PCA đều thất bại trong khi oracle đạt 0.95. Cần encoder phi tuyến/JEPA thật sự.
+
+---
+
+## 2e. T22 — fixed quadratic features cũng thất bại trên pixel CartPole (v14.0.0)
+
+T22 dùng feature map thủ công `[p, p²]` (32-D) + LinearModel trong feature space: QuadraticFeatures **0.0** vs Oracle **1.0** (50 seeds, horizon 15). Pixel planning vẫn là negative result ở tầng feature tuyến tính/thủ công; cần encoder phi tuyến học được.
 
 ---
 

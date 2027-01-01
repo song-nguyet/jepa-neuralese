@@ -24,8 +24,8 @@ class TestTelemetry(unittest.TestCase):
             )
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "13.0.0")
-        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21"})
+        self.assertEqual(self.d["schema_version"], "14.0.0")
+        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22"})
 
     def test_all_finite(self):
         for name, task in self.d["tasks"].items():
@@ -83,7 +83,7 @@ class TestTelemetry(unittest.TestCase):
             re.search(r'^version = "([^"]+)"', (root / "crates" / c / "Cargo.toml").read_text(), re.M).group(1)
             for c in ["jepa-core", "jepa-world", "jepa-bench", "jepa-cli"]
         }
-        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"13.0.0"})
+        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"14.0.0"})
 
     def test_t4b_metadata_matches_eb_config(self):
         meta = self.d["tasks"]["T4b"]["metadata"]
@@ -104,12 +104,12 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(raw.count('"version"'), 1, "duplicate version key in codemeta.json")
         self.assertEqual(raw.count('"description"'), 1, "duplicate description key in codemeta.json")
         cm = json.loads(raw)
-        self.assertEqual(cm["version"], "13.0.0")
+        self.assertEqual(cm["version"], "14.0.0")
         self.assertEqual(cm.get("dateModified"), "2026-12-29")
         self.assertNotIn("1.0 oracle at 192x10", cm["description"])
         # zenodo: version and description must track the release.
         z = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
-        self.assertEqual(z["version"], "13.0.0")
+        self.assertEqual(z["version"], "14.0.0")
         self.assertIn("0.2", z["description"])
         self.assertNotIn("1.0 oracle at 192x10", z["description"])
 
