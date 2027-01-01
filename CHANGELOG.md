@@ -3,13 +3,43 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v18.0.0] — 2027-01-01
+
+### Changed
+- T23 JEPA-style latent planner: train on 2000 transitions for 150 epochs (was 400x60) and add receding-horizon latent MPC (`JEPALatentMpc`). Results (50 seeds): open-loop 0.02 -> 0.06, MPC **0.14**, Oracle 1.0. Schema **18.0.0**; file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+
+## [v17.0.0] — 2026-12-31
+
+### Added
+- `jepa-core::data::gen_complex_batch`: 8x8 complex sprites (shape + distractor + lighting + noise); task T25 held-out representation learning (50 seeds): learned 2.416 vs oracle 3.674, gap 1.258, eval probe 0.408. Schema 17.0.0 (26 tasks), file SHA `7e9d75e406ccf36c…`, metrics-only SHA `093a2b43e6b3c195…`.
+
+## [v16.0.0] — 2026-12-31
+
+### Added
+- `jepa-world`/`jepa-bench`: DoubleCartPole two-pole cart (6-D) + T24 transfer (50 seeds, horizon 25): Linear=Spectral=Eigen 0.42, Random 0.30, Oracle 0.50. Schema 16.0.0 (25 tasks), file SHA `59b591ea88e1e4f4…`, metrics-only SHA `ed673c6c504aa805…`.
+
+## [v15.0.0] — 2026-12-31
+
+### Added
+- T23 PixelCartPole with learned MLP encoder + action-conditioned linear predictor (JEPA-style next-latent loss, 4-D latent, 60 epochs, 50 seeds): JEPALatent 0.02 vs Oracle 1.0. Schema 15.0.0 (24 tasks), file SHA `f2b4f688ec112163…`, metrics-only SHA `e07bf7c4127cd9ca…`.
+
+## [v14.0.0] — 2026-12-30
+
+### Added
+- T22 pixel planning with fixed quadratic feature map `[p, p^2]` (32-D) + linear dynamics; QuadraticFeatures 0.0 vs Oracle 1.0 (50 seeds, horizon 15). Schema 14.0.0 (23 tasks), file SHA `34db6eab1ba855c8…`, metrics-only SHA `0ed392e95311c34b…`.
+
+## [v13.0.0] — 2026-12-31
+
+### Changed
+- All 22 tasks now use **50 seeds/task** (T13 already 50). T1 SimCLR 0.828 probe / 0.714 invariance > JEPA 0.770/0.704 > MAE 0.733/0.702; T14 open 0.44/0.38/0.38, MPC 0.52/0.54/0.56. Schema **13.0.0**; file SHA `0606a3f500ead7ed…`, metrics-only SHA `245109852c020ad5…`.
+
 ## [v12.0.0] — 2026-12-30
 
 ### Added
 - `jepa-bench`: new **T21** pixel-space planning task — unsupervised PCA encoder (16-D PixelCartPole pixels → 6-D latent), linear latent dynamics, latent CEM; 20 seeds, horizon 15: PixelLinear 0.00, LatentPCA 0.00, Oracle 0.95.
 
 ### Changed
-- Telemetry schema **12.0.0** with 22 tasks; paper tables 22; studio_data schema 12.0.0; docs/paper/claims/NEGATIVE/README/theory/explained synced; file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Telemetry schema **12.0.0** with 22 tasks; paper tables 22; studio_data schema 12.0.0; docs/paper/claims/NEGATIVE/README/theory/explained synced; file SHA `0a2c134225e9b57b…`, metrics-only SHA `9f0aaf4f5b44b832…`.
 - Version metadata `12.0.0` across Python/Rust crates/Cargo.lock/CITATION/codemeta/zenodo/REPRO/README.
 
 ## [v11.0.1] — 2026-12-30
@@ -27,7 +57,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - `jepa-bench`: transfer tasks **T17** (DoublePendulum), **T18** (Acrobot), **T19** (MountainCar), **T20** (PixelCartPole), 20 seeds each, true-env success: T17 Linear=Spectral=Eigen 0.80/Oracle 0.85; T18 0.95/Oracle 1.0; T19 Linear=Spectral 0.25, Eigen 0.20, Random 0.10, Oracle 1.0; T20 learned 0.0/Oracle 0.95 (pixel-space negative result).
 
 ### Changed
-- Telemetry schema **11.0.0** with 21 tasks; `paper/tables.tex` 21 tables; studio_data schema 11.0.0; docs/paper/claims/NEGATIVE/README/theory/explained synced; file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Telemetry schema **11.0.0** with 21 tasks; `paper/tables.tex` 21 tables; studio_data schema 11.0.0; docs/paper/claims/NEGATIVE/README/theory/explained synced; file SHA `0995d51731a6817c…`, metrics-only SHA `ac377c92608167b1…`.
 - Version metadata `11.0.0` across Python/Rust crates/Cargo.lock/CITATION/codemeta/zenodo/REPRO/README.
 
 ## [v10.0.0] — 2026-12-30
@@ -40,7 +70,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - Historical correction banners on `docs/reports/v8/*.md`.
 
 ### Changed
-- Telemetry schema bumped **10.0.0** with 17 tasks; `paper/tables.tex` now 17 tables; studio_data schema 10.0.0; docs/paper/claims/NEGATIVE/README/theory/explained synced; file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Telemetry schema bumped **10.0.0** with 17 tasks; `paper/tables.tex` now 17 tables; studio_data schema 10.0.0; docs/paper/claims/NEGATIVE/README/theory/explained synced; file SHA `f965c81153f78208…`, metrics-only SHA `283409deed569a8b…`.
 - Version metadata synced to `10.0.0` (Python, Rust crates, Cargo.lock, CITATION, codemeta, zenodo, REPRO, README).
 
 ## [v9.0.0] — 2026-12-30
@@ -50,20 +80,20 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - `jepa-bench`: new **T15** transfer task evaluating Random / Linear / Spectral / Eigen / Oracle on CartPole (20 seeds, horizon 15, true environment rollout): Random 0.05, Eigen 0.10, Linear 0.15, Spectral 0.15, Oracle 1.00 — SJ-5 remains unsupported.
 
 ### Changed
-- Telemetry schema bumped **9.0.0** with 16 tasks; `paper/tables.tex`, `docs/studio_data.json` (schema 9.0.0), docs/paper/claims/studio synced; file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Telemetry schema bumped **9.0.0** with 16 tasks; `paper/tables.tex`, `docs/studio_data.json` (schema 9.0.0), docs/paper/claims/studio synced; file SHA `587eeff128ceeaf0…`, metrics-only SHA `43b0264d32196d36…`.
 - Version metadata synced to `9.0.0` (Python, four Rust crates, Cargo.lock, CITATION, codemeta, zenodo, REPRO, README).
 
 ## [v8.3.0] — 2026-12-30
 
 ### Changed
 - All tasks now use **20 seeds (0..19)** (T13 stays 50); training/T1/T2/T3/T4/T4b/T9 metrics regenerated.
-- T1 ranking changes with 20 seeds: SimCLR wins invariance 0.710 (JEPA 0.703, MAE 0.703) and linear probe 0.854 (JEPA 0.791, MAE 0.779); JEPA beats no baseline. T1-ViT probe 0.322, ER 1.172±0.224, invariance 0.314. T2 probe 0.819, ER 4.94; T3 MSE 2.009/probe 0.405; T4 error 0.00237/rho 0.9950; T4b held-out angle 0.821±0.389; T9 3.956 vs 3.988 gap 0.032. Schema stays `8.0.0`, file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- T1 ranking changes with 20 seeds: SimCLR wins invariance 0.710 (JEPA 0.703, MAE 0.703) and linear probe 0.854 (JEPA 0.791, MAE 0.779); JEPA beats no baseline. T1-ViT probe 0.322, ER 1.172±0.224, invariance 0.314. T2 probe 0.819, ER 4.94; T3 MSE 2.009/probe 0.405; T4 error 0.00237/rho 0.9950; T4b held-out angle 0.821±0.389; T9 3.956 vs 3.988 gap 0.032. Schema stays `8.0.0`, file SHA `38163e3539d0ee9d…`, metrics-only SHA `1c70683248ef5f9b…`.
 
 ## [v8.2.0] — 2026-12-30
 
 ### Changed
 - Planning tasks T5–T12 and T14 now use **20 seeds (0..19)** instead of 5 (training tasks stay at 5, T13 stays 50) to reduce small-sample noise.
-- Regenerated telemetry: T10 SJ5Rho 0.2→0.1, Precision 0.0→0.05, Oracle 1.0; T11 open 0.3 / MPC 0.5; T12 Lifted 0.20→0.30, Linear 0.10→0.25, held-out RMSE 0.0094→1.0558 (some seeds blow up); T14 open 0.45/0.45/0.40, MPC 0.65/0.70/0.70, oracle 1.0; T6 gap 0.116, T7 rho leading 0.9974 / last 0.9881. Schema stays `8.0.0`, file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Regenerated telemetry: T10 SJ5Rho 0.2→0.1, Precision 0.0→0.05, Oracle 1.0; T11 open 0.3 / MPC 0.5; T12 Lifted 0.20→0.30, Linear 0.10→0.25, held-out RMSE 0.0094→1.0558 (some seeds blow up); T14 open 0.45/0.45/0.40, MPC 0.65/0.70/0.70, oracle 1.0; T6 gap 0.116, T7 rho leading 0.9974 / last 0.9881. Schema stays `8.0.0`, file SHA `239aa5b26ff4f5ac…`, metrics-only SHA `1f522b74471bb6d9…`.
 
 ## [v8.1.4] — 2026-12-30
 
@@ -71,7 +101,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - `jepa-world`: `oracle_plan` now runs CEM directly on the true-dynamics `env.simulate` cost (5 refinement iterations, `ORACLE_ITERATIONS`) instead of 64 random-shooting samples; rejects zero samples with a test (`oracle_rejects_zero_samples`).
 
 ### Changed
-- Regenerated telemetry: T10 `Oracle_success_mean` 0.8 → 1.0; T5 oracle costs decrease (H25 0.0136 → 0.0029, H5 0.3424 → 0.3109); schema stays `8.0.0`, file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Regenerated telemetry: T10 `Oracle_success_mean` 0.8 → 1.0; T5 oracle costs decrease (H25 0.0136 → 0.0029, H5 0.3424 → 0.3109); schema stays `8.0.0`, file SHA `57a789d09a7907ba…`, metrics-only SHA `d000703f5fe59251…`.
 
 ## [v8.1.3] — 2026-12-30
 
@@ -79,7 +109,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - `jepa-bench`: T4b and T13 now fit the EB predictor and canonical directions on the first 75% of transitions and infer/score z on the held-out final 25%, removing in-sample leakage. T13 remains refuted: angle 0.921, CI [0.805, 1.037], null 0.904, beats null 46% (< 50%); T4b low-ρ angle 0.628±0.390.
 
 ### Changed
-- Regenerated telemetry/paper tables/studio/assets; schema stays `8.0.0`, file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Regenerated telemetry/paper tables/studio/assets; schema stays `8.0.0`, file SHA `76c25019ddb4e934…`, metrics-only SHA `476bfa4bfab59ae3…`.
 
 ## [v8.1.2] — 2026-12-29
 
@@ -87,7 +117,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - `jepa-world`: `EigenModel` now pairs each covariance eigenvector with the correlation along that mode (computed from centered projections) instead of pairing sorted canonical-correlation ρ values with covariance eigenvectors by index. Regression test `eigen_model_pairs_rho_with_its_covariance_eigenvector`.
 
 ### Changed
-- Regenerated telemetry (only T5 `EigenMpc_*_cost_*` diagnostics change slightly; planning success unchanged); schema stays `8.0.0`, file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
+- Regenerated telemetry (only T5 `EigenMpc_*_cost_*` diagnostics change slightly; planning success unchanged); schema stays `8.0.0`, file SHA `f214747826b7c25d…`, metrics-only SHA `5f3d583b8235f7e7…`.
 
 ## [v8.1.1] — 2026-12-29
 
@@ -99,7 +129,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - Extended `smoke_tasks_produce_finite_telemetry` to require held-out metadata for T9/T12.
 
 ### Changed
-- Regenerated telemetry/docs/studio/assets: T9 learned 3.956 vs oracle 3.988, gap 0.032; T12 RMSE 0.0082/0.0990; schema stays `8.0.0` (file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`).
+- Regenerated telemetry/docs/studio/assets: T9 learned 3.956 vs oracle 3.988, gap 0.032; T12 RMSE 0.0082/0.0990; schema stays `8.0.0` (file SHA `9ae9700ee71fa7e5…`, metrics-only SHA `e195fd3302ea0ee3…`).
 
 ## [v8.1.0] — 2026-12-29
 
@@ -136,7 +166,7 @@ versions follow semantic-ish tagging (`vX.Y.Z`).
 - Added `collect_transitions_does_not_mutate_caller_env`, `predicted_success_rejects_non_finite_cost`, `cem_rejects_non_finite_model_predictions`, `cem_zero_horizon_and_single_sample_do_not_panic`, `solve_linear_handles_singular_systems_without_garbage`, CLI custom-path test, docs/artifacts telemetry sync test, version-consistency test, and extended `success_metric` metadata checks.
 
 ### Changed
-- Regenerated `artifacts/telemetry.json`, `docs/telemetry.json`, `paper/tables.tex`, `docs/studio_data.json`; synced CLAIMS.md, NEGATIVE_RESULTS.md, README.md, docs/theory.md and paper prose to the corrected metrics. Schema stays `8.0.0` (file SHA `1973635ab015e4dd…`, metrics-only SHA `d068b2a577530b78…`).
+- Regenerated `artifacts/telemetry.json`, `docs/telemetry.json`, `paper/tables.tex`, `docs/studio_data.json`; synced CLAIMS.md, NEGATIVE_RESULTS.md, README.md, docs/theory.md and paper prose to the corrected metrics. Schema stays `8.0.0` (file SHA `8d5c1428c6668f9e…`, metrics-only SHA `d068b2a577530b78…`).
 
 ## [v8.0.2] — 2026-12-26
 
