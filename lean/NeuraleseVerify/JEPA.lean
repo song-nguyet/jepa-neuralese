@@ -744,4 +744,46 @@ theorem ridge_corr_sq_neg_right {n : Nat} (u v : Fin n → Rat) (lambda : Rat) :
   rw [ridge_corr_sq_neg_left v u lambda]
   rw [ridge_corr_sq_comm v u lambda]
 
+private theorem rat_div_antitone_nonneg (a d1 d2 : Rat)
+    (ha : 0 ≤ a) (hd1 : 0 < d1) (hd2 : 0 < d2) (hd12 : d1 ≤ d2) :
+    a / d2 ≤ a / d1 := by
+  have hgap : 0 ≤ a * (d2 - d1) := by
+    apply Rat.mul_nonneg ha
+    exact rat_sub_nonneg_of_le hd12
+  have hdenpos : 0 < d1 * d2 := Rat.mul_pos hd1 hd2
+  have hfrac : 0 ≤ a * (d2 - d1) / (d1 * d2) := rat_div_nonneg hgap hdenpos
+  have heq : a / d1 - a / d2 = a * (d2 - d1) / (d1 * d2) := by
+    rw [Rat.div_def, Rat.div_def]
+    simp only [Rat.div_def]
+    grind
+  have hsub : 0 ≤ a / d1 - a / d2 := by rwa [heq]
+  exact rat_le_of_sub_nonneg hsub
+
+theorem ridge_corr_sq_antitone_fin {n : Nat} (u v : Fin n → Rat)
+    {lambda1 lambda2 : Rat} (h1 : 0 < lambda1) (h12 : lambda1 ≤ lambda2) :
+    ridgeCorrSq u v lambda2 ≤ ridgeCorrSq u v lambda1 := by
+  let uu := dotFin u u
+  let vv := dotFin v v
+  let d1 := (uu + lambda1) * (vv + lambda1)
+  let d2 := (uu + lambda2) * (vv + lambda2)
+  have hu := dotFin_self_nonneg u
+  have hv := dotFin_self_nonneg v
+  have hd1 : 0 < d1 := by
+    unfold d1
+    apply Rat.mul_pos <;> grind
+  have hd2 : 0 < d2 := by
+    unfold d2
+    apply Rat.mul_pos <;> grind
+  have hdle : d1 ≤ d2 := by
+    have hA : uu + lambda1 ≤ uu + lambda2 := by grind
+    have hB : vv + lambda1 ≤ vv + lambda2 := by grind
+    have hA0 : 0 ≤ uu + lambda1 := by grind
+    have hB0 : 0 ≤ vv + lambda2 := by grind
+    have hm1 := Rat.mul_le_mul_of_nonneg_left hB hA0
+    have hm2 := Rat.mul_le_mul_of_nonneg_right hA hB0
+    exact Rat.le_trans hm1 hm2
+  unfold ridgeCorrSq corrSq
+  simpa only [d1, d2] using
+    rat_div_antitone_nonneg ((dotFin u v)^2) d1 d2 (rat_sq_nonneg _) hd1 hd2 hdle
+
 end Neuralese.JEPA
