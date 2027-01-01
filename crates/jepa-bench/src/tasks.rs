@@ -1272,7 +1272,7 @@ pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usi
     let per_seed: Vec<Vec<(String, f32)>> = if threads <= 1 || seeds.len() <= 1 {
         seeds.iter().map(|&s| t23_seed(s, transitions, horizon, latent_d, epochs)).collect()
     } else {
-        let chunk = (seeds.len() + threads - 1) / threads;
+        let chunk = seeds.len().div_ceil(threads);
         std::thread::scope(|scope| {
             let handles: Vec<_> = seeds.chunks(chunk).map(|ch| {
                 scope.spawn(move || ch.iter().map(|&s| t23_seed(s, transitions, horizon, latent_d, epochs)).collect::<Vec<_>>())
