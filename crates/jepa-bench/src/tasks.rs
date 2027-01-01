@@ -1447,211 +1447,109 @@ pub fn task_t27(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
     TaskResult { name: "T27".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 
-/// T28 (v22): scaling study on the full real digits dataset (1796 samples),
-/// 80/20 stratified split, wider MLP encoder (hidden 48, latent 16).
+fn parallel_seed_map<F, R>(seeds: &[u64], f: F) -> Vec<R>
+where
+    F: Fn(u64) -> R + Sync,
+    R: Send,
+{
+    let threads = std::thread::available_parallelism().map(|x| x.get()).unwrap_or(1).min(seeds.len().max(1)).min(8);
+    if threads <= 1 || seeds.len() <= 1 {
+        seeds.iter().map(|&s| f(s)).collect()
+    } else {
+        let chunk = seeds.len().div_ceil(threads);
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = seeds.chunks(chunk).map(|ch| {
+                let f = &f;
+                scope.spawn(move || ch.iter().map(|&s| f(s)).collect::<Vec<_>>())
+            }).collect();
+            handles.into_iter().flat_map(|h| h.join().expect("worker panicked")).collect()
+        })
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn full_digits_task(
+    name: &str, seeds: &[u64], d: usize, hidden: usize, depth: usize, epochs: usize,
+    seed_base: u64, eval_seed_base: u64, encoder_desc: String,
+) -> TaskResult {
+    let t0 = Instant::now();
+    let (images, labels_all) = load_digits_full();
+    let n = images.rows;
+    let dim = images.cols;
+    let mut train_idx = Vec::new();
+    let mut eval_idx = Vec::new();
+    for c in 0..10usize {
+        let idx: Vec<usize> = (0..n).filter(|&i| labels_all[i] == c).collect();
+        let cut = idx.len() * 4 / 5;
+        train_idx.extend_from_slice(&idx[..cut]);
+        eval_idx.extend_from_slice(&idx[cut..]);
+    }
+    let pick = |idxs: &[usize]| -> Tensor {
+        let mut v = Vec::with_capacity(idxs.len() * dim);
+        for &i in idxs { v.extend_from_slice(images.row(i)); }
+        Tensor::from_vec(idxs.len(), dim, v)
+    };
+    let train_imgs = pick(&train_idx);
+    let eval_imgs = pick(&eval_idx);
+    let train_labels: Vec<usize> = train_idx.iter().map(|&i| labels_all[i]).collect();
+    let eval_labels: Vec<usize> = eval_idx.iter().map(|&i| labels_all[i]).collect();
+    let mut content_data = Vec::with_capacity(eval_idx.len() * 10);
+    for &lb in &eval_labels { for c in 0..10 { content_data.push(if c == lb { 1.0 } else { 0.0 }); } }
+    let eval_content = Tensor::from_vec(eval_idx.len(), 10, content_data);
+    let rows: Vec<[f32; 4]> = parallel_seed_map(seeds, |seed| {
+        let mut rng2 = Pcg32::new(seed + eval_seed_base);
+        let mut view2 = Tensor::zeros(train_imgs.rows, dim);
+        for i in 0..train_imgs.rows {
+            let v = jepa_core::data::nuisance(&mut rng2, train_imgs.row(i), 0.08);
+            for j in 0..dim { view2.data[i * dim + j] = v[j]; }
+        }
+        let (_trained, eval_emb) = train_jepa_data_eval_cfg(
+            seed + seed_base, &train_imgs, &view2, &train_labels, &eval_imgs, d, hidden, depth, epochs,
+        );
+        let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
+        let oracle = canonical_correlations(&eval_imgs, &eval_content, 1e-4);
+        let k = 4usize.min(learned.rho.len());
+        let ls: f32 = learned.rho[..k].iter().sum();
+        let os: f32 = oracle.rho[..k].iter().sum();
+        [ls, os, (os - ls).abs(), linear_probe(&eval_emb, &eval_labels, 10, 60, 0.1)]
+    });
+    let learned_sum: Vec<f32> = rows.iter().map(|r| r[0]).collect();
+    let oracle_sum: Vec<f32> = rows.iter().map(|r| r[1]).collect();
+    let gaps: Vec<f32> = rows.iter().map(|r| r[2]).collect();
+    let probes: Vec<f32> = rows.iter().map(|r| r[3]).collect();
+    let (lm, ls) = mean_std(&learned_sum);
+    let (om, os) = mean_std(&oracle_sum);
+    let (gm, gs) = mean_std(&gaps);
+    let (pm, ps) = mean_std(&probes);
+    let mut metrics = Metrics::new();
+    metrics.insert("learned_rho_sum_top4_mean".into(), lm);
+    metrics.insert("learned_rho_sum_top4_std".into(), ls);
+    metrics.insert("oracle_rho_sum_top4_mean".into(), om);
+    metrics.insert("oracle_rho_sum_top4_std".into(), os);
+    metrics.insert("rho_gap_mean".into(), gm);
+    metrics.insert("rho_gap_std".into(), gs);
+    metrics.insert("eval_probe_mean".into(), pm);
+    metrics.insert("eval_probe_std".into(), ps);
+    let mut md = BTreeMap::new();
+    md.insert("dataset".into(), "full scikit-learn digits (1796 samples, 80/20 stratified; BSD-3-Clause; assets/digits_full.csv)".into());
+    md.insert("encoder".into(), encoder_desc);
+    md.insert("evaluation".into(), "held-out 20% per class".into());
+    TaskResult { name: name.into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 pub fn task_t28(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
-    let t0 = Instant::now();
-    let (images, labels_all) = load_digits_full();
-    let n = images.rows;
-    let dim = images.cols;
-    let mut train_idx = Vec::new();
-    let mut eval_idx = Vec::new();
-    for c in 0..10usize {
-        let idx: Vec<usize> = (0..n).filter(|&i| labels_all[i] == c).collect();
-        let cut = idx.len() * 4 / 5;
-        train_idx.extend_from_slice(&idx[..cut]);
-        eval_idx.extend_from_slice(&idx[cut..]);
-    }
-    let pick = |idxs: &[usize]| -> Tensor {
-        let mut v = Vec::with_capacity(idxs.len() * dim);
-        for &i in idxs { v.extend_from_slice(images.row(i)); }
-        Tensor::from_vec(idxs.len(), dim, v)
-    };
-    let train_imgs = pick(&train_idx);
-    let eval_imgs = pick(&eval_idx);
-    let train_labels: Vec<usize> = train_idx.iter().map(|&i| labels_all[i]).collect();
-    let eval_labels: Vec<usize> = eval_idx.iter().map(|&i| labels_all[i]).collect();
-    let mut content_data = Vec::with_capacity(eval_idx.len() * 10);
-    for &lb in &eval_labels { for c in 0..10 { content_data.push(if c == lb { 1.0 } else { 0.0 }); } }
-    let eval_content = Tensor::from_vec(eval_idx.len(), 10, content_data);
-    let mut learned_sum = Vec::new();
-    let mut oracle_sum = Vec::new();
-    let mut gap = Vec::new();
-    let mut probes = Vec::new();
-    for &seed in seeds {
-        let mut rng2 = Pcg32::new(seed + 6600);
-        let mut view2 = Tensor::zeros(train_imgs.rows, dim);
-        for i in 0..train_imgs.rows {
-            let v = jepa_core::data::nuisance(&mut rng2, train_imgs.row(i), 0.08);
-            for j in 0..dim { view2.data[i * dim + j] = v[j]; }
-        }
-        let (_trained, eval_emb) = train_jepa_data_eval_cfg(
-            seed + 6700, &train_imgs, &view2, &train_labels, &eval_imgs, d, 48, 1, epochs,
-        );
-        let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
-        let oracle = canonical_correlations(&eval_imgs, &eval_content, 1e-4);
-        let k = 4usize.min(learned.rho.len());
-        learned_sum.push(learned.rho[..k].iter().sum::<f32>());
-        oracle_sum.push(oracle.rho[..k].iter().sum::<f32>());
-        gap.push((oracle.rho[..k].iter().sum::<f32>() - learned.rho[..k].iter().sum::<f32>()).abs());
-        probes.push(linear_probe(&eval_emb, &eval_labels, 10, 60, 0.1));
-    }
-    let (lm, ls) = mean_std(&learned_sum);
-    let (om, os) = mean_std(&oracle_sum);
-    let (gm, gs) = mean_std(&gap);
-    let (pm, ps) = mean_std(&probes);
-    let mut metrics = Metrics::new();
-    metrics.insert("learned_rho_sum_top4_mean".into(), lm);
-    metrics.insert("learned_rho_sum_top4_std".into(), ls);
-    metrics.insert("oracle_rho_sum_top4_mean".into(), om);
-    metrics.insert("oracle_rho_sum_top4_std".into(), os);
-    metrics.insert("rho_gap_mean".into(), gm);
-    metrics.insert("rho_gap_std".into(), gs);
-    metrics.insert("eval_probe_mean".into(), pm);
-    metrics.insert("eval_probe_std".into(), ps);
-    let mut md = BTreeMap::new();
-    md.insert("dataset".into(), "full scikit-learn digits (1796 samples, 80/20 stratified; BSD-3-Clause; assets/digits_full.csv)".into());
-    md.insert("encoder".into(), format!("MLP hidden 48 depth 1 latent {d}; {epochs} epochs"));
-    md.insert("evaluation".into(), "held-out 20% per class".into());
-    TaskResult { name: "T28".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+    full_digits_task("T28", seeds, d, 48, 1, epochs, 6700, 6600,
+        format!("MLP hidden 48 depth 1 latent {d}; {epochs} epochs"))
 }
 
-/// T29 (v23): controlled scaling — same full digits 80/20 split as T28, but
-/// the T27 encoder/budget (hidden 32, latent 16, 12 epochs).
 pub fn task_t29(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
-    let t0 = Instant::now();
-    let (images, labels_all) = load_digits_full();
-    let n = images.rows;
-    let dim = images.cols;
-    let mut train_idx = Vec::new();
-    let mut eval_idx = Vec::new();
-    for c in 0..10usize {
-        let idx: Vec<usize> = (0..n).filter(|&i| labels_all[i] == c).collect();
-        let cut = idx.len() * 4 / 5;
-        train_idx.extend_from_slice(&idx[..cut]);
-        eval_idx.extend_from_slice(&idx[cut..]);
-    }
-    let pick = |idxs: &[usize]| -> Tensor {
-        let mut v = Vec::with_capacity(idxs.len() * dim);
-        for &i in idxs { v.extend_from_slice(images.row(i)); }
-        Tensor::from_vec(idxs.len(), dim, v)
-    };
-    let train_imgs = pick(&train_idx);
-    let eval_imgs = pick(&eval_idx);
-    let train_labels: Vec<usize> = train_idx.iter().map(|&i| labels_all[i]).collect();
-    let eval_labels: Vec<usize> = eval_idx.iter().map(|&i| labels_all[i]).collect();
-    let mut content_data = Vec::with_capacity(eval_idx.len() * 10);
-    for &lb in &eval_labels { for c in 0..10 { content_data.push(if c == lb { 1.0 } else { 0.0 }); } }
-    let eval_content = Tensor::from_vec(eval_idx.len(), 10, content_data);
-    let mut learned_sum = Vec::new();
-    let mut oracle_sum = Vec::new();
-    let mut gap = Vec::new();
-    let mut probes = Vec::new();
-    for &seed in seeds {
-        let mut rng2 = Pcg32::new(seed + 6800);
-        let mut view2 = Tensor::zeros(train_imgs.rows, dim);
-        for i in 0..train_imgs.rows {
-            let v = jepa_core::data::nuisance(&mut rng2, train_imgs.row(i), 0.08);
-            for j in 0..dim { view2.data[i * dim + j] = v[j]; }
-        }
-        let (_trained, eval_emb) = train_jepa_data_eval_cfg(
-            seed + 6900, &train_imgs, &view2, &train_labels, &eval_imgs, d, 32, 1, epochs,
-        );
-        let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
-        let oracle = canonical_correlations(&eval_imgs, &eval_content, 1e-4);
-        let k = 4usize.min(learned.rho.len());
-        learned_sum.push(learned.rho[..k].iter().sum::<f32>());
-        oracle_sum.push(oracle.rho[..k].iter().sum::<f32>());
-        gap.push((oracle.rho[..k].iter().sum::<f32>() - learned.rho[..k].iter().sum::<f32>()).abs());
-        probes.push(linear_probe(&eval_emb, &eval_labels, 10, 60, 0.1));
-    }
-    let (lm, ls) = mean_std(&learned_sum);
-    let (om, os) = mean_std(&oracle_sum);
-    let (gm, gs) = mean_std(&gap);
-    let (pm, ps) = mean_std(&probes);
-    let mut metrics = Metrics::new();
-    metrics.insert("learned_rho_sum_top4_mean".into(), lm);
-    metrics.insert("learned_rho_sum_top4_std".into(), ls);
-    metrics.insert("oracle_rho_sum_top4_mean".into(), om);
-    metrics.insert("oracle_rho_sum_top4_std".into(), os);
-    metrics.insert("rho_gap_mean".into(), gm);
-    metrics.insert("rho_gap_std".into(), gs);
-    metrics.insert("eval_probe_mean".into(), pm);
-    metrics.insert("eval_probe_std".into(), ps);
-    let mut md = BTreeMap::new();
-    md.insert("dataset".into(), "full scikit-learn digits (1796 samples, 80/20 stratified; BSD-3-Clause; assets/digits_full.csv)".into());
-    md.insert("encoder".into(), format!("MLP hidden 32 depth 1 latent {d}; {epochs} epochs"));
-    md.insert("evaluation".into(), "held-out 20% per class".into());
-    TaskResult { name: "T29".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+    full_digits_task("T29", seeds, d, 32, 1, epochs, 6900, 6800,
+        format!("MLP hidden 32 depth 1 latent {d}; {epochs} epochs"))
 }
 
-/// T30 (v24): full digits with a deeper, wider encoder (hidden 64, depth 2,
-/// latent 32, 8 epochs) to test whether capacity/objective improves scaling.
 pub fn task_t30(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
-    let t0 = Instant::now();
-    let (images, labels_all) = load_digits_full();
-    let n = images.rows;
-    let dim = images.cols;
-    let mut train_idx = Vec::new();
-    let mut eval_idx = Vec::new();
-    for c in 0..10usize {
-        let idx: Vec<usize> = (0..n).filter(|&i| labels_all[i] == c).collect();
-        let cut = idx.len() * 4 / 5;
-        train_idx.extend_from_slice(&idx[..cut]);
-        eval_idx.extend_from_slice(&idx[cut..]);
-    }
-    let pick = |idxs: &[usize]| -> Tensor {
-        let mut v = Vec::with_capacity(idxs.len() * dim);
-        for &i in idxs { v.extend_from_slice(images.row(i)); }
-        Tensor::from_vec(idxs.len(), dim, v)
-    };
-    let train_imgs = pick(&train_idx);
-    let eval_imgs = pick(&eval_idx);
-    let train_labels: Vec<usize> = train_idx.iter().map(|&i| labels_all[i]).collect();
-    let eval_labels: Vec<usize> = eval_idx.iter().map(|&i| labels_all[i]).collect();
-    let mut content_data = Vec::with_capacity(eval_idx.len() * 10);
-    for &lb in &eval_labels { for c in 0..10 { content_data.push(if c == lb { 1.0 } else { 0.0 }); } }
-    let eval_content = Tensor::from_vec(eval_idx.len(), 10, content_data);
-    let mut learned_sum = Vec::new();
-    let mut oracle_sum = Vec::new();
-    let mut gap = Vec::new();
-    let mut probes = Vec::new();
-    for &seed in seeds {
-        let mut rng2 = Pcg32::new(seed + 7000);
-        let mut view2 = Tensor::zeros(train_imgs.rows, dim);
-        for i in 0..train_imgs.rows {
-            let v = jepa_core::data::nuisance(&mut rng2, train_imgs.row(i), 0.08);
-            for j in 0..dim { view2.data[i * dim + j] = v[j]; }
-        }
-        let (_trained, eval_emb) = train_jepa_data_eval_cfg(
-            seed + 7100, &train_imgs, &view2, &train_labels, &eval_imgs, d, 64, 2, epochs,
-        );
-        let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
-        let oracle = canonical_correlations(&eval_imgs, &eval_content, 1e-4);
-        let k = 4usize.min(learned.rho.len());
-        learned_sum.push(learned.rho[..k].iter().sum::<f32>());
-        oracle_sum.push(oracle.rho[..k].iter().sum::<f32>());
-        gap.push((oracle.rho[..k].iter().sum::<f32>() - learned.rho[..k].iter().sum::<f32>()).abs());
-        probes.push(linear_probe(&eval_emb, &eval_labels, 10, 60, 0.1));
-    }
-    let (lm, ls) = mean_std(&learned_sum);
-    let (om, os) = mean_std(&oracle_sum);
-    let (gm, gs) = mean_std(&gap);
-    let (pm, ps) = mean_std(&probes);
-    let mut metrics = Metrics::new();
-    metrics.insert("learned_rho_sum_top4_mean".into(), lm);
-    metrics.insert("learned_rho_sum_top4_std".into(), ls);
-    metrics.insert("oracle_rho_sum_top4_mean".into(), om);
-    metrics.insert("oracle_rho_sum_top4_std".into(), os);
-    metrics.insert("rho_gap_mean".into(), gm);
-    metrics.insert("rho_gap_std".into(), gs);
-    metrics.insert("eval_probe_mean".into(), pm);
-    metrics.insert("eval_probe_std".into(), ps);
-    let mut md = BTreeMap::new();
-    md.insert("dataset".into(), "full scikit-learn digits (1796 samples, 80/20 stratified; BSD-3-Clause; assets/digits_full.csv)".into());
-    md.insert("encoder".into(), format!("MLP hidden 64 depth 2 latent {d}; {epochs} epochs"));
-    md.insert("evaluation".into(), "held-out 20% per class".into());
-    TaskResult { name: "T30".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+    full_digits_task("T30", seeds, d, 64, 2, epochs, 7100, 7000,
+        format!("MLP hidden 64 depth 2 latent {d}; {epochs} epochs"))
 }
 
 /// Run all benchmark tasks with a uniform seed set.
