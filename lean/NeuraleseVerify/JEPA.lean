@@ -191,4 +191,79 @@ theorem canonical_corr_sq_le_one_4 (a0 a1 a2 a3 b0 b1 b2 b3 : Rat) :
         (rat_sq_nonneg _)) (rat_sq_nonneg _)
   · exact cauchy_schwarz_4 a0 a1 a2 a3 b0 b1 b2 b3
 
+private def dotOn {ι : Type} (u v : ι → Rat) : List ι → Rat
+  | [] => 0
+  | i :: rest => u i * v i + dotOn u v rest
+
+private theorem dotOn_self_nonneg {ι : Type} (u : ι → Rat) (indices : List ι) :
+    0 ≤ dotOn u u indices := by
+  induction indices with
+  | nil => exact Rat.le_refl
+  | cons i rest ih =>
+    exact Rat.add_nonneg (rat_mul_self_nonneg (u i)) ih
+
+private theorem dotOn_zero_left {ι : Type} (u v : ι → Rat) (indices : List ι)
+    (hz : dotOn u u indices = 0) : dotOn u v indices = 0 := by
+  induction indices with
+  | nil => rfl
+  | cons i rest ih =>
+    simp only [dotOn] at hz ⊢
+    have head_nonneg := rat_mul_self_nonneg (u i)
+    have tail_nonneg := dotOn_self_nonneg u rest
+    have head_zero : u i * u i = 0 := by grind
+    have tail_zero : dotOn u u rest = 0 := by grind
+    have coordinate_zero := rat_nonneg_of_sq_zero head_zero
+    rw [coordinate_zero, Rat.zero_mul, ih tail_zero] <;> decide +kernel
+
+private theorem dotOn_residual_sq {ι : Type} (u v : ι → Rat) (indices : List ι)
+    (scale projection : Rat) :
+    dotOn (fun i => scale * v i - projection * u i)
+        (fun i => scale * v i - projection * u i) indices =
+      scale^2 * dotOn v v indices - 2 * scale * projection * dotOn u v indices +
+        projection^2 * dotOn u u indices := by
+  induction indices with
+  | nil => simp [dotOn] <;> grind
+  | cons i rest ih =>
+    simp only [dotOn]
+    rw [ih]
+    grind
+
+/-- Exact dot product over every coordinate of a finite rational vector. -/
+def dotFin {n : Nat} (u v : Fin n → Rat) : Rat :=
+  dotOn u v (List.finRange n)
+
+theorem dotFin_self_nonneg {n : Nat} (u : Fin n → Rat) : 0 ≤ dotFin u u :=
+  dotOn_self_nonneg u (List.finRange n)
+
+/-- Cauchy–Schwarz in arbitrary finite dimension, including dimension zero. -/
+theorem cauchy_schwarz_fin {n : Nat} (u v : Fin n → Rat) :
+    (dotFin u v)^2 ≤ dotFin u u * dotFin v v := by
+  let uu := dotFin u u
+  let vv := dotFin v v
+  let uv := dotFin u v
+  change uv^2 ≤ uu * vv
+  by_cases hzero : uu = 0
+  · have huv : uv = 0 := dotOn_zero_left u v (List.finRange n) hzero
+    rw [hzero, huv]
+    grind
+  · have huu_nonneg : 0 ≤ uu := dotFin_self_nonneg u
+    have huu : 0 < uu := by grind
+    let residual : Fin n → Rat := fun i => uu * v i - uv * u i
+    have hresidual : dotFin residual residual = uu * (uu * vv - uv^2) := by
+      calc
+        dotFin residual residual = uu^2 * vv - 2 * uu * uv * uv + uv^2 * uu :=
+          dotOn_residual_sq u v (List.finRange n) uu uv
+        _ = uu * (uu * vv - uv^2) := by grind
+    have hproduct : 0 ≤ uu * (uu * vv - uv^2) := hresidual ▸ dotFin_self_nonneg residual
+    have hscaled := Rat.mul_nonneg hproduct (Rat.le_of_lt ((Rat.inv_pos).2 huu))
+    have hcancel : (uu * (uu * vv - uv^2)) * uu⁻¹ = uu * vv - uv^2 := by grind
+    rw [hcancel] at hscaled
+    exact rat_le_of_sub_nonneg hscaled
+
+/-- The squared correlation of two rational coordinate vectors is at most one. -/
+theorem canonical_corr_sq_le_one_fin {n : Nat} (u v : Fin n → Rat) :
+    corrSq (dotFin u v) (dotFin u u) (dotFin v v) ≤ 1 :=
+  corrSq_le_one_of_cs _ _ _ (dotFin_self_nonneg u) (dotFin_self_nonneg v)
+    (cauchy_schwarz_fin u v)
+
 end Neuralese.JEPA
