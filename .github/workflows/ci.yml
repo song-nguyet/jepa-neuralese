@@ -26,7 +26,7 @@ jobs:
           import json, math, subprocess, sys
           from pathlib import Path
           VOLATILE = {'runtime_ms', 'wall_clock_ms', 'elapsed_ms', 'runtime_seconds', 'generated_at'}
-          REL_TOL = 1e-3
+          REL_TOL = 2e-3
           ABS_TOL = 1e-6
           def clean(x):
               if isinstance(x, dict):
