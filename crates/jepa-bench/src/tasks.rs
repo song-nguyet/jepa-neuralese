@@ -35,9 +35,33 @@ fn mean_std(xs: &[f32]) -> (f32, f32) {
     (m, v.sqrt())
 }
 
+fn t1_seed(seed: u64, n: usize, d: usize, epochs: usize) -> [f32; 9] {
+    let j = train_jepa(seed, n, d, epochs);
+    let m = train_mae_stub(seed, n, d, epochs);
+    let s = train_simclr_stub(seed, n, d, epochs);
+    let j_inv = invariance_score(&j.embeddings, &j.embeddings_b);
+    let m_inv = invariance_score(&m.embeddings, &m.embeddings_b);
+    let s_inv = invariance_score(&s.embeddings, &s.embeddings_b);
+    let v = train_vit_jepa(seed + 7000, n, d, epochs * 2);
+    let v_inv = invariance_score(&v.embeddings, &v.embeddings_b);
+    [j.probe, m.probe, s.probe, j_inv, m_inv, s_inv, v.probe, v_inv, v.er]
+}
+
 /// T1: nuisance invariance; compare MAE / SimCLR / JEPA (spec §8.1).
 pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     let t0 = Instant::now();
+    let threads = std::thread::available_parallelism().map(|x| x.get()).unwrap_or(1).min(seeds.len().max(1)).min(8);
+    let per_seed: Vec<[f32; 9]> = if threads <= 1 || seeds.len() <= 1 {
+        seeds.iter().map(|&seed| t1_seed(seed, n, d, epochs)).collect()
+    } else {
+        let chunk = seeds.len().div_ceil(threads);
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = seeds.chunks(chunk).map(|ch| {
+                scope.spawn(move || ch.iter().map(|&seed| t1_seed(seed, n, d, epochs)).collect::<Vec<_>>())
+            }).collect();
+            handles.into_iter().flat_map(|h| h.join().expect("T1 worker panicked")).collect()
+        })
+    };
     let mut jepa_probe = Vec::new();
     let mut mae_probe = Vec::new();
     let mut simclr_probe = Vec::new();
@@ -47,20 +71,10 @@ pub fn task_t1(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     let mut vit_probe = Vec::new();
     let mut vit_inv = Vec::new();
     let mut vit_er = Vec::new();
-    for &seed in seeds {
-        let j = train_jepa(seed, n, d, epochs);
-        let m = train_mae_stub(seed, n, d, epochs);
-        let s = train_simclr_stub(seed, n, d, epochs);
-        jepa_probe.push(j.probe);
-        mae_probe.push(m.probe);
-        simclr_probe.push(s.probe);
-        jepa_inv.push(invariance_score(&j.embeddings, &j.embeddings_b));
-        mae_inv.push(invariance_score(&m.embeddings, &m.embeddings_b));
-        simclr_inv.push(invariance_score(&s.embeddings, &s.embeddings_b));
-        let v = train_vit_jepa(seed + 7000, n, d, epochs * 2);
-        vit_probe.push(v.probe);
-        vit_inv.push(invariance_score(&v.embeddings, &v.embeddings_b));
-        vit_er.push(v.er);
+    for r in per_seed {
+        jepa_probe.push(r[0]); mae_probe.push(r[1]); simclr_probe.push(r[2]);
+        jepa_inv.push(r[3]); mae_inv.push(r[4]); simclr_inv.push(r[5]);
+        vit_probe.push(r[6]); vit_inv.push(r[7]); vit_er.push(r[8]);
     }
     let (jm, js) = mean_std(&jepa_probe);
     let (mm, ms) = mean_std(&mae_probe);
