@@ -786,4 +786,48 @@ theorem ridge_corr_sq_antitone_fin {n : Nat} (u v : Fin n → Rat)
   simpa only [d1, d2] using
     rat_div_antitone_nonneg ((dotFin u v)^2) d1 d2 (rat_sq_nonneg _) hd1 hd2 hdle
 
+theorem ridge_corr_sq_le_corr_sq_fin {n : Nat} (u v : Fin n → Rat)
+    {lambda : Rat} (h : 0 ≤ lambda) :
+    ridgeCorrSq u v lambda ≤ corrSq (dotFin u v) (dotFin u u) (dotFin v v) := by
+  let uu := dotFin u u
+  let vv := dotFin v v
+  let cov := dotFin u v
+  have hu := dotFin_self_nonneg u
+  have hv := dotFin_self_nonneg v
+  by_cases hlam0 : lambda = 0
+  · rw [hlam0, ridge_corr_sq_zero_ridge]
+    exact Rat.le_refl
+  · have hden0_nonneg : 0 ≤ uu * vv := Rat.mul_nonneg hu hv
+    by_cases hden0 : uu * vv = 0
+    · have hcov0 : cov = 0 := by
+        rcases Rat.mul_eq_zero.mp hden0 with huu | hvv
+        · have hfun : ∀ i, u i = 0 := (dotFin_self_eq_zero_iff u).mp huu
+          change dotFin u v = 0
+          exact dotOn_zero_left u v (List.finRange n) (fun i _ => hfun i)
+        · have hfun : ∀ i, v i = 0 := (dotFin_self_eq_zero_iff v).mp hvv
+          change dotFin u v = 0
+          rw [dotFin_comm u v]
+          exact dotOn_zero_left v u (List.finRange n) (fun i _ => hfun i)
+      unfold ridgeCorrSq corrSq
+      change cov ^ 2 / ((uu + lambda) * (vv + lambda)) ≤ cov ^ 2 / (uu * vv)
+      rw [hcov0, hden0, Rat.div_def, Rat.div_def]
+      grind
+    · have hden0_pos : 0 < uu * vv := by grind
+      have hDpos : 0 < (uu + lambda) * (vv + lambda) := by
+        apply Rat.mul_pos <;> grind
+      have hDge : uu * vv ≤ (uu + lambda) * (vv + lambda) := by
+        have hA0 : 0 ≤ lambda * vv := Rat.mul_nonneg h hv
+        have hB0 : 0 ≤ lambda * uu := Rat.mul_nonneg h hu
+        have hC : 0 ≤ lambda * lambda := Rat.mul_nonneg h h
+        have e : (uu + lambda) * (vv + lambda) - uu * vv =
+            lambda * vv + lambda * uu + lambda * lambda := by grind
+        have hgap : 0 ≤ (uu + lambda) * (vv + lambda) - uu * vv := by
+          rw [e]
+          grind
+        exact rat_le_of_sub_nonneg hgap
+      have hratio := rat_div_antitone_nonneg (cov^2) (uu * vv)
+        ((uu + lambda) * (vv + lambda)) (rat_sq_nonneg cov) hden0_pos hDpos hDge
+      unfold ridgeCorrSq corrSq
+      simpa only [uu, vv, cov] using hratio
+
 end Neuralese.JEPA
