@@ -12,7 +12,9 @@ Formal cores of `spectral.rs` (SJ-1/SJ-2):
 * the linear-predictor residual variance is non-negative whenever the
   covariance matrix is positive semidefinite;
 * scalar least squares without an intercept on `Fin n → Rat`: exact excess
-  loss, optimal coefficient, and uniqueness for a nonzero predictor.
+  loss, optimal coefficient, and uniqueness for a nonzero predictor;
+* positive scalar ridge regularization: exact excess loss and a unique
+  optimal coefficient, including a zero predictor.
 -/
 
 namespace Neuralese.JEPA
@@ -385,6 +387,17 @@ def linearPredictorLoss {n : Nat} (u v : Fin n → Rat) (slope : Rat) : Rat :=
   let residual : Fin n → Rat := fun i => v i - slope * u i
   dotFin residual residual
 
+private theorem linear_predictor_loss_expand_fin {n : Nat} (u v : Fin n → Rat)
+    (slope : Rat) :
+    linearPredictorLoss u v slope =
+      dotFin v v - 2 * slope * dotFin u v + slope^2 * dotFin u u := by
+  have expanded : linearPredictorLoss u v slope =
+      (1 : Rat)^2 * dotFin v v - 2 * 1 * slope * dotFin u v + slope^2 * dotFin u u := by
+    simpa only [linearPredictorLoss, dotFin, Rat.one_mul] using
+      dotOn_residual_sq u v (List.finRange n) 1 slope
+  rw [expanded]
+  grind
+
 /-- Completing the square gives the exact excess loss at any coefficient.
 The identity also holds for a zero predictor, when the loss is constant. -/
 theorem linear_predictor_loss_decomposition_fin {n : Nat} (u v : Fin n → Rat)
@@ -410,9 +423,7 @@ theorem linear_predictor_loss_decomposition_fin {n : Nat} (u v : Fin n → Rat)
     grind
   change linearPredictorLoss u v slope = vv - uv^2 / uu + uu * (slope - best)^2
   calc
-    _ = (1 : Rat)^2 * vv - 2 * 1 * slope * uv + slope^2 * uu := by
-      simpa only [linearPredictorLoss, uu, uv, vv, dotFin, Rat.one_mul] using
-        dotOn_residual_sq u v (List.finRange n) 1 slope
+    _ = vv - 2 * slope * uv + slope^2 * uu := linear_predictor_loss_expand_fin u v slope
     _ = vv - uv * best + uu * (slope - best)^2 := by
       rw [← hnormal]
       grind
@@ -454,5 +465,85 @@ theorem linear_predictor_loss_eq_min_iff_fin {n : Nat} (u v : Fin n → Rat)
       grind
     · rw [heq]
       grind
+
+/-- Coefficient of the scalar ridge predictor through the origin. -/
+def linearPredictorRidgeSlope {n : Nat} (u v : Fin n → Rat) (lambda : Rat) : Rat :=
+  dotFin u v / (dotFin u u + lambda)
+
+/-- Squared residual error plus the ridge penalty on the coefficient. -/
+def linearPredictorRidgeLoss {n : Nat} (u v : Fin n → Rat) (lambda slope : Rat) : Rat :=
+  linearPredictorLoss u v slope + lambda * slope^2
+
+private theorem ridge_denominator_pos {n : Nat} (u : Fin n → Rat) (lambda : Rat)
+    (hlambda : 0 < lambda) : 0 < dotFin u u + lambda := by
+  have hnorm := dotFin_self_nonneg u
+  grind
+
+/-- Completing the square gives the exact excess loss above the ridge minimum. -/
+theorem linear_predictor_ridge_loss_decomposition_fin {n : Nat} (u v : Fin n → Rat)
+    (lambda slope : Rat) (hlambda : 0 < lambda) :
+    linearPredictorRidgeLoss u v lambda slope =
+      dotFin v v - (dotFin u v)^2 / (dotFin u u + lambda) +
+        (dotFin u u + lambda) * (slope - linearPredictorRidgeSlope u v lambda)^2 := by
+  let denominator := dotFin u u + lambda
+  let cross := dotFin u v
+  let best := linearPredictorRidgeSlope u v lambda
+  have hpositive : 0 < denominator := ridge_denominator_pos u lambda hlambda
+  have hnonzero : denominator ≠ 0 := by grind
+  have hnormal : denominator * best = cross := by
+    change denominator * (cross / denominator) = cross
+    rw [Rat.div_def]
+    grind
+  have hquotient : cross * best = cross^2 / denominator := by
+    change cross * (cross / denominator) = cross^2 / denominator
+    simp only [Rat.div_def]
+    grind
+  rw [linearPredictorRidgeLoss, linear_predictor_loss_expand_fin]
+  change dotFin v v - 2 * slope * cross + slope^2 * dotFin u u + lambda * slope^2 =
+    dotFin v v - cross^2 / denominator + denominator * (slope - best)^2
+  calc
+    _ = dotFin v v - 2 * slope * cross + denominator * slope^2 := by
+      dsimp only [denominator]
+      grind
+    _ = dotFin v v - cross * best + denominator * (slope - best)^2 := by
+      rw [← hnormal]
+      grind
+    _ = _ := by rw [hquotient]
+
+theorem linear_predictor_ridge_min_loss_fin {n : Nat} (u v : Fin n → Rat)
+    (lambda : Rat) (hlambda : 0 < lambda) :
+    linearPredictorRidgeLoss u v lambda (linearPredictorRidgeSlope u v lambda) =
+      dotFin v v - (dotFin u v)^2 / (dotFin u u + lambda) := by
+  rw [linear_predictor_ridge_loss_decomposition_fin u v lambda _ hlambda]
+  grind
+
+theorem linear_predictor_ridge_minimizes_fin {n : Nat} (u v : Fin n → Rat)
+    (lambda slope : Rat) (hlambda : 0 < lambda) :
+    linearPredictorRidgeLoss u v lambda (linearPredictorRidgeSlope u v lambda) ≤
+      linearPredictorRidgeLoss u v lambda slope := by
+  rw [linear_predictor_ridge_min_loss_fin u v lambda hlambda,
+    linear_predictor_ridge_loss_decomposition_fin u v lambda slope hlambda]
+  have hexcess := Rat.mul_nonneg (Rat.le_of_lt (ridge_denominator_pos u lambda hlambda))
+    (rat_sq_nonneg (slope - linearPredictorRidgeSlope u v lambda))
+  grind
+
+/-- Positive regularization makes the minimizer unique even for a zero predictor. -/
+theorem linear_predictor_ridge_loss_eq_min_iff_fin {n : Nat} (u v : Fin n → Rat)
+    (lambda slope : Rat) (hlambda : 0 < lambda) :
+    linearPredictorRidgeLoss u v lambda slope =
+      linearPredictorRidgeLoss u v lambda (linearPredictorRidgeSlope u v lambda) ↔
+      slope = linearPredictorRidgeSlope u v lambda := by
+  constructor
+  · intro h
+    rw [linear_predictor_ridge_loss_decomposition_fin u v lambda slope hlambda,
+      linear_predictor_ridge_min_loss_fin u v lambda hlambda] at h
+    have hpositive := ridge_denominator_pos u lambda hlambda
+    have hnonzero : dotFin u u + lambda ≠ 0 := by grind
+    have hsquare : (slope - linearPredictorRidgeSlope u v lambda) *
+        (slope - linearPredictorRidgeSlope u v lambda) = 0 := by grind
+    have hdiff := rat_nonneg_of_sq_zero hsquare
+    grind
+  · intro h
+    rw [h]
 
 end Neuralese.JEPA
