@@ -1325,11 +1325,7 @@ pub fn task_t24(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
 /// shapes + lighting + noise); held-out CCA/probe evaluation.
 pub fn task_t25(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
     let t0 = Instant::now();
-    let mut learned_sum = Vec::new();
-    let mut oracle_sum = Vec::new();
-    let mut gap = Vec::new();
-    let mut probes = Vec::new();
-    for &seed in seeds {
+    let rows: Vec<[f32; 4]> = parallel_seed_map(seeds, |seed| {
         let mut rng = Pcg32::new(seed + 6100);
         let (images, content) = gen_complex_batch(&mut rng, n);
         let mut view2 = Tensor::zeros(n, 64);
@@ -1350,11 +1346,14 @@ pub fn task_t25(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult 
         let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
         let oracle = canonical_correlations(&eval_v1, &eval_content, 1e-4);
         let k = 4usize.min(learned.rho.len());
-        learned_sum.push(learned.rho[..k].iter().sum::<f32>());
-        oracle_sum.push(oracle.rho[..k].iter().sum::<f32>());
-        gap.push((oracle.rho[..k].iter().sum::<f32>() - learned.rho[..k].iter().sum::<f32>()).abs());
-        probes.push(linear_probe(&eval_emb, &labels[half..], 4, 60, 0.1));
-    }
+        let ls: f32 = learned.rho[..k].iter().sum();
+        let os: f32 = oracle.rho[..k].iter().sum();
+        [ls, os, (os - ls).abs(), linear_probe(&eval_emb, &labels[half..], 4, 60, 0.1)]
+    });
+    let learned_sum: Vec<f32> = rows.iter().map(|r| r[0]).collect();
+    let oracle_sum: Vec<f32> = rows.iter().map(|r| r[1]).collect();
+    let gap: Vec<f32> = rows.iter().map(|r| r[2]).collect();
+    let probes: Vec<f32> = rows.iter().map(|r| r[3]).collect();
     let (lm, ls) = mean_std(&learned_sum);
     let (om, os) = mean_std(&oracle_sum);
     let (gm, gs) = mean_std(&gap);
@@ -1406,11 +1405,7 @@ pub fn task_t27(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
     let mut content_data = Vec::with_capacity(eval_idx.len() * 10);
     for &lb in &eval_labels { for c in 0..10 { content_data.push(if c == lb { 1.0 } else { 0.0 }); } }
     let eval_content = Tensor::from_vec(eval_idx.len(), 10, content_data);
-    let mut learned_sum = Vec::new();
-    let mut oracle_sum = Vec::new();
-    let mut gap = Vec::new();
-    let mut probes = Vec::new();
-    for &seed in seeds {
+    let rows: Vec<[f32; 4]> = parallel_seed_map(seeds, |seed| {
         let mut rng2 = Pcg32::new(seed + 6400);
         let mut view2 = Tensor::zeros(train_imgs.rows, dim);
         for i in 0..train_imgs.rows {
@@ -1423,11 +1418,14 @@ pub fn task_t27(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
         let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
         let oracle = canonical_correlations(&eval_imgs, &eval_content, 1e-4);
         let k = 4usize.min(learned.rho.len());
-        learned_sum.push(learned.rho[..k].iter().sum::<f32>());
-        oracle_sum.push(oracle.rho[..k].iter().sum::<f32>());
-        gap.push((oracle.rho[..k].iter().sum::<f32>() - learned.rho[..k].iter().sum::<f32>()).abs());
-        probes.push(linear_probe(&eval_emb, &eval_labels, 10, 60, 0.1));
-    }
+        let ls: f32 = learned.rho[..k].iter().sum();
+        let os: f32 = oracle.rho[..k].iter().sum();
+        [ls, os, (os - ls).abs(), linear_probe(&eval_emb, &eval_labels, 10, 60, 0.1)]
+    });
+    let learned_sum: Vec<f32> = rows.iter().map(|r| r[0]).collect();
+    let oracle_sum: Vec<f32> = rows.iter().map(|r| r[1]).collect();
+    let gap: Vec<f32> = rows.iter().map(|r| r[2]).collect();
+    let probes: Vec<f32> = rows.iter().map(|r| r[3]).collect();
     let (lm, ls) = mean_std(&learned_sum);
     let (om, os) = mean_std(&oracle_sum);
     let (gm, gs) = mean_std(&gap);
