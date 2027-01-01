@@ -1230,40 +1230,58 @@ fn latent_cem_plan(planner: &LatentPlanner, z0: &Tensor, goal_lat: &Tensor, hori
     (best_actions, best_cost)
 }
 
+fn t23_seed(seed: u64, transitions: usize, horizon: usize, latent_d: usize, epochs: usize) -> Vec<(String, f32)> {
+    let data = PixelCartPole::new();
+    let traj = collect_transitions(&data, seed, transitions * 5);
+    let n = traj.len();
+    let dim = data.obs_dim();
+    let mut x = Vec::with_capacity(n * dim);
+    let mut y = Vec::with_capacity(n * dim);
+    let mut acts = Vec::with_capacity(n);
+    for (o, a, no) in &traj { x.extend_from_slice(o); y.extend_from_slice(no); acts.push(*a); }
+    let obs = Tensor::from_vec(n, dim, x);
+    let next = Tensor::from_vec(n, dim, y);
+    let planner = LatentPlanner::fit(&obs, &acts, &next, latent_d, epochs, seed + 4700);
+    let goal_lat = planner.encode(&Tensor::from_vec(1, dim, data.goal()));
+    let fresh = || { let mut e = PixelCartPole::new(); e.reset(seed + 4700); e };
+    let e = fresh();
+    let oracle = oracle_plan(&e, horizon, 64, seed);
+    let mut out = vec![("Oracle".to_string(), if oracle.success { 1.0 } else { 0.0 })];
+    let e = fresh();
+    let z0 = planner.encode(&e.observe());
+    let (best_actions, best_cost) = latent_cem_plan(&planner, &z0, &goal_lat, horizon, seed);
+    let ok = best_cost.is_finite() && reaches_goal(&e, &best_actions);
+    out.push(("JEPALatent".to_string(), if ok { 1.0 } else { 0.0 }));
+    let mut e_mpc = fresh();
+    for _ in 0..horizon {
+        let z = planner.encode(&e_mpc.observe());
+        let (acts, _) = latent_cem_plan(&planner, &z, &goal_lat, 5, seed);
+        if let Some(&a) = acts.first() { e_mpc.step(a); }
+    }
+    out.push(("JEPALatentMpc".to_string(), if reaches_goal(&e_mpc, &[]) { 1.0 } else { 0.0 }));
+    out
+}
+
 /// T23 (v15): learned nonlinear latent encoder (MLP + action-conditioned
 /// linear predictor trained by JEPA-style next-latent prediction). CEM in latent.
+/// Seeds are independent and are evaluated in parallel via std::thread::scope.
 pub fn task_t23(seeds: &[u64], transitions: usize, horizon: usize, latent_d: usize, epochs: usize) -> TaskResult {
     let t0 = Instant::now();
     let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
-    for &seed in seeds {
-        let data = PixelCartPole::new();
-        let traj = collect_transitions(&data, seed, transitions * 5);
-        let n = traj.len();
-        let dim = data.obs_dim();
-        let mut x = Vec::with_capacity(n * dim);
-        let mut y = Vec::with_capacity(n * dim);
-        let mut acts = Vec::with_capacity(n);
-        for (o, a, no) in &traj { x.extend_from_slice(o); y.extend_from_slice(no); acts.push(*a); }
-        let obs = Tensor::from_vec(n, dim, x);
-        let next = Tensor::from_vec(n, dim, y);
-        let planner = LatentPlanner::fit(&obs, &acts, &next, latent_d, epochs, seed + 4700);
-        let goal_lat = planner.encode(&Tensor::from_vec(1, dim, data.goal()));
-        let fresh = || { let mut e = PixelCartPole::new(); e.reset(seed + 4700); e };
-        let e = fresh();
-        let oracle = oracle_plan(&e, horizon, 64, seed);
-        results.entry("Oracle".into()).or_default().push(if oracle.success { 1.0 } else { 0.0 });
-        let e = fresh();
-        let z0 = planner.encode(&e.observe());
-        let (best_actions, best_cost) = latent_cem_plan(&planner, &z0, &goal_lat, horizon, seed);
-        let ok = best_cost.is_finite() && reaches_goal(&e, &best_actions);
-        results.entry("JEPALatent".into()).or_default().push(if ok { 1.0 } else { 0.0 });
-        let mut e_mpc = fresh();
-        for _ in 0..horizon {
-            let z = planner.encode(&e_mpc.observe());
-            let (acts, _) = latent_cem_plan(&planner, &z, &goal_lat, 5, seed);
-            if let Some(&a) = acts.first() { e_mpc.step(a); }
-        }
-        results.entry("JEPALatentMpc".into()).or_default().push(if reaches_goal(&e_mpc, &[]) { 1.0 } else { 0.0 });
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(seeds.len().max(1)).min(8);
+    let per_seed: Vec<Vec<(String, f32)>> = if threads <= 1 || seeds.len() <= 1 {
+        seeds.iter().map(|&s| t23_seed(s, transitions, horizon, latent_d, epochs)).collect()
+    } else {
+        let chunk = (seeds.len() + threads - 1) / threads;
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = seeds.chunks(chunk).map(|ch| {
+                scope.spawn(move || ch.iter().map(|&s| t23_seed(s, transitions, horizon, latent_d, epochs)).collect::<Vec<_>>())
+            }).collect();
+            handles.into_iter().flat_map(|h| h.join().expect("T23 worker panicked")).collect()
+        })
+    };
+    for row in per_seed {
+        for (name, v) in row { results.entry(name).or_default().push(v); }
     }
     let mut metrics = Metrics::new();
     for (name, vals) in results {
