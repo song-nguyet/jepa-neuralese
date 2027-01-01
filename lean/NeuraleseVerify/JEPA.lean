@@ -10,7 +10,9 @@ Formal cores of `spectral.rs` (SJ-1/SJ-2):
   the input, e.g. a collapsed encoder), the canonical spectrum is identically
   zero;
 * the linear-predictor residual variance is non-negative whenever the
-  covariance matrix is positive semidefinite.
+  covariance matrix is positive semidefinite;
+* scalar least squares without an intercept on `Fin n → Rat`: exact excess
+  loss, optimal coefficient, and uniqueness for a nonzero predictor.
 -/
 
 namespace Neuralese.JEPA
@@ -372,5 +374,85 @@ theorem canonical_corr_sq_eq_one_fin_iff {n : Nat} (u v : Fin n → Rat) :
     have hden : uu * vv ≠ 0 := by grind
     rw [corrSq, hdet]
     grind
+
+/-- Least-squares coefficient for the scalar predictor `slope * u` with no
+intercept. Rational division makes the coefficient zero when `u` vanishes. -/
+def linearPredictorSlope {n : Nat} (u v : Fin n → Rat) : Rat :=
+  dotFin u v / dotFin u u
+
+/-- Squared error of a scalar predictor over every coordinate. -/
+def linearPredictorLoss {n : Nat} (u v : Fin n → Rat) (slope : Rat) : Rat :=
+  let residual : Fin n → Rat := fun i => v i - slope * u i
+  dotFin residual residual
+
+/-- Completing the square gives the exact excess loss at any coefficient.
+The identity also holds for a zero predictor, when the loss is constant. -/
+theorem linear_predictor_loss_decomposition_fin {n : Nat} (u v : Fin n → Rat)
+    (slope : Rat) :
+    linearPredictorLoss u v slope =
+      dotFin v v - (dotFin u v)^2 / dotFin u u +
+        dotFin u u * (slope - linearPredictorSlope u v)^2 := by
+  let uu := dotFin u u
+  let uv := dotFin u v
+  let vv := dotFin v v
+  let best := linearPredictorSlope u v
+  have hnormal : uu * best = uv := by
+    by_cases hzero : uu = 0
+    · have huv : uv = 0 := dotOn_zero_left u v (List.finRange n)
+        (fun i _ => (dotFin_self_eq_zero_iff u).mp hzero i)
+      rw [hzero, huv, Rat.zero_mul]
+    · change uu * (uv / uu) = uv
+      rw [Rat.div_def]
+      grind
+  have hquotient : uv * best = uv^2 / uu := by
+    change uv * (uv / uu) = uv^2 / uu
+    simp only [Rat.div_def]
+    grind
+  change linearPredictorLoss u v slope = vv - uv^2 / uu + uu * (slope - best)^2
+  calc
+    _ = (1 : Rat)^2 * vv - 2 * 1 * slope * uv + slope^2 * uu := by
+      simpa only [linearPredictorLoss, uu, uv, vv, dotFin, Rat.one_mul] using
+        dotOn_residual_sq u v (List.finRange n) 1 slope
+    _ = vv - uv * best + uu * (slope - best)^2 := by
+      rw [← hnormal]
+      grind
+    _ = _ := by rw [hquotient]
+
+/-- The squared error at the least-squares coefficient is the residual energy. -/
+theorem linear_predictor_min_loss_fin {n : Nat} (u v : Fin n → Rat) :
+    linearPredictorLoss u v (linearPredictorSlope u v) =
+      dotFin v v - (dotFin u v)^2 / dotFin u u := by
+  rw [linear_predictor_loss_decomposition_fin]
+  grind
+
+theorem linear_predictor_slope_minimizes_fin {n : Nat} (u v : Fin n → Rat)
+    (slope : Rat) :
+    linearPredictorLoss u v (linearPredictorSlope u v) ≤ linearPredictorLoss u v slope := by
+  rw [linear_predictor_min_loss_fin u v, linear_predictor_loss_decomposition_fin u v slope]
+  have hexcess := Rat.mul_nonneg (dotFin_self_nonneg u)
+    (rat_sq_nonneg (slope - linearPredictorSlope u v))
+  grind
+
+/-- The optimal coefficient is unique unless the predictor vector vanishes. -/
+theorem linear_predictor_loss_eq_min_iff_fin {n : Nat} (u v : Fin n → Rat)
+    (slope : Rat) :
+    linearPredictorLoss u v slope = linearPredictorLoss u v (linearPredictorSlope u v) ↔
+      dotFin u u = 0 ∨ slope = linearPredictorSlope u v := by
+  rw [linear_predictor_min_loss_fin u v, linear_predictor_loss_decomposition_fin u v slope]
+  constructor
+  · intro hmin
+    by_cases hzero : dotFin u u = 0
+    · exact Or.inl hzero
+    · right
+      have hsquared : (slope - linearPredictorSlope u v)^2 = 0 := by grind
+      have hproduct :
+          (slope - linearPredictorSlope u v) * (slope - linearPredictorSlope u v) = 0 := by grind
+      have hdiff := rat_nonneg_of_sq_zero hproduct
+      grind
+  · rintro (hzero | heq)
+    · rw [hzero]
+      grind
+    · rw [heq]
+      grind
 
 end Neuralese.JEPA
