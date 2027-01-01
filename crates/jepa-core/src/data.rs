@@ -177,3 +177,39 @@ pub fn knn_accuracy(train: &Tensor, train_labels: &[usize], test: &Tensor, test_
     }
     correct as f32 / test.rows as f32
 }
+
+/// Complex 8x8 synthetic image batch: one of 4 shapes at a random position
+/// plus a distractor shape, brightness variation and Gaussian pixel noise.
+/// Content vector = one-hot class(4) + normalized x + normalized y (6-D).
+pub fn gen_complex_batch(rng: &mut Pcg32, n: usize) -> (Tensor, Tensor) {
+    let mut images = Vec::with_capacity(n * 64);
+    let mut content = Vec::with_capacity(n * 6);
+    for _ in 0..n {
+        let class = rng.below(4);
+        let x = rng.below(6);
+        let y = rng.below(6);
+        let bright = 0.6 + 0.6 * rng.next_f32();
+        let mut img = vec![0.05f32; 64];
+        let dx = rng.below(6);
+        let dy = rng.below(6);
+        for row in 0..8usize {
+            for col in 0..8usize {
+                let on_shape = match class {
+                    0 => (col == x || col == x + 1) && (row == y || row == y + 1),
+                    1 => row == y && (col == x || col == x + 1 || col == x + 2),
+                    2 => col == x && (row == y || row == y + 1 || row == y + 2),
+                    _ => (col == x && row >= y && row <= y + 2) || (row == y + 1 && col >= x && col <= x + 2),
+                };
+                let on_dist = (col == dx || col == dx + 1) && (row == dy || row == dy + 1);
+                if on_shape { img[row * 8 + col] += bright; }
+                if on_dist { img[row * 8 + col] += 0.35 * bright; }
+                img[row * 8 + col] += 0.04 * rng.next_gauss();
+            }
+        }
+        images.extend(img);
+        for c in 0..4 { content.push(if c == class { 1.0 } else { 0.0 }); }
+        content.push(x as f32 / 7.0);
+        content.push(y as f32 / 7.0);
+    }
+    (Tensor::from_vec(n, 64, images), Tensor::from_vec(n, 6, content))
+}

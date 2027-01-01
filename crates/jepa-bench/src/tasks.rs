@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use jepa_core::data::gen_content_batch;
+use jepa_core::data::{gen_complex_batch, gen_content_batch, linear_probe};
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
@@ -1274,6 +1274,59 @@ pub fn task_t24(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     summarize_transfer("T24", "DoubleCartPole two coupled poles on a cart (6-D state)", horizon, r)
 }
 
+/// T25 (v17): representation learning on complex 8x8 images (overlapping
+/// shapes + lighting + noise); held-out CCA/probe evaluation.
+pub fn task_t25(seeds: &[u64], n: usize, d: usize, epochs: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let mut learned_sum = Vec::new();
+    let mut oracle_sum = Vec::new();
+    let mut gap = Vec::new();
+    let mut probes = Vec::new();
+    for &seed in seeds {
+        let mut rng = Pcg32::new(seed + 6100);
+        let (images, content) = gen_complex_batch(&mut rng, n);
+        let mut view2 = Tensor::zeros(n, 64);
+        let mut rng2 = Pcg32::new(seed + 6200);
+        for i in 0..n {
+            let v = jepa_core::data::nuisance(&mut rng2, images.row(i), 0.08);
+            for j in 0..64 { view2.data[i * 64 + j] = v[j]; }
+        }
+        let half = n / 2;
+        let labels: Vec<usize> = (0..n).map(|i| (0..4).max_by_key(|c| content.get(i, *c) as usize).unwrap()).collect();
+        let train_v1 = Tensor::from_vec(half, 64, images.data[..half * 64].to_vec());
+        let train_v2 = Tensor::from_vec(half, 64, view2.data[..half * 64].to_vec());
+        let eval_v1 = Tensor::from_vec(n - half, 64, images.data[half * 64..].to_vec());
+        let eval_content = Tensor::from_vec(n - half, 6, content.data[half * 6..].to_vec());
+        let (_trained, eval_emb) = train_jepa_data_eval(
+            seed + 6300, &train_v1, &train_v2, &labels[..half], &eval_v1, d, epochs,
+        );
+        let learned = canonical_correlations(&eval_emb, &eval_content, 1e-4);
+        let oracle = canonical_correlations(&eval_v1, &eval_content, 1e-4);
+        let k = 4usize.min(learned.rho.len());
+        learned_sum.push(learned.rho[..k].iter().sum::<f32>());
+        oracle_sum.push(oracle.rho[..k].iter().sum::<f32>());
+        gap.push((oracle.rho[..k].iter().sum::<f32>() - learned.rho[..k].iter().sum::<f32>()).abs());
+        probes.push(linear_probe(&eval_emb, &labels[half..], 4, 60, 0.1));
+    }
+    let (lm, ls) = mean_std(&learned_sum);
+    let (om, os) = mean_std(&oracle_sum);
+    let (gm, gs) = mean_std(&gap);
+    let (pm, ps) = mean_std(&probes);
+    let mut metrics = Metrics::new();
+    metrics.insert("learned_rho_sum_top4_mean".into(), lm);
+    metrics.insert("learned_rho_sum_top4_std".into(), ls);
+    metrics.insert("oracle_rho_sum_top4_mean".into(), om);
+    metrics.insert("oracle_rho_sum_top4_std".into(), os);
+    metrics.insert("rho_gap_mean".into(), gm);
+    metrics.insert("rho_gap_std".into(), gs);
+    metrics.insert("eval_probe_mean".into(), pm);
+    metrics.insert("eval_probe_std".into(), ps);
+    let mut md = BTreeMap::new();
+    md.insert("dataset".into(), "ComplexSprite 8x8: overlapping shape + distractor + lighting + Gaussian noise".into());
+    md.insert("evaluation".into(), "held-out second half".into());
+    TaskResult { name: "T25".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..50).collect() };
@@ -1305,6 +1358,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t22(&seeds, trans, 15),
         task_t23(&seeds, trans, 15, 4, if smoke { 10 } else { 60 }),
         task_t24(&seeds, trans, 25),
+        task_t25(&seeds, if smoke { 60 } else { 200 }, d, if smoke { 4 } else { 12 }),
     ];
     out
 }

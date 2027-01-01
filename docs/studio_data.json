@@ -1,7 +1,7 @@
 {
-  "schema_version": "16.0.0",
-  "source_schema_version": "16.0.0",
-  "telemetry_sha256": "ed673c6c504aa805d074b956eb40c5d2a9cd4ec92d51818924ef940385ed5976",
+  "schema_version": "17.0.0",
+  "source_schema_version": "17.0.0",
+  "telemetry_sha256": "093a2b43e6b3c19571c7d11d0bed75d0e45d56f28a8bac1356502c08ae6564fe",
   "seeds": [
     0,
     1,
@@ -79,7 +79,8 @@
     "T21",
     "T22",
     "T23",
-    "T24"
+    "T24",
+    "T25"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -945,15 +946,31 @@
         "horizon": "25",
         "success_metric": "True environment rollout cost (<0.2)"
       }
+    },
+    "T25": {
+      "metrics": {
+        "eval_probe_mean": 0.4078,
+        "eval_probe_std": 0.059976336,
+        "learned_rho_sum_top4_mean": 2.4161086,
+        "learned_rho_sum_top4_std": 0.13658816,
+        "oracle_rho_sum_top4_mean": 3.6740384,
+        "oracle_rho_sum_top4_std": 0.04722068,
+        "rho_gap_mean": 1.2579293,
+        "rho_gap_std": 0.13519916
+      },
+      "metadata": {
+        "dataset": "ComplexSprite 8x8: overlapping shape + distractor + lighting + Gaussian noise",
+        "evaluation": "held-out second half"
+      }
     }
   },
   "meta": {
-    "schema_version": "16.0.0",
-    "telemetry_sha256": "ed673c6c504aa805d074b956eb40c5d2a9cd4ec92d51818924ef940385ed5976",
+    "schema_version": "17.0.0",
+    "telemetry_sha256": "093a2b43e6b3c19571c7d11d0bed75d0e45d56f28a8bac1356502c08ae6564fe",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
     "verify_all_gates": 7,
-    "n_tasks": 25
+    "n_tasks": 26
   },
   "claims": {
     "SJ-1": {

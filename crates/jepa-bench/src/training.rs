@@ -60,7 +60,7 @@ fn train_jepa_rng(
     d: usize,
     epochs: usize,
 ) -> (TrainResult, Option<Tensor>) {
-    let enc = MlpEncoder::new(rng, 16, 32, d, 1);
+    let enc = MlpEncoder::new(rng, view1.cols, 32, d, 1);
     let pred = jepa_core::layers::Linear::new(rng, d, d);
     let mut params = enc.params();
     params.extend(pred.params());
