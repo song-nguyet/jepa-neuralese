@@ -29,34 +29,40 @@ theorem cauchy_schwarz_2 (a0 a1 b0 b1 : Rat) :
 def corrSq (cov varX varY : Rat) : Rat := cov^2 / (varX * varY)
 
 /-- SJ-1: after two-sided whitening, the linearised predictor's singular value
-(canonical correlation) is bounded by one. -/
-theorem canonical_corr_sq_le_one (a0 a1 b0 b1 : Rat)
-    (hpos : 0 < (a0^2 + a1^2) * (b0^2 + b1^2)) :
+(canonical correlation) is bounded by one, with no positivity side condition. -/
+theorem canonical_corr_sq_le_one (a0 a1 b0 b1 : Rat) :
     corrSq (a0*b0 + a1*b1) (a0^2 + a1^2) (b0^2 + b1^2) ≤ 1 := by
   have hcs := cauchy_schwarz_2 a0 a1 b0 b1
+  have hA : 0 ≤ a0^2 + a1^2 := Rat.add_nonneg (rat_sq_nonneg _) (rat_sq_nonneg _)
+  have hB : 0 ≤ b0^2 + b1^2 := Rat.add_nonneg (rat_sq_nonneg _) (rat_sq_nonneg _)
+  have hAB : 0 ≤ (a0^2 + a1^2) * (b0^2 + b1^2) := Rat.mul_nonneg hA hB
   simp only [corrSq]
-  -- cov² ≤ varX*varY and varX*varY > 0 imply cov²/(varX*varY) ≤ 1
-  have hmul : 0 < (a0^2 + a1^2) * (b0^2 + b1^2) := hpos
-  -- cross-multiply
-  have hsub : 0 ≤ (1 : Rat) - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)) := by
-    have e : (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 =
-        (a0^2 + a1^2) * (b0^2 + b1^2) * (1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2))) := by
-      grind
-    have hnonneg : 0 ≤ (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 := by
-      exact rat_sub_nonneg_of_le hcs
-    rw [e] at hnonneg
-    -- divide by positive
-    have hinv : 0 < ((a0^2 + a1^2) * (b0^2 + b1^2))⁻¹ := (Rat.inv_pos).2 hmul
-    have := Rat.mul_nonneg hnonneg (Rat.le_of_lt hinv)
-    -- (varXvarY * X) * inv = X
-    have heq : ((a0^2 + a1^2) * (b0^2 + b1^2) *
-        (1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)))) *
-        ((a0^2 + a1^2) * (b0^2 + b1^2))⁻¹ =
-        1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)) := by
-      rw [Rat.div_def]
-      grind
-    rwa [heq] at this
-  exact rat_le_of_sub_nonneg hsub
+  by_cases hz : (a0^2 + a1^2) * (b0^2 + b1^2) = 0
+  · have hcov0 : (a0*b0 + a1*b1)^2 = 0 := by
+      have hle : (a0*b0 + a1*b1)^2 ≤ 0 := by rwa [hz] at hcs
+      have hge := rat_sq_nonneg (a0*b0 + a1*b1)
+      exact Rat.le_antisymm hle hge
+    rw [hz, hcov0, Rat.div_def, Rat.zero_mul]
+    grind
+  · have hpos : 0 < (a0^2 + a1^2) * (b0^2 + b1^2) := by grind
+    have hmul : 0 < (a0^2 + a1^2) * (b0^2 + b1^2) := hpos
+    have hsub : 0 ≤ (1 : Rat) - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)) := by
+      have e : (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 =
+          (a0^2 + a1^2) * (b0^2 + b1^2) * (1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2))) := by
+        grind
+      have hnonneg : 0 ≤ (a0^2 + a1^2) * (b0^2 + b1^2) - (a0*b0 + a1*b1)^2 := by
+        exact rat_sub_nonneg_of_le hcs
+      rw [e] at hnonneg
+      have hinv : 0 < ((a0^2 + a1^2) * (b0^2 + b1^2))⁻¹ := (Rat.inv_pos).2 hmul
+      have := Rat.mul_nonneg hnonneg (Rat.le_of_lt hinv)
+      have heq : ((a0^2 + a1^2) * (b0^2 + b1^2) *
+          (1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)))) *
+          ((a0^2 + a1^2) * (b0^2 + b1^2))⁻¹ =
+          1 - (a0*b0 + a1*b1)^2 / ((a0^2 + a1^2) * (b0^2 + b1^2)) := by
+        rw [Rat.div_def]
+        grind
+      rwa [heq] at this
+    exact rat_le_of_sub_nonneg hsub
 
 /-- SJ-2 collapse: zero cross-covariance gives a zero canonical spectrum. -/
 theorem collapsed_spectrum_zero (varX varY : Rat) :
