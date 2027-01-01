@@ -259,6 +259,17 @@ def dotFin {n : Nat} (u v : Fin n → Rat) : Rat :=
 theorem dotFin_self_nonneg {n : Nat} (u : Fin n → Rat) : 0 ≤ dotFin u u :=
   dotOn_self_nonneg u (List.finRange n)
 
+private theorem dotOn_comm {ι : Type} (u v : ι → Rat) (indices : List ι) :
+    dotOn u v indices = dotOn v u indices := by
+  induction indices with
+  | nil => rfl
+  | cons i rest ih =>
+    simp only [dotOn, ih]
+    rw [Rat.mul_comm (u i) (v i)]
+
+theorem dotFin_comm {n : Nat} (u v : Fin n → Rat) : dotFin u v = dotFin v u :=
+  dotOn_comm u v (List.finRange n)
+
 /-- A finite rational vector has zero squared norm exactly when it vanishes. -/
 theorem dotFin_self_eq_zero_iff {n : Nat} (u : Fin n → Rat) :
     dotFin u u = 0 ↔ ∀ i, u i = 0 := by
@@ -633,5 +644,39 @@ theorem ridge_corr_sq_lt_one_fin {n : Nat} (u v : Fin n → Rat) (lambda : Rat)
     rw [e]
     exact rat_div_pos hgap hden_pos
   grind
+
+
+theorem ridge_corr_sq_comm {n : Nat} (u v : Fin n → Rat) (lambda : Rat) :
+    ridgeCorrSq u v lambda = ridgeCorrSq v u lambda := by
+  unfold ridgeCorrSq corrSq
+  rw [dotFin_comm u v]
+  grind
+
+theorem ridge_corr_sq_eq_zero_iff {n : Nat} (u v : Fin n → Rat) (lambda : Rat)
+    (hlambda : 0 < lambda) :
+    ridgeCorrSq u v lambda = 0 ↔ dotFin u v = 0 := by
+  constructor
+  · intro h
+    have hu := dotFin_self_nonneg u
+    have hv := dotFin_self_nonneg v
+    have hA : 0 < dotFin u u + lambda := by grind
+    have hB : 0 < dotFin v v + lambda := by grind
+    have hden_pos : 0 < (dotFin u u + lambda) * (dotFin v v + lambda) :=
+      Rat.mul_pos hA hB
+    have hinv_pos : 0 < ((dotFin u u + lambda) * (dotFin v v + lambda))⁻¹ :=
+      (Rat.inv_pos).2 hden_pos
+    have hinv_ne : ((dotFin u u + lambda) * (dotFin v v + lambda))⁻¹ ≠ 0 := by grind
+    unfold ridgeCorrSq corrSq at h
+    rw [Rat.div_def] at h
+    have hsq : (dotFin u v)^2 = 0 := by
+      rcases (Rat.mul_eq_zero).mp h with hnum | hinv0
+      · exact hnum
+      · exact absurd hinv0 hinv_ne
+    have hprod : dotFin u v * dotFin u v = 0 := by grind
+    exact rat_nonneg_of_sq_zero hprod
+  · intro h
+    unfold ridgeCorrSq corrSq
+    rw [h, Rat.div_def]
+    grind
 
 end Neuralese.JEPA
