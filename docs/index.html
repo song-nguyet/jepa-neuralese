@@ -135,7 +135,7 @@
     <div class="card"><div class="card-hdr"><span>Bản đồ năng lượng latent (heatmap)</span></div><canvas id="heat-canvas" width="300" height="240" role="img" aria-label="Latent energy heatmap for the pendulum"></canvas></div>
   </div>
   <div class="card"><div class="card-hdr"><span>T5 · 5 planner + oracle cùng ngân sách CEM 24 mẫu × 3 vòng</span></div><div class="table-wrap" id="plan-compare"></div></div>
-  <div class="note">Năm planner: oracle (động lực học thật), random, pixel-MPC, MLP-MPC, spectral-MPC (+ EigenMpc). Kết quả T5 trong telemetry cho thấy oracle thắng, spectral ≈ MLP — SJ-5 <b>không được ủng hộ</b> trên task đồ chơi này. Toggle <b>TD (SJ-6)</b> dùng đúng weight MLP đã export trong WASM và chỉ áp dụng cho Pendulum; T32 cho TD 0.90 so với L2 0.78 nhưng gate +0.15/CI/p không đạt nên vẫn báo cáo trung thực là chưa được ủng hộ. Ba mức ngân sách T14 (24×3, 96×6, 192×10) xem tab 7.</div>
+  <div class="note">Năm planner: oracle (động lực học thật), random, pixel-MPC, MLP-MPC, spectral-MPC (+ EigenMpc). Kết quả T5 trong telemetry cho thấy oracle thắng, spectral ≈ MLP — SJ-5 <b>không được ủng hộ</b> trên task đồ chơi này. Toggle <b>TD (SJ-6)</b> dùng đúng 3-head terminal ensemble đã export trong WASM và chỉ áp dụng cho Pendulum; T32 ensemble 0.92 so với L2 0.78, gate +0.15/CI/p vẫn chưa đạt nên báo cáo trung thực là chưa được ủng hộ. Ba mức ngân sách T14 (24×3, 96×6, 192×10) xem tab 7.</div>
 </div>
 
 <div class="view" id="v-video" role="tabpanel" aria-labelledby="nav-video">
@@ -431,14 +431,17 @@ function cartCem(H){
   return {rollout, cost:cartCost(st)};
 }
 function pendWrap(a){ while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI; return a; }
+function tdLift(th,om){
+  const s=Math.sin(th),c=Math.cos(th);
+  return [s,c,om,s*c,s*s,c*c,om*om,s*om,c*om,1.0];
+}
 function tdEnergyAt(th,om,gth){
-  if(!wasm || typeof wasm.td_energy_scratch!=='function') return null;
+  const fn=(wasm && typeof wasm.td_energy_ensemble_scratch==='function')?'td_energy_ensemble_scratch':(wasm && typeof wasm.td_energy_scratch==='function')?'td_energy_scratch':null;
+  if(!fn) return null;
   const p=wasm.td_input_ptr(); const f=new Float32Array(wasm.memory.buffer,p,20);
-  const gs=Math.sin(gth),gc=Math.cos(gth);
-  for(let k=0;k<10;k++){ f[k]=0; f[10+k]=0; }
-  f[0]=Math.sin(th); f[1]=Math.cos(th); f[2]=om;
-  f[10]=gs; f[11]=gc;
-  return wasm.td_energy_scratch();
+  const z=tdLift(th,om), g=tdLift(gth,0);
+  for(let k=0;k<10;k++){ f[k]=z[k]; f[10+k]=g[k]; }
+  return wasm[fn]();
 }
 function tdCem(H){
   const th0=-2.0,om0=0.5,samples=64,iters=3,elite=12;
@@ -452,8 +455,8 @@ function tdCem(H){
         const z=(Math.random()+Math.random()+Math.random()+Math.random()-2)/1.1547;
         const a=Math.max(-2,Math.min(2,mean[t]+std[t]*z)); acts.push(a);
         om+=(a-0.5*Math.sin(th))*0.1; th=pendWrap(th+om*0.1);
-        cost += tdEnergyAt(th,om,goalTheta) ?? 0;
       }
+      cost = tdEnergyAt(th,om,goalTheta) ?? 0;
       cand.push([cost,acts]);
     }
     cand.sort((a,b)=>a[0]-b[0]);
@@ -486,12 +489,12 @@ $('plan-run').onclick=()=>{
     return;
   }
   const costMode=$('plan-cost').value;
-  if(costMode==='td' && wasm && typeof wasm.td_energy_scratch==='function'){
+  if(costMode==='td' && wasm && typeof wasm.td_energy_ensemble_scratch==='function'){
     const r=tdCem(H); drawPlanner(r.rollout);
     const th=r.rollout[r.rollout.length-1][0],om=r.rollout[r.rollout.length-1][1];
     const gs=Math.sin(goalTheta),gc=Math.cos(goalTheta);
     const d=(Math.sin(th)-gs)**2+(Math.cos(th)-gc)**2+0.1*om*om;
-    $('plan-out').textContent='TD cost '+r.cost.toFixed(3)+' · true cost '+d.toFixed(3)+(d<0.2?' · success':'');
+    $('plan-out').textContent='TD ensemble cost '+r.cost.toFixed(3)+' · true cost '+d.toFixed(3)+(d<0.2?' · success':'');
     return;
   }
   let th=-2.0,om=0.5;const rollout=[[th,om]];

@@ -257,8 +257,10 @@ class TestTelemetry(unittest.TestCase):
         self.assertIn('id="plan-cost"', html)
         self.assertIn("TD (SJ-6)", html)
         self.assertIn("td_energy_scratch", html)
+        self.assertIn("td_energy_ensemble_scratch", html)
         wasm = (ROOT / "docs" / "jepa_studio.wasm").read_bytes()
         self.assertIn(b"td_energy_scratch", wasm)
+        self.assertIn(b"td_energy_ensemble_scratch", wasm)
         self.assertIn(b"td_input_ptr", wasm)
 
 
