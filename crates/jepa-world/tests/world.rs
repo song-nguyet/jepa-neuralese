@@ -2,6 +2,7 @@ use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, Nois
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
 use jepa_world::fsa_env::FsaEnv;
+use jepa_world::fsa_jepa::{fsa_beam_plan, train_fsa_jepa, FsaJepaConfig};
 use jepa_core::tensor::Tensor;
 
 #[test]
@@ -45,6 +46,34 @@ fn fsa_env_rejects_invalid_rule_preconditions() {
         .expect("generated rule pool should include an invalid action");
     assert!(!env.apply_rule(invalid));
     assert!(!env.is_solved() || env.state_bits() == env.goal_bits());
+}
+
+#[test]
+fn fsa_jepa_sigreg_prevents_trivial_collapse() {
+    let instances: Vec<_> = (0..4).map(|seed| FsaEnv::generate(seed, 3..=5, 24).instance().clone()).collect();
+    let cfg = FsaJepaConfig { epochs: 8, ..FsaJepaConfig::default() };
+    let with_sigreg = train_fsa_jepa(&instances, &cfg, 99, true);
+    let without_sigreg = train_fsa_jepa(&instances, &cfg, 99, false);
+    assert!(with_sigreg.effective_rank.is_finite());
+    assert!(with_sigreg.effective_rank > 1.0, "SIGReg rank {}", with_sigreg.effective_rank);
+    assert!(with_sigreg.effective_rank >= without_sigreg.effective_rank * 0.8);
+}
+
+#[test]
+fn fsa_beam_planner_executes_valid_rules_only() {
+    let env = FsaEnv::generate(71, 3..=5, 24);
+    let instances = vec![env.instance().clone()];
+    let trained = train_fsa_jepa(&instances, &FsaJepaConfig { epochs: 4, ..Default::default() }, 71, true);
+    let plan = fsa_beam_plan(&env, &trained.model, None, 2, 64);
+    assert!(plan.executed.iter().all(|step| {
+        let mut before = env.clone();
+        before.reset_instance(env.instance().clone());
+        before.execute_proof(&plan.actions[..0]);
+        (step.rule as usize) < before.rule_count() && step.before & env.instance().rules[step.rule as usize].pre == env.instance().rules[step.rule as usize].pre
+    }));
+    let mut checked = env.clone();
+    assert_eq!(jepa_world::fsa_jepa::execute_fsa_plan(&mut checked, &plan), plan.success);
+    assert_eq!(checked.is_solved(), plan.success);
 }
 
 #[test]
