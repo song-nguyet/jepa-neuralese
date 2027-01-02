@@ -1442,9 +1442,9 @@ pub fn task_t38(seeds: &[u64]) -> TaskResult {
         for (o, _, _) in &traj {
             let phi = jepa_world::models::lift(&Tensor::from_vec(1, 3, o[..3].to_vec())).row(0).to_vec();
             let mut v = vec![0.0f32; 64];
-            for k in 0..8 { v[k] = phi[k]; }
-            for k in 8..20 { v[k] = rng.next_gauss() * 0.08; }
-            for k in 20..64 { v[k] = rng.next_gauss() * 0.02; }
+            for (dst, src) in v.iter_mut().take(8).zip(phi.iter()) { *dst = *src; }
+            for x in v.iter_mut().skip(8).take(12) { *x = rng.next_gauss() * 0.08; }
+            for x in v.iter_mut().skip(20) { *x = rng.next_gauss() * 0.02; }
             clean.push(v);
         }
         let n = clean.len();
@@ -1458,7 +1458,7 @@ pub fn task_t38(seeds: &[u64]) -> TaskResult {
         if !cca_mask.iter().any(|x| *x) { cca_mask[0] = true; }
         let fixed_mask: Vec<bool> = (0..64).map(|k| k < 12).collect();
         let mut rand_mask = vec![false; 64];
-        for k in 0..8 { rand_mask[k] = true; }
+        for m in rand_mask.iter_mut().take(8) { *m = true; }
         let slot_mask = keyed_random_mask(12, 2, seed + 77);
         for i in 0..12 { if slot_mask[i] { rand_mask[8 + i] = true; } }
         let fixed_target = 8usize;
@@ -1510,8 +1510,8 @@ pub fn task_t38(seeds: &[u64]) -> TaskResult {
         let mp_edge = cal_scores.iter().cloned().fold(0.0f32, f32::max);
         let calib = fit_clean_null(&cal_scores, mp_edge, 2000, seed + 901);
         let mut attacked_scores = Vec::new();
-        for i in eval_start..n {
-            let mut v = clean[i].clone();
+        for row in clean.iter().take(n).skip(eval_start) {
+            let mut v = row.clone();
             v[fixed_target] += 2.0;
             attacked_scores.push(score(&v));
         }
