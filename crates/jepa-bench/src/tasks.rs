@@ -9,7 +9,7 @@ use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyObservablePendulum, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TorqueLimitedPendulum, TriplePendulum};
-use jepa_world::cost::{cem_plan_cost, L2GoalCost, RolloutCost, SpectralRhoCost, TdEnergyCost};
+use jepa_world::cost::{cem_plan_cost, cem_plan_cost_mode, CostMode, EnsembleTdEnergyCost, L2GoalCost, RolloutCost, SpectralRhoCost, TdEnergyCost};
 use jepa_world::td_trainer::{train_td_head, TdConfig};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
@@ -1736,6 +1736,20 @@ fn t32_seed(seed: u64, transitions: usize) -> Vec<(String, f32)> {
         let plan = cem_plan_cost(&e, &lifted, cost, 30, 24, 3, seed);
         out.push((label.to_string(), if plan.success { 1.0 } else { 0.0 }));
     }
+    // Terminal 3-head ensemble (SJ-6b); the single cumulative TD path above stays intact.
+    let mut heads = Vec::with_capacity(3);
+    let mut ens_resid = 0.0f32;
+    for k in 0..3u64 {
+        let cfg = TdConfig { steps: 200, batch: 32, lr: 0.01, use_rank: true, ..TdConfig::default() };
+        let tr = train_td_head(&traj, &lifted, &goal, seed + 10000 * k, &cfg);
+        ens_resid += tr.bellman_residual;
+        heads.push(tr.head);
+    }
+    out.push(("td_ensemble_bellman_residual".to_string(), ens_resid / 3.0));
+    let ens = EnsembleTdEnergyCost::new(heads, &goal);
+    let e = fresh();
+    let plan = cem_plan_cost_mode(&e, &lifted, &ens, &goal, 30, 24, 3, seed, CostMode::Terminal);
+    out.push(("TDEnsemble".to_string(), if plan.success { 1.0 } else { 0.0 }));
     out
 }
 
@@ -1748,7 +1762,7 @@ pub fn task_t32(seeds: &[u64], transitions: usize) -> TaskResult {
         for (k, v) in row { results.entry(k).or_default().push(v); }
     }
     let mut metrics = Metrics::new();
-    for method in ["L2", "SpectralRho", "TD", "Oracle"] {
+    for method in ["L2", "SpectralRho", "TD", "TDEnsemble", "Oracle"] {
         let vals = &results[method];
         let (m, s) = mean_std(vals);
         let (lo, hi) = bootstrap_ci(vals, 9500, 2000);
@@ -1760,7 +1774,11 @@ pub fn task_t32(seeds: &[u64], transitions: usize) -> TaskResult {
     let (rm, rs) = mean_std(&results["td_bellman_residual"]);
     metrics.insert("td_bellman_residual".into(), rm);
     metrics.insert("td_bellman_residual_std".into(), rs);
+    let (em, es) = mean_std(&results["td_ensemble_bellman_residual"]);
+    metrics.insert("td_ensemble_bellman_residual".into(), em);
+    metrics.insert("td_ensemble_bellman_residual_std".into(), es);
     let td = &results["TD"];
+    let ens = &results["TDEnsemble"];
     let l2 = &results["L2"];
     let diff = td.iter().sum::<f32>() / td.len().max(1) as f32 - l2.iter().sum::<f32>() / l2.len().max(1) as f32;
     let p = welch_p(td, l2);
@@ -1768,7 +1786,13 @@ pub fn task_t32(seeds: &[u64], transitions: usize) -> TaskResult {
     metrics.insert("TD_minus_L2".into(), diff);
     metrics.insert("TD_welch_p".into(), p);
     metrics.insert("TD_ci_nonoverlap".into(), if nonoverlap { 1.0 } else { 0.0 });
-    let gate = diff >= 0.15 && nonoverlap && p < 0.05;
+    let ens_diff = ens.iter().sum::<f32>() / ens.len().max(1) as f32 - l2.iter().sum::<f32>() / l2.len().max(1) as f32;
+    let ens_p = welch_p(ens, l2);
+    let ens_nonoverlap = metrics["L2_ci95_hi"] < metrics["TDEnsemble_ci95_lo"];
+    metrics.insert("TDEnsemble_minus_L2".into(), ens_diff);
+    metrics.insert("TDEnsemble_welch_p".into(), ens_p);
+    metrics.insert("TDEnsemble_ci_nonoverlap".into(), if ens_nonoverlap { 1.0 } else { 0.0 });
+    let gate = ens_diff >= 0.15 && ens_nonoverlap && ens_p < 0.05;
     metrics.insert("sj6_gate_pass".into(), if gate { 1.0 } else { 0.0 });
     metrics.insert("n_seeds".into(), seeds.len() as f32);
     let mut md = BTreeMap::new();
@@ -1778,7 +1802,10 @@ pub fn task_t32(seeds: &[u64], transitions: usize) -> TaskResult {
     md.insert("horizon".into(), "30".into());
     md.insert("budget".into(), "24x3".into());
     md.insert("seed_count".into(), seeds.len().to_string());
-    md.insert("t16_torque_limited".into(), "L2/SpectralRho/TD/Oracle; swing-up with max torque 0.3".into());
+    md.insert("t16_torque_limited".into(), "L2/SpectralRho/TD/TDEnsemble/Oracle; swing-up with max torque 0.3".into());
+    md.insert("ensemble_mode".into(), "terminal".into());
+    md.insert("ensemble_heads".into(), "3".into());
+    md.insert("ensemble_steps".into(), "200".into());
     TaskResult { name: "T32".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
 }
 

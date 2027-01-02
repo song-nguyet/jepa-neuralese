@@ -29,6 +29,13 @@ fn smoke_tasks_produce_finite_telemetry() {
             "{name} is missing success_metric metadata"
         );
     }
+    let t31 = results.iter().find(|r| r.name == "T31").unwrap();
+    assert!(t31.metrics.contains_key("sj6_gate_pass"));
+    let t32 = results.iter().find(|r| r.name == "T32").unwrap();
+    for key in ["TDEnsemble_success_mean", "TDEnsemble_minus_L2", "TDEnsemble_welch_p", "TDEnsemble_ci_nonoverlap"] {
+        assert!(t32.metrics.contains_key(key), "T32 missing {key}");
+    }
+    assert_eq!(t32.metadata.get("ensemble_mode").map(String::as_str), Some("terminal"));
     let t4b = results.iter().find(|r| r.name == "T4b").unwrap();
     assert_eq!(t4b.metadata["z_inference"], "16 GD steps on E(s_x,s_y,z)");
     let t9 = results.iter().find(|r| r.name == "T9").unwrap();
