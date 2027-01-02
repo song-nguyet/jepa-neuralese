@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v24.0.0
+# REPRO — jepa-neuralese v25.0.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -9,8 +9,8 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release --offline               # 39 tests (AD, spectral, world, bench)
-python3 -B -m unittest discover -s tests -v  # 16 tests (telemetry + studio + CLI + version/docs)
+cargo test --release --offline               # 43 tests (AD, spectral, world, bench)
+python3 -B -m unittest discover -s tests -v  # 17 tests (telemetry + studio + CLI + version/docs)
 ```
 
 ## 3. Sinh lại telemetry (quyết định mọi con số)
@@ -18,7 +18,7 @@ python3 -B -m unittest discover -s tests -v  # 16 tests (telemetry + studio + CL
 cargo run --release --bin jepa-cli -- verify-all artifacts
 # hoặc viết tắt: ./target/release/jepa-cli verify-all artifacts
 ```
-Seeds `0..4`, 200 ảnh/seed, d=16, 12 epochs, 400 transitions, CEM 24×3.
+Seeds hiện tại: `0..99` cho các task học/planning; **T31/T32 dùng 50 seed đầu** theo protocol SJ-6; 400 transitions, CEM 24×3 cho T31/T32.
 v1.1 bổ sung T3 (64 clips × 3 khung, 10 epochs) và T4b dùng `z` inference
 16 bước GD thật (xem `crates/jepa-core/src/eb.rs`).
 
@@ -44,9 +44,10 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v9.0.0 thêm env `CartPole` + task T15 (schema 9.0.0, 16 tasks)
 - v10.0.0 thêm env `SpringMass` + T16, mở rộng T15 budget/MPC, Studio CartPole toggle, banner lịch sử (schema 10.0.0, 17 tasks)
 - v11.0.0 thêm DoublePendulum T17, Acrobot T18, MountainCar T19, PixelCartPole T20 (schema 11.0.0, 21 tasks)
+- v25.0.0 thêm SJ-6 TD energy head + T31/T32 (50 seed, bootstrap 2000, Welch), goal-centred `F(z,z_g)` zero tại đích, gate +0.15 không đạt nên báo cáo `not_supported`; WASM export trọng số TD và toggle L2/TD (schema 25.0.0, 33 tasks).
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 24.0.0, 31 task T1..T30 + T4b, 100 seeds/task). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
+Kết quả: `artifacts/telemetry.json` (schema 25.0.0, 33 task T1..T32 + T4b, 50 seeds T31/T32, 100 seeds others). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio
@@ -61,6 +62,12 @@ Kiểm tra wasm nhanh bằng node:
 ```bash
 node -e "const fs=require('fs');WebAssembly.instantiate(fs.readFileSync('docs/jepa_studio.wasm')).then(({instance})=>{const e=instance.exports;e.seed(123n);const p=e.mask_sample(6,4),b=e.mem_base(),m=new Uint8Array(e.memory.buffer);let t=0,c=0;for(let i=0;i<36;i++){t+=m[b+p+i];c+=m[b+p+36+i]}console.log('target',t,'context',c,'cem',e.cem_step(-2,.5,25,64))})"
 ```
+
+Trọng số TD trong `wasm/jepa_studio.c` là head đã huấn luyện tất định từ `ObservablePendulum` seed 0 (100 bước, EDMD lift 10-D). Có thể in lại ma trận C bằng:
+```bash
+cargo run --release --offline -p jepa-world --example dump_td_weights
+```
+Kiểm tra nhanh kernel TD: gọi `td_input_ptr()`, ghi 10 giá trị `z` rồi 10 giá trị `z_g` vào scratch, sau đó `td_energy_scratch()` phải trả về 0 khi `z == z_g`.
 
 ## 5. Paper
 ```bash

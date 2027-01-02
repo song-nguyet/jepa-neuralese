@@ -27,6 +27,7 @@ enum Op {
     SoftmaxRow,
     SumAll,
     SumSq,
+    ExpectileTd { kappa: f32 },
 }
 
 struct NodeData {
@@ -186,6 +187,25 @@ impl Var {
                         x.rows, x.cols, x.data.iter().map(|v| 2.0 * v * s).collect(),
                     )];
                 }
+                Op::ExpectileTd { kappa } => {
+                    // loss = mean_i w_i * (target_i - v_i)^2, w_i = 1-k if delta<0 else k
+                    let v = pval(0);
+                    let y = pval(1);
+                    let n = v.data.len().max(1) as f32;
+                    let mut dv = Vec::with_capacity(v.data.len());
+                    let mut dy = Vec::with_capacity(y.data.len());
+                    for (vi, yi) in v.data.iter().zip(&y.data) {
+                        let delta = *yi - *vi;
+                        let w = if delta < 0.0 { 1.0 - kappa } else { kappa };
+                        dv.push(-2.0 * w * delta / n);
+                        dy.push(2.0 * w * delta / n);
+                    }
+                    let dg = d.data[0];
+                    parent_grads = vec![
+                        Tensor::from_vec(v.rows, v.cols, dv.into_iter().map(|g| g * dg).collect()),
+                        Tensor::from_vec(y.rows, y.cols, dy.into_iter().map(|g| g * dg).collect()),
+                    ];
+                }
             }
             for (p, g) in parents.iter().zip(parent_grads) {
                 let mut slot = p.grad.borrow_mut();
@@ -294,4 +314,23 @@ pub fn mse(a: &Var, b: &Var) -> Var {
     let diff = sub(a, b);
     let (r, c) = a.shape();
     scale(&sum_sq(&diff), 1.0 / (r * c) as f32)
+}
+
+/// Expectile TD loss: mean( |kappa - 1(delta<0)| * delta^2 ) with delta = target - prediction.
+pub fn expectile_td(pred: &Var, target: &Var, kappa: f32) -> Var {
+    let p = pred.value();
+    let y = target.value();
+    assert_eq!((p.rows, p.cols), (y.rows, y.cols));
+    let n = p.data.len().max(1) as f32;
+    let mut loss = 0.0f32;
+    for (vi, yi) in p.data.iter().zip(&y.data) {
+        let delta = *yi - *vi;
+        let w = if delta < 0.0 { 1.0 - kappa } else { kappa };
+        loss += w * delta * delta / n;
+    }
+    Var::op(
+        Tensor::from_vec(1, 1, vec![loss]),
+        vec![pred.node.clone(), target.node.clone()],
+        Op::ExpectileTd { kappa },
+    )
 }

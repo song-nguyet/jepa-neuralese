@@ -5,6 +5,7 @@ use crate::rng::Pcg32;
 use crate::tensor::Tensor;
 
 /// Dense layer: y = x W + b with W: (fan_in x fan_out), b: (1 x fan_out).
+#[derive(Clone)]
 pub struct Linear {
     pub w: Var,
     pub b: Var,

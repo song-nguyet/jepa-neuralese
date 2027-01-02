@@ -8,7 +8,9 @@ use jepa_core::data::{gen_complex_batch, gen_content_batch, linear_probe, load_d
 use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
-use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TriplePendulum};
+use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyObservablePendulum, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TorqueLimitedPendulum, TriplePendulum};
+use jepa_world::cost::{cem_plan_cost, L2GoalCost, RolloutCost, SpectralRhoCost, TdEnergyCost};
+use jepa_world::td_trainer::{train_td_head, TdConfig};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, reaches_goal, PlannerKind};
 
@@ -33,6 +35,41 @@ fn mean_std(xs: &[f32]) -> (f32, f32) {
     let m = xs.iter().sum::<f32>() / xs.len() as f32;
     let v = xs.iter().map(|x| (x - m) * (x - m)).sum::<f32>() / xs.len() as f32;
     (m, v.sqrt())
+}
+
+/// Deterministic bootstrap 95% CI for the mean (2000 resamples by default).
+fn bootstrap_ci(vals: &[f32], seed: u64, resamples: usize) -> (f32, f32) {
+    if vals.is_empty() { return (0.0, 0.0); }
+    let mut rng = Pcg32::new(seed);
+    let mut means = Vec::with_capacity(resamples);
+    for _ in 0..resamples {
+        let mut sum = 0.0f32;
+        for _ in 0..vals.len() { sum += vals[rng.below(vals.len())]; }
+        means.push(sum / vals.len() as f32);
+    }
+    means.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let lo_i = ((0.025 * means.len() as f32) as usize).min(means.len() - 1);
+    let hi_i = ((0.975 * means.len() as f32) as usize).min(means.len() - 1);
+    (means[lo_i], means[hi_i])
+}
+
+#[allow(clippy::excessive_precision)]
+/// Two-sided Welch t-test p-value (normal tail approximation via erfc).
+fn welch_p(a: &[f32], b: &[f32]) -> f32 {
+    if a.len() < 2 || b.len() < 2 { return 1.0; }
+    let ma = a.iter().sum::<f32>() / a.len() as f32;
+    let mb = b.iter().sum::<f32>() / b.len() as f32;
+    let va = a.iter().map(|x| (x - ma) * (x - ma)).sum::<f32>() / (a.len() - 1) as f32;
+    let vb = b.iter().map(|x| (x - mb) * (x - mb)).sum::<f32>() / (b.len() - 1) as f32;
+    let se = (va / a.len() as f32 + vb / b.len() as f32).sqrt();
+    if se <= 1e-12 {
+        return if (ma - mb).abs() <= 1e-12 { 1.0 } else { 0.0 };
+    }
+    let z = ((ma - mb) / se).abs() / std::f32::consts::SQRT_2;
+    // Abramowitz-Stegun 7.1.26 approximation to erfc(z).
+    let t = 1.0 / (1.0 + 0.3275911 * z);
+    let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    (poly * (-z * z).exp()).clamp(0.0, 1.0)
 }
 
 fn t1_seed(seed: u64, n: usize, d: usize, epochs: usize) -> [f32; 9] {
@@ -1554,6 +1591,197 @@ pub fn task_t30(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
         format!("MLP hidden 64 depth 2 latent {d}; {epochs} epochs"))
 }
 
+fn t31_run_env<E: Env>(
+    env_name: &str,
+    env: &E,
+    fresh: &impl Fn() -> E,
+    seed: u64,
+    transitions: usize,
+) -> Vec<(String, f32)> {
+    let mut out = Vec::new();
+    let traj = collect_transitions(env, seed, transitions);
+    let lifted = LiftedModel::fit(&traj, 3);
+    let goal = env.goal();
+    let cfg = TdConfig { steps: 100, batch: 32, ..TdConfig::default() };
+    let trained = train_td_head(&traj, &lifted, &goal, seed, &cfg);
+    let cfg_rank = TdConfig { steps: 100, batch: 32, use_rank: true, ..TdConfig::default() };
+    let trained_rank = train_td_head(&traj, &lifted, &goal, seed, &cfg_rank);
+    out.push((format!("{}_td_bellman_residual", env_name), trained.bellman_residual));
+    out.push((format!("{}_td_rank_bellman_residual", env_name), trained_rank.bellman_residual));
+    let l2 = L2GoalCost::uniform(3);
+    let td_cost = TdEnergyCost::new(trained.head.clone(), &goal);
+    let tdr_cost = TdEnergyCost::new(trained_rank.head.clone(), &goal);
+    for h in [4usize, 8, 12] {
+        let mut e = fresh();
+        e.reset(seed + 4100);
+        let oracle = oracle_plan(&e, h, 64, seed);
+        out.push((format!("{}_H{}_Oracle", env_name, h), if oracle.success { 1.0 } else { 0.0 }));
+        for (label, cost) in [("L2", &l2 as &dyn RolloutCost), ("TD", &td_cost as &dyn RolloutCost), ("TDRank", &tdr_cost as &dyn RolloutCost)] {
+            let mut e = fresh();
+            e.reset(seed + 4100);
+            let plan = cem_plan_cost(&e, &lifted, cost, h, 24, 3, seed);
+            out.push((format!("{}_H{}_{}", env_name, h, label), if plan.success { 1.0 } else { 0.0 }));
+        }
+    }
+    out
+}
+
+fn t31_seed(seed: u64, transitions: usize) -> Vec<(String, f32)> {
+    let mut out = t31_run_env("Pendulum", &ObservablePendulum::new(), &ObservablePendulum::new, seed, transitions);
+    out.extend(t31_run_env("NoisyPendulum", &NoisyObservablePendulum::new(0.05), &|| NoisyObservablePendulum::new(0.05), seed, transitions));
+    out
+}
+
+/// SJ-6 T31 (requested T15): budget/horizon efficiency on (Noisy)Pendulum.
+/// 50 deterministic seeds, fixed CEM 24x3, H in {4,8,12}, true-env grading.
+pub fn task_t31(seeds: &[u64], transitions: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let seeds = &seeds[..seeds.len().min(50)];
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for row in parallel_seed_map(seeds, |seed| t31_seed(seed, transitions)) {
+        for (k, v) in row { results.entry(k).or_default().push(v); }
+    }
+    let mut metrics = Metrics::new();
+    let mut gate_pass = false;
+    let mut best_delta = f32::NEG_INFINITY;
+    let mut min_p = 1.0f32;
+    for env_name in ["Pendulum", "NoisyPendulum"] {
+        for h in [4usize, 8, 12] {
+            let mut means: BTreeMap<String, f32> = BTreeMap::new();
+            for method in ["L2", "TD", "TDRank", "Oracle"] {
+                let key = format!("{}_H{}_{}", env_name, h, method);
+                if let Some(vals) = results.get(&key) {
+                    let (m, st) = mean_std(vals);
+                    let (lo, hi) = bootstrap_ci(vals, 9200 + (h as u64) * 17, 2000);
+                    metrics.insert(format!("{}_success_mean", key), m);
+                    metrics.insert(format!("{}_success_std", key), st);
+                    metrics.insert(format!("{}_ci95_lo", key), lo);
+                    metrics.insert(format!("{}_ci95_hi", key), hi);
+                    means.insert(method.to_string(), m);
+                }
+            }
+            let l2_vals = &results[&format!("{}_H{}_L2", env_name, h)];
+            let oracle_vals = &results[&format!("{}_H{}_Oracle", env_name, h)];
+            let _ = means;
+            for method in ["TD", "TDRank"] {
+                let key = format!("{}_H{}_{}", env_name, h, method);
+                let vals = &results[&key];
+                let l2_key = format!("{}_H{}_L2", env_name, h);
+                let p = welch_p(vals, l2_vals);
+                let diff = vals.iter().sum::<f32>() / vals.len().max(1) as f32
+                    - l2_vals.iter().sum::<f32>() / l2_vals.len().max(1) as f32;
+                let nonoverlap = metrics[&format!("{}_ci95_hi", l2_key)] < metrics[&format!("{}_ci95_lo", key)];
+                metrics.insert(format!("{}_minus_L2", key), diff);
+                metrics.insert(format!("{}_welch_p", key), p);
+                metrics.insert(format!("{}_ci_nonoverlap", key), if nonoverlap { 1.0 } else { 0.0 });
+                if h <= 8 {
+                    best_delta = best_delta.max(diff);
+                    min_p = min_p.min(p);
+                    if diff >= 0.15 && nonoverlap && p < 0.05 {
+                        gate_pass = true;
+                    }
+                }
+            }
+            let _ = oracle_vals;
+        }
+        if let Some(vals) = results.get(&format!("{}_td_bellman_residual", env_name)) {
+            let (m, s) = mean_std(vals);
+            metrics.insert(format!("{}_td_bellman_residual_mean", env_name), m);
+            metrics.insert(format!("{}_td_bellman_residual_std", env_name), s);
+        }
+    }
+    let resid_all: Vec<f32> = ["Pendulum", "NoisyPendulum"].iter()
+        .flat_map(|e| results.get(&format!("{}_td_bellman_residual", e)).into_iter().flatten().copied())
+        .collect();
+    let (rm, rs) = mean_std(&resid_all);
+    metrics.insert("td_bellman_residual".into(), rm);
+    metrics.insert("td_bellman_residual_std".into(), rs);
+    metrics.insert("sj6_gate_pass".into(), if gate_pass { 1.0 } else { 0.0 });
+    metrics.insert("sj6_best_delta_Hle8".into(), if best_delta.is_finite() { best_delta } else { 0.0 });
+    metrics.insert("sj6_min_welch_p_Hle8".into(), min_p);
+    metrics.insert("n_seeds".into(), seeds.len() as f32);
+    let mut md = BTreeMap::new();
+    md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
+    md.insert("budget".into(), "24x3".into());
+    md.insert("horizons".into(), "4,8,12".into());
+    md.insert("envs".into(), "ObservablePendulum + NoisyObservablePendulum".into());
+    md.insert("seed_count".into(), seeds.len().to_string());
+    md.insert("t15_td_budget_curve".into(), "H in {4,8,12}; methods L2/TD/TDRank/Oracle; CEM 24x3".into());
+    TaskResult { name: "T31".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
+fn t32_seed(seed: u64, transitions: usize) -> Vec<(String, f32)> {
+    let mut out = Vec::new();
+    let env = TorqueLimitedPendulum::new();
+    let traj = collect_transitions(&env, seed, transitions);
+    let lifted = LiftedModel::fit(&traj, 3);
+    let goal = env.goal();
+    let cfg = TdConfig { steps: 100, batch: 32, ..TdConfig::default() };
+    let trained = train_td_head(&traj, &lifted, &goal, seed, &cfg);
+    out.push(("td_bellman_residual".to_string(), trained.bellman_residual));
+    let l2 = L2GoalCost::uniform(3);
+    let n = traj.len().min(400);
+    let xt = Tensor::from_vec(n, 3, traj.iter().take(n).flat_map(|(o, _, _)| o.clone()).collect());
+    let yt = Tensor::from_vec(n, 3, traj.iter().take(n).flat_map(|(_, _, no)| no.clone()).collect());
+    let rho = canonical_correlations(&xt, &yt, 1e-4).rho;
+    let spec = SpectralRhoCost::from_rho(&rho);
+    let td_cost = TdEnergyCost::new(trained.head.clone(), &goal);
+    let fresh = || { let mut e = TorqueLimitedPendulum::new(); e.reset(seed + 5200); e };
+    let e = fresh();
+    let oracle = oracle_plan(&e, 30, 64, seed);
+    out.push(("Oracle".to_string(), if oracle.success { 1.0 } else { 0.0 }));
+    for (label, cost) in [("L2", &l2 as &dyn RolloutCost), ("SpectralRho", &spec as &dyn RolloutCost), ("TD", &td_cost as &dyn RolloutCost)] {
+        let e = fresh();
+        let plan = cem_plan_cost(&e, &lifted, cost, 30, 24, 3, seed);
+        out.push((label.to_string(), if plan.success { 1.0 } else { 0.0 }));
+    }
+    out
+}
+
+/// SJ-6 T32 (requested T16): torque-limited swing-up (goal upright, max torque 0.6).
+pub fn task_t32(seeds: &[u64], transitions: usize) -> TaskResult {
+    let t0 = Instant::now();
+    let seeds = &seeds[..seeds.len().min(50)];
+    let mut results: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for row in parallel_seed_map(seeds, |seed| t32_seed(seed, transitions)) {
+        for (k, v) in row { results.entry(k).or_default().push(v); }
+    }
+    let mut metrics = Metrics::new();
+    for method in ["L2", "SpectralRho", "TD", "Oracle"] {
+        let vals = &results[method];
+        let (m, s) = mean_std(vals);
+        let (lo, hi) = bootstrap_ci(vals, 9500, 2000);
+        metrics.insert(format!("{}_success_mean", method), m);
+        metrics.insert(format!("{}_success_std", method), s);
+        metrics.insert(format!("{}_ci95_lo", method), lo);
+        metrics.insert(format!("{}_ci95_hi", method), hi);
+    }
+    let (rm, rs) = mean_std(&results["td_bellman_residual"]);
+    metrics.insert("td_bellman_residual".into(), rm);
+    metrics.insert("td_bellman_residual_std".into(), rs);
+    let td = &results["TD"];
+    let l2 = &results["L2"];
+    let diff = td.iter().sum::<f32>() / td.len().max(1) as f32 - l2.iter().sum::<f32>() / l2.len().max(1) as f32;
+    let p = welch_p(td, l2);
+    let nonoverlap = metrics["L2_ci95_hi"] < metrics["TD_ci95_lo"];
+    metrics.insert("TD_minus_L2".into(), diff);
+    metrics.insert("TD_welch_p".into(), p);
+    metrics.insert("TD_ci_nonoverlap".into(), if nonoverlap { 1.0 } else { 0.0 });
+    let gate = diff >= 0.15 && nonoverlap && p < 0.05;
+    metrics.insert("sj6_gate_pass".into(), if gate { 1.0 } else { 0.0 });
+    metrics.insert("n_seeds".into(), seeds.len() as f32);
+    let mut md = BTreeMap::new();
+    md.insert("env".into(), "TorqueLimitedPendulum goal=upright, max_torque=0.3".into());
+    md.insert("evaluation".into(), "true environment rollout".into());
+    md.insert("success_metric".into(), TRUE_SUCCESS_METRIC.into());
+    md.insert("horizon".into(), "30".into());
+    md.insert("budget".into(), "24x3".into());
+    md.insert("seed_count".into(), seeds.len().to_string());
+    md.insert("t16_torque_limited".into(), "L2/SpectralRho/TD/Oracle; swing-up with max torque 0.3".into());
+    TaskResult { name: "T32".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// Run all benchmark tasks with a uniform seed set.
 pub fn run_all(smoke: bool) -> Vec<TaskResult> {
     let seeds: Vec<u64> = if smoke { vec![0, 1] } else { (0..100).collect() };
@@ -1591,6 +1819,8 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t28(&seeds, 16, if smoke { 1 } else { 4 }),
         task_t29(&seeds, 16, if smoke { 1 } else { 12 }),
         task_t30(&seeds, 32, if smoke { 1 } else { 8 }),
+        task_t31(&seeds, trans),
+        task_t32(&seeds, trans),
     ];
     out
 }

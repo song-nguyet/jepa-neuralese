@@ -231,3 +231,103 @@ fn transfer_envs_are_deterministic_and_bounded() {
     check(MountainCar::new(), MountainCar::new(), 0.8, 100);
     check(PixelCartPole::new(), PixelCartPole::new(), 0.2, 40);
 }
+
+#[test]
+fn td_energy_head_adamw_updates_leaves() {
+    use jepa_core::autodiff::{expectile_td, Var};
+    use jepa_core::optim::AdamW;
+    use jepa_world::TdEnergyHead;
+
+    let mut head = TdEnergyHead::new(10, 7);
+    let before = head.online.l1.w.value();
+    let target_before = head.target.w1.clone();
+    let z = Tensor::from_vec(1, 10, (0..10).map(|i| 0.1 * i as f32 - 0.3).collect());
+    let zg = Tensor::from_vec(1, 10, vec![0.0; 10]);
+    let v = head.value_var(&z, &zg);
+    let y = Var::new(Tensor::from_vec(1, 1, vec![-1.0]));
+    let loss = expectile_td(&v, &y, 0.75);
+    loss.backward();
+    let mut params = head.online_params();
+    assert!(params.iter().any(|p| p.grad().is_some()));
+    let mut opt = AdamW::new(1e-2, 1e-4);
+    opt.step(&mut params);
+    let after = head.online.l1.w.value();
+    let changed = before.data.iter().zip(&after.data).filter(|(a, b)| a.to_bits() != b.to_bits()).count();
+    assert!(changed > 0, "AdamW must update online leaves through shared Rc handles");
+    assert_eq!(head.target.w1.data, target_before.data, "target waits for EMA/hard sync");
+    head.polyak_update(0.01);
+    assert_ne!(head.target.w1.data[0].to_bits(), target_before.data[0].to_bits());
+}
+
+#[test]
+fn td_energy_head_golden_bit_determinism() {
+    use jepa_core::tensor::Tensor;
+    use jepa_world::envs::ObservablePendulum;
+    use jepa_world::models::{collect_transitions, LiftedModel};
+    use jepa_world::{train_td_head, TdConfig};
+
+    let env = ObservablePendulum::new();
+    let traj = collect_transitions(&env, 5, 60);
+    let lifted = LiftedModel::fit(&traj, 3);
+    let cfg = TdConfig { steps: 4, batch: 8, ..TdConfig::default() };
+    let a = train_td_head(&traj, &lifted, &env.goal(), 11, &cfg);
+    let b = train_td_head(&traj, &lifted, &env.goal(), 11, &cfg);
+    let wa = a.head.online.l1.w.value();
+    let wb = b.head.online.l1.w.value();
+    assert_eq!(wa.data.len(), wb.data.len());
+    for (x, y) in wa.data.iter().zip(&wb.data) {
+        assert_eq!(x.to_bits(), y.to_bits(), "golden bit determinism violated");
+    }
+    assert_eq!(a.bellman_residual.to_bits(), b.bellman_residual.to_bits());
+    let z = Tensor::from_vec(1, 10, vec![0.1; 10]);
+    let zg = Tensor::from_vec(1, 10, vec![0.0; 10]);
+    assert_eq!(a.head.energy_tensor(&z, &zg).to_bits(), b.head.energy_tensor(&z, &zg).to_bits());
+}
+
+#[test]
+fn td_energy_zero_at_goal_sanity() {
+    use jepa_core::tensor::Tensor;
+    use jepa_world::TdEnergyHead;
+
+    let head = TdEnergyHead::new(10, 3);
+    let zg = Tensor::from_vec(1, 10, vec![0.2, -0.4, 0.5, 0.1, 0.0, 0.3, -0.2, 0.6, 0.1, 1.0]);
+    let z = Tensor::from_vec(1, 10, vec![0.7, -0.1, 0.2, -0.5, 0.4, 0.0, 0.3, -0.6, 0.2, 1.0]);
+    assert_eq!(head.energy_tensor(&zg, &zg), 0.0, "F(z_g,z_g) must be exactly zero");
+    assert_eq!(head.target_energy_tensor(&zg, &zg), 0.0, "target F(z_g,z_g) must be exactly zero");
+    let f = head.energy_tensor(&z, &zg);
+    assert!(f.is_finite() && f >= 0.0, "energy must be non-negative");
+    let v = head.value_var(&z, &zg).value();
+    assert!(v.data.iter().all(|x| *x <= 0.0), "V = -F must satisfy V <= 0");
+    let vg = head.value_var(&zg, &zg).value();
+    assert_eq!(vg.data[0], 0.0, "V(z_g,z_g) must be zero");
+}
+
+#[test]
+fn td_cem_success_requires_reaching_the_simulated_goal() {
+    use jepa_world::cost::TdEnergyCost;
+    use jepa_world::envs::{Env, ObservablePendulum};
+    use jepa_world::models::{collect_transitions, LiftedModel, Model};
+    use jepa_world::cost::cem_plan_cost;
+    use jepa_world::TdEnergyHead;
+
+    struct GoalModel(Vec<f32>);
+    impl Model for GoalModel {
+        fn predict(&self, _obs: &Tensor, _action: f32) -> Tensor {
+            Tensor::from_rows(&[&self.0])
+        }
+    }
+    let env = ObservablePendulum::new();
+    let goal = env.goal();
+    let traj = collect_transitions(&env, 1, 40);
+    let lifted = LiftedModel::fit(&traj, 3);
+    let cfg = jepa_world::TdConfig { steps: 2, batch: 4, ..Default::default() };
+    let trained = jepa_world::train_td_head(&traj, &lifted, &goal, 3, &cfg);
+    let cost = TdEnergyCost::new(trained.head, &goal);
+    let model = GoalModel(goal.clone());
+    let plan = cem_plan_cost(&env, &model, &cost, 1, 5, 1, 1);
+    assert_eq!(plan.final_cost, 0.0);
+    assert!(plan.predicted_success());
+    assert!(env.simulate(&plan.actions) >= 0.2);
+    assert!(!plan.success, "true success must be graded on the simulator");
+    let _ = TdEnergyHead::new(10, 0);
+}

@@ -24,8 +24,8 @@ class TestTelemetry(unittest.TestCase):
             )
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "24.0.0")
-        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30"})
+        self.assertEqual(self.d["schema_version"], "25.0.0")
+        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32"})
 
     def test_all_finite(self):
         for name, task in self.d["tasks"].items():
@@ -83,7 +83,7 @@ class TestTelemetry(unittest.TestCase):
             re.search(r'^version = "([^"]+)"', (root / "crates" / c / "Cargo.toml").read_text(), re.M).group(1)
             for c in ["jepa-core", "jepa-world", "jepa-bench", "jepa-cli"]
         }
-        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"24.0.0"})
+        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"25.0.0"})
 
     def test_t4b_metadata_matches_eb_config(self):
         meta = self.d["tasks"]["T4b"]["metadata"]
@@ -104,12 +104,12 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(raw.count('"version"'), 1, "duplicate version key in codemeta.json")
         self.assertEqual(raw.count('"description"'), 1, "duplicate description key in codemeta.json")
         cm = json.loads(raw)
-        self.assertEqual(cm["version"], "24.0.0")
-        self.assertEqual(cm.get("dateModified"), "2026-12-29")
+        self.assertEqual(cm["version"], "25.0.0")
+        self.assertEqual(cm.get("dateModified"), "2027-01-02")
         self.assertNotIn("1.0 oracle at 192x10", cm["description"])
         # zenodo: version and description must track the release.
         z = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
-        self.assertEqual(z["version"], "24.0.0")
+        self.assertEqual(z["version"], "25.0.0")
         self.assertIn("0.2", z["description"])
         self.assertNotIn("1.0 oracle at 192x10", z["description"])
 
@@ -206,8 +206,8 @@ class TestTelemetry(unittest.TestCase):
         required = {
             "schema_version", "source_schema_version", "telemetry_sha256", "seeds", "task_ids",
             "evidence_status", "claim_ledger_checks",
-            "SJ-1", "SJ-1b", "SJ-2", "SJ-3", "SJ-4", "SJ-5",
-            "sj4_bootstrap_ci", "sj1b_cca", "metric_isolation", "true_evaluation",
+            "SJ-1", "SJ-1b", "SJ-2", "SJ-3", "SJ-4", "SJ-5", "SJ-6",
+            "sj4_bootstrap_ci", "sj6_gate", "t31", "t32", "sj1b_cca", "metric_isolation", "true_evaluation",
             "budget_ablation", "planning_curve", "tasks",
         }
         self.assertTrue(required <= set(d), f"missing keys: {sorted(required - set(d))}")
@@ -232,6 +232,34 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual([p["open"] for p in curve["points"]], [0.41, 0.39, 0.38])
         self.assertEqual([p["mpc"] for p in curve["points"]], [0.52, 0.54, 0.55])
         self.assertEqual(curve["oracle_success_mean"], 1.0)
+
+
+    def test_sj6_telemetry_studio_and_wasm(self):
+        raw = load_telemetry(ROOT / "artifacts" / "telemetry.json")["tasks"]
+        self.assertIn("T31", raw)
+        self.assertIn("T32", raw)
+        t31, t32 = raw["T31"]["metrics"], raw["T32"]["metrics"]
+        for key in ["sj6_gate_pass", "sj6_best_delta_Hle8", "td_bellman_residual", "n_seeds"]:
+            self.assertIn(key, t31)
+        for key in ["L2_success_mean", "SpectralRho_success_mean", "TD_success_mean", "Oracle_success_mean",
+                    "TD_minus_L2", "TD_welch_p", "TD_ci_nonoverlap", "td_bellman_residual", "sj6_gate_pass"]:
+            self.assertIn(key, t32)
+        # Honest pre-registered gate: TD helps on T32 but does not meet all three criteria.
+        self.assertGreater(t32["TD_success_mean"], t32["L2_success_mean"])
+        self.assertEqual(t32["sj6_gate_pass"], 0.0)
+        self.assertLess(t32["TD_minus_L2"], 0.15)
+        self.assertEqual(t32["TD_ci_nonoverlap"], 0.0)
+        self.assertGreater(t32["TD_welch_p"], 0.05)
+        studio = json.loads((ROOT / "docs" / "studio_data.json").read_text(encoding="utf-8"))
+        self.assertEqual(studio["SJ-6"]["verdict"], "not_supported")
+        self.assertFalse(studio["sj6_gate"]["t32_torque_gate"])
+        html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="plan-cost"', html)
+        self.assertIn("TD (SJ-6)", html)
+        self.assertIn("td_energy_scratch", html)
+        wasm = (ROOT / "docs" / "jepa_studio.wasm").read_bytes()
+        self.assertIn(b"td_energy_scratch", wasm)
+        self.assertIn(b"td_input_ptr", wasm)
 
 
 if __name__ == "__main__":

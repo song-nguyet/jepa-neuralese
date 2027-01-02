@@ -43,6 +43,8 @@ PRETTY = {
     "T28": "Scaling study: full digits 1796 samples, wider encoder (T28)",
     "T29": "Controlled scaling: full digits with T27 encoder/budget (T29)",
     "T30": "Scaling with deeper encoder: full digits hidden64 depth2 (T30)",
+    "T31": "SJ-6 TD budget/horizon curve on (Noisy)Pendulum (T31)",
+    "T32": "SJ-6 torque-limited swing-up (T32)",
 }
 
 

@@ -3,6 +3,17 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v25.0.0] — 2027-01-02
+
+### Added
+- `jepa-world`: `energy_head.rs` implements a deterministic 2-hidden-layer goal-centred TD energy head (`3d -> 64 -> 64 -> 1`, ReLU, Polyak EMA or hard sync); `td_trainer.rs` adds frozen EDMD replay, HER goal relabeling, expectile TD loss (`kappa=0.75`, `gamma=0.98`) and optional ranking margin; `cost.rs` adds the `RolloutCost` trait with `L2GoalCost`, `SpectralRhoCost` and `TdEnergyCost`, plus `cem_plan_cost`.
+- `jepa-bench`: new falsifiable SJ-6 tasks **T31** (clean/noisy pendulum horizon budget curve, H=4/8/12, CEM 24x3) and **T32** (torque-limited swing-up, max torque 0.3, horizon 30), each with 50 deterministic seeds, 2000 bootstrap resamples and Welch tests.
+- Four regression tests: `td_energy_head_adamw_updates_leaves`, `td_energy_head_golden_bit_determinism`, `td_energy_zero_at_goal_sanity`, and `td_cem_success_requires_reaching_the_simulated_goal`.
+
+### Changed
+- Telemetry schema **25.0.0** with 33 tasks (T1-T32 + T4b); T31/T32 expose the TD budget curve, Bellman residual and gate metrics. The pre-registered gate is honestly unmet: T32 TD 0.90 vs L2 0.78 (+0.120), overlapping bootstrap CIs and Welch p=0.1005, so SJ-6 remains **not supported**.
+- `wasm/jepa_studio.c` exports the trained seed-0 TD weights and `td_energy_scratch`; `docs/index.html` adds the L2/TD planner toggle. Version metadata, paper tables, studio data, README, REPRO, CLAIMS and NEGATIVE_RESULTS are synchronized.
+
 ## [v18.0.0] — 2027-01-01
 
 ### Changed

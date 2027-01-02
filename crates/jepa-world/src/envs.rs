@@ -531,3 +531,87 @@ impl Env for TriplePendulum {
     fn obs_dim(&self) -> usize { 6 }
     fn action_range(&self) -> (f32, f32) { (-2.0, 2.0) }
 }
+
+/// Observable pendulum with deterministic sensor noise on all channels.
+#[derive(Clone)]
+pub struct NoisyObservablePendulum { inner: ObservablePendulum, noise_std: f32, step: u32 }
+impl Default for NoisyObservablePendulum { fn default() -> Self { Self::new(0.05) } }
+impl NoisyObservablePendulum {
+    pub fn new(noise_std: f32) -> Self { NoisyObservablePendulum { inner: ObservablePendulum::new(), noise_std, step: 0 } }
+    #[allow(clippy::excessive_precision)]
+    fn noise(&self, k: u32) -> f32 {
+        let x = ((self.step as f32 + 1.0) * (12.9898 + 2.3 * k as f32)).sin() * 43758.5453;
+        (x - x.floor()) * 2.0 - 1.0
+    }
+}
+impl Env for NoisyObservablePendulum {
+    fn reset(&mut self, seed: u64) { self.inner.reset(seed); self.step = 0; }
+    fn step(&mut self, action: f32) -> f32 { self.step += 1; self.inner.step(action) }
+    fn observe(&self) -> Tensor {
+        let o = self.inner.observe();
+        let s = self.noise_std;
+        Tensor::from_vec(1, 3, vec![
+            o.data[0] + s * self.noise(0),
+            o.data[1] + s * self.noise(1),
+            o.data[2] + s * self.noise(2),
+        ])
+    }
+    fn goal(&self) -> Vec<f32> { self.inner.goal() }
+    fn goal_dist(&self) -> f32 { self.inner.goal_dist() }
+    fn simulate(&self, actions: &[f32]) -> f32 { self.inner.simulate(actions) }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 { self.inner.horizon_cost(obs) }
+    fn obs_dim(&self) -> usize { 3 }
+    fn action_range(&self) -> (f32, f32) { self.inner.action_range() }
+}
+
+/// Torque-limited swing-up pendulum (goal upright at theta = pi).
+/// Gravity term `-0.5 sin(theta)` with max torque 0.3 makes direct inversion
+/// impossible from rest: energy must be pumped by swinging.
+#[derive(Clone)]
+pub struct TorqueLimitedPendulum { theta: f32, omega: f32, dt: f32, goal_theta: f32, max_torque: f32 }
+impl Default for TorqueLimitedPendulum { fn default() -> Self { Self::new() } }
+impl TorqueLimitedPendulum {
+    pub fn new() -> Self {
+        TorqueLimitedPendulum { theta: 0.0, omega: 0.0, dt: 0.1, goal_theta: std::f32::consts::PI, max_torque: 0.3 }
+    }
+    pub fn with_torque(max_torque: f32) -> Self {
+        let mut e = Self::new();
+        e.max_torque = max_torque;
+        e
+    }
+}
+impl Env for TorqueLimitedPendulum {
+    fn reset(&mut self, seed: u64) {
+        let mut rng = Pcg32::new(seed);
+        self.theta = -0.5 + rng.next_f32();
+        self.omega = -0.3 + 0.6 * rng.next_f32();
+    }
+    fn step(&mut self, action: f32) -> f32 {
+        let a = action.clamp(-self.max_torque, self.max_torque);
+        self.omega += (a - 0.5 * self.theta.sin()) * self.dt;
+        self.theta += self.omega * self.dt;
+        while self.theta > std::f32::consts::PI { self.theta -= 2.0 * std::f32::consts::PI; }
+        while self.theta < -std::f32::consts::PI { self.theta += 2.0 * std::f32::consts::PI; }
+        -self.goal_dist()
+    }
+    fn observe(&self) -> Tensor {
+        Tensor::from_vec(1, 3, vec![self.theta.sin(), self.theta.cos(), self.omega])
+    }
+    fn goal(&self) -> Vec<f32> { vec![self.goal_theta.sin(), self.goal_theta.cos(), 0.0] }
+    fn goal_dist(&self) -> f32 {
+        let d = (self.theta - self.goal_theta).sin();
+        d * d + 0.1 * self.omega * self.omega
+    }
+    fn simulate(&self, actions: &[f32]) -> f32 {
+        let mut e = self.clone();
+        for &a in actions { e.step(a); }
+        e.goal_dist()
+    }
+    fn horizon_cost(&self, obs: &Tensor) -> f32 {
+        let r = obs.row(0);
+        let g = self.goal();
+        (0..2).map(|i| (r[i] - g[i]) * (r[i] - g[i])).sum::<f32>() + 0.1 * r[2] * r[2]
+    }
+    fn obs_dim(&self) -> usize { 3 }
+    fn action_range(&self) -> (f32, f32) { (-self.max_torque, self.max_torque) }
+}

@@ -19,7 +19,7 @@ CLAIMS = ROOT / "CLAIMS.md"
 OUT = ROOT / "docs" / "studio_data.json"
 
 # Studio schema version.
-STUDIO_SCHEMA_VERSION = "24.0.0"
+STUDIO_SCHEMA_VERSION = "25.0.0"
 # As-of date of the latest external-reproduction record (NEGATIVE_RESULTS.md:123,
 # gap report G26); CLAIMS.md:38 records the earliest observation 2026-12-19.
 EVIDENCE_AS_OF = "2026-12-21"
@@ -33,6 +33,7 @@ VERDICTS = {
     "SJ-3": ("verified", "verified"),
     "SJ-4": ("refuted", "Bị bác bỏ (50 seed)"),
     "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning dưới oracle"),
+    "SJ-6": ("not_supported", "TD chưa đạt gate +0.15 trên 50 seed"),
 }
 VERDICT_MARKERS = {
     "SJ-1": "Mệnh đề đại số",
@@ -41,6 +42,7 @@ VERDICT_MARKERS = {
     "SJ-3": "Pendulum",
     "SJ-4": "Bị bác bỏ",
     "SJ-5": "không đạt oracle",
+    "SJ-6": "Không đạt gate",
 }
 EVIDENCE_REFS = {
     "SJ-1": ["tests/spectral.rs::sj1_*", "T4.analytic_rho", "T4.relative_error_mean"],
@@ -60,6 +62,9 @@ EVIDENCE_REFS = {
              "T18.Linear_success_mean", "T18.Spectral_success_mean",
              "T19.Linear_success_mean", "T19.Spectral_success_mean",
              "T20.Linear_success_mean", "T20.Oracle_success_mean", "T21.PixelLinear_success_mean", "T21.LatentPCA_success_mean", "T21.Oracle_success_mean"],
+    "SJ-6": ["T31.Pendulum_H4_TD_minus_L2", "T31.Pendulum_H8_TD_minus_L2", "T31.sj6_gate_pass",
+             "T32.TD_minus_L2", "T32.TD_welch_p", "T32.sj6_gate_pass",
+             "T31.td_bellman_residual", "T32.td_bellman_residual"],
 }
 
 
@@ -112,6 +117,7 @@ def build():
     t1, t2, t3, t4, t4b = (tasks[k]["metrics"] for k in ("T1", "T2", "T3", "T4", "T4b"))
     t9, t10 = tasks["T9"]["metrics"], tasks["T10"]["metrics"]
     t11, t12, t13, t14 = (tasks[k]["metrics"] for k in ("T11", "T12", "T13", "T14"))
+    t31, t32 = tasks["T31"]["metrics"], tasks["T32"]["metrics"]
 
     # Guard against stale verdicts in CLAIMS.md (AC-09 / design §10.4).
     for sid, marker in VERDICT_MARKERS.items():
@@ -148,7 +154,7 @@ def build():
             "limits": rows[sid]["limits"],
         }
 
-    sj1, sj1b, sj2, sj3, sj4, sj5 = (sj(s) for s in VERDICTS)
+    sj1, sj1b, sj2, sj3, sj4, sj5, sj6 = (sj(s) for s in VERDICTS)
 
     sj1["sj1_algebraic_tolerance"] = sj1_tol
 
@@ -245,6 +251,26 @@ def build():
         ],
     })
 
+    sj6_gate = {
+        "t31_budget_curve_gate": metric(t31, "sj6_gate_pass") > 0.5,
+        "t31_best_delta_Hle8": metric(t31, "sj6_best_delta_Hle8"),
+        "t31_min_welch_p_Hle8": metric(t31, "sj6_min_welch_p_Hle8"),
+        "t32_torque_gate": metric(t32, "sj6_gate_pass") > 0.5,
+        "t32_td_minus_l2": metric(t32, "TD_minus_L2"),
+        "t32_td_welch_p": metric(t32, "TD_welch_p"),
+        "t32_td_ci95_lo": metric(t32, "TD_ci95_lo"),
+        "t32_td_ci95_hi": metric(t32, "TD_ci95_hi"),
+        "t32_l2_ci95_lo": metric(t32, "L2_ci95_lo"),
+        "t32_l2_ci95_hi": metric(t32, "L2_ci95_hi"),
+        "td_bellman_residual": metric(t32, "td_bellman_residual"),
+        "n_seeds": metric(t32, "n_seeds"),
+        "n_bootstrap_resamples": resamples,
+        "gate_threshold_delta": 0.15,
+        "gate_alpha": 0.05,
+        "limits": rows["SJ-6"]["limits"],
+    }
+    sj6.update(sj6_gate)
+
     metric_isolation = {
         "Uniform_success_mean": metric(t10, "Uniform_success_mean"),
         "Uniform_success_std": metric(t10, "Uniform_success_std"),
@@ -319,7 +345,7 @@ def build():
 
     checks = claim_ledger_checks(tasks)
     # Build alias maps for design spec §8 (same objects, no duplicated literals).
-    claims_by_id = {s["id"]: s for s in (sj1, sj1b, sj2, sj3, sj4, sj5)}
+    claims_by_id = {s["id"]: s for s in (sj1, sj1b, sj2, sj3, sj4, sj5, sj6)}
 
     return {
         "schema_version": STUDIO_SCHEMA_VERSION,
@@ -340,6 +366,7 @@ def build():
         "SJ-3": sj3,
         "SJ-4": sj4,
         "SJ-5": sj5,
+        "SJ-6": sj6,
         "sj4_bootstrap_ci": sj4_bootstrap_ci,
         "sj4_exploratory": sj4_exploratory,
         "sj1b_cca": sj1b_cca,
@@ -365,6 +392,9 @@ def build():
         "claims": claims_by_id,
         "t13": sj4_bootstrap_ci,
         "t14": planning_curve,
+        "sj6_gate": sj6_gate,
+        "t31": {k: tasks["T31"]["metrics"][k] for k in sorted(tasks["T31"]["metrics"])},
+        "t32": {k: tasks["T32"]["metrics"][k] for k in sorted(tasks["T32"]["metrics"])},
     }
 
 

@@ -2,8 +2,8 @@
 
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
-> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 8.0.0, file SHA
-> `017aeda0447e2892…`, metrics-only SHA `e52985105c5df992…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 25.0.0, file SHA
+> `6d1b6f3592baadcbd…`, metrics-only SHA `35c2519537454924…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -145,6 +145,23 @@ Full digits 1796 (80/20), encoder/budget giống T27 (hidden32, d16, 12 epochs, 
 ## 2j. T30 — scaling hiệu quả khi tăng capacity/depth (v24.0.0)
 
 Full digits 1796 (80/20), MLP hidden64 depth2 latent32, 8 epochs (100 seeds): learned **3.565** vs oracle **3.735** (gap **0.170**), eval probe **0.836**. Đây là gap tốt nhất trên full digits — vượt T27 subset 240 (gap 0.197), T28 (0.509) và T29 (0.484). Kết luận: scaling dữ liệu cần đi cùng capacity/depth phù hợp.
+
+---
+
+## 2k. SJ-6 TD energy head chưa đạt gate (v25.0.0)
+
+T32 dùng `TorqueLimitedPendulum` (max torque 0.3, goal upright, horizon 30), 50 seed tất định, CEM 24×3 trên frozen EDMD lift, chấm bằng môi trường thật:
+
+| Planner | True success |
+|---|---:|
+| L2 | 0.780 |
+| SpectralRho | 0.820 |
+| TD energy | **0.900** |
+| Oracle | 1.000 |
+
+TD tốt hơn L2 **+0.120**, nhưng gate pre-registered yêu cầu **≥ +0.15**, 95% bootstrap CI không chồng lấn (L2 [0.660,0.900], TD [0.820,0.980] vẫn chồng nhau) và Welch `p=0.1005 < 0.05` nên **SJ-6 không được ủng hộ**. Bellman residual trung bình của head T32 là 0.339; T31 trên (Noisy)Pendulum chỉ đạt delta tốt nhất H≤8 là +0.080.
+
+**Bài học:** TD/HER có tín hiệu đúng hướng trên swing-up khó, nhưng chưa đủ mạnh để vượt gate thống kê với 50 seed; không được lờ đi hai điều kiện CI/p khi chỉ nhìn mean.
 
 ---
 

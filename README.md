@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
 [![Live Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-38bdf8)](https://song-nguyet.github.io/jepa-neuralese/)
-[![Release](https://img.shields.io/badge/Release-v24.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v24.0.0)
+[![Release](https://img.shields.io/badge/Release-v25.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v25.0.0)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa)](LICENSE)
 
 > **Part of the Post-Language Scientific AI series (`@song-nguyet`).**
@@ -27,6 +27,8 @@ A **pocket, reproducible JEPA lab** with three layers:
 3. **Latent World Model Studio** — a forward-only WebAssembly playground with seven tabs: mask painter, training replay, canonical spectrum, planner playground, **video tube masking**, **claims & statistics**, and **planning curve**.
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
+
+**v25.0.0 TD energy head (SJ-6):** frozen EDMD lift feeds a 3d→64→64→1 goal-centred energy head (`F=-V≥0`, `F(z_g,z_g)=0`) trained with expectile TD, HER replay and Polyak EMA. T31/T32 use 50 deterministic seeds, 2000 bootstrap resamples and Welch tests. TD beats L2 on torque-limited swing-up (0.90 vs 0.78, Δ=+0.120) but fails the pre-registered gate because Δ<+0.15, CIs overlap and p=0.1005; the result is reported as **not supported**, not hidden. Studio exports the trained weights to WASM and adds an L2/TD toggle. Schema **25.0.0** (33 tasks).
 
 **v11.0.0 transfer suite T17–T20:** four new transfer tasks: DoublePendulum T17 (Linear = Spectral = Eigen 0.80, Oracle 0.85), Acrobot T18 (0.95, Oracle 1.0), MountainCar T19 (Linear/Spectral 0.25, Eigen 0.20, Random 0.10, Oracle 1.0), and PixelCartPole T20 planning from 4×4 images (learned 0.0, Oracle 0.95 — pixel-space negative result). Spectral never beats Linear. Telemetry schema **11.0.0** (21 tasks), file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
 
@@ -66,7 +68,7 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 **v3.0 scientific result:** T10 isolates the planning metric while holding the EDMD world model fixed. Uniform weights succeed in 0.2 of seeds; both SJ-5's `1−ρₖ` and precision `1/σₖ²` succeed in 0.4. A new proposition shows `ρₖ = 1 − c·σₖ² + o(σₖ²)`, so ρ-weighting is an inverse-uncertainty reweighting. SJ-5 is therefore **partially rehabilitated** as a metric principle, but still insufficient for full long-horizon planning (oracle 1.0). Earlier refutations were confounded by changing the model together with the metric. Schema `3.0.0`.
 
-**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v24.0.0` (schema `24.0.0`).
+**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v25.0.0` (schema `25.0.0`).
 
 **v1.8 addition:** the promised future-work test — EDMD lifted-space world models (`φ=[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`) instead of one-step linear models. Spectral-EDMD still ties plain lifted and MLP planners (0.2 vs oracle 1.0). SJ-5 is now refuted four ways. Schema `1.8.0`.
 
@@ -93,12 +95,13 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 | SJ-4 | Residual latent z aligns with low-ρ subspace | ❌ **refuted** on 50 seeds (angle 0.921, CI [0.805,1.037] vs null 0.904, beats null 46%) |
 | T1-ViT | I-JEPA patch-mask ViT | ❌ underperforms (20 seeds: probe 0.322 ± 0.060 ≈ chance, ER 1.172 ± 0.224; v7.0 5-seed: probe 0.296, ER 1.067 ± 0.031) |
 | SJ-5 | Spectral planner beats MLP-MPC at long horizon | ❌ **not supported** with true evaluation (20 seeds; T11–T20 across pendulum, CartPole, SpringMass, DoublePendulum, Acrobot, MountainCar, pixel CartPole — spectral never beats linear; pixel T20 learned 0.0 vs oracle 0.95); earlier metric wins were measurement artifacts |
+| SJ-6 | TD energy head beats L2 on long-horizon/torque-limited planning | ❌ **not supported by the gate** (50 seeds; T32 Δ=+0.120, p=0.1005, overlapping CIs; T31 best H≤8 Δ=+0.080). TD direction is positive but below +0.15 and not statistically significant |
 
 ## Quick start
 
 ```bash
-cargo test --release --offline                # 39 tests
-python3 -B -m unittest discover -s tests -v   # 16 tests
+cargo test --release --offline                # 43 tests
+python3 -B -m unittest discover -s tests -v   # 17 tests
 cargo run --release --bin jepa-cli -- verify-all artifacts
 ```
 
@@ -109,11 +112,12 @@ crates/jepa-core/      tensor, reverse-mode AD, layers, AdamW, masks,
                        objectives (L2/VICReg/SIGReg), diagnostics,
                        spectral (Jacobi/CCA/Koopman), eb (z inference),
                        encoders, data (sprite + video)
-crates/jepa-world/     pendulum env, linear/spectral models, CEM planners
-crates/jepa-bench/     T1–T14 (15 tasks incl. T4b) + telemetry tasks
-crates/jepa-cli/       verify-all -> artifacts/telemetry.json (schema 8.0.0)
-wasm/jepa_studio.c     forward-only kernels (PCG mask, tube, MLP, CEM)
-docs/index.html        Live Studio (7 tabs)
+crates/jepa-world/     pendulum/CartPole envs, linear/spectral/lifted models,
+                       CEM planners, TD energy head + rollout-cost trait
+crates/jepa-bench/     T1–T32 (33 tasks incl. T4b/T31/T32) + telemetry tasks
+crates/jepa-cli/       verify-all -> artifacts/telemetry.json (schema 25.0.0)
+wasm/jepa_studio.c     forward-only kernels (PCG mask, tube, MLP, CEM, TD energy)
+docs/index.html        Live Studio (7 tabs, L2/TD planner toggle)
 docs/theory.md         24-chapter field guide
 paper/                 LaTeX paper (Tectonic in CI)
 ```
@@ -122,10 +126,10 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 ## Giải thích chi tiết bằng tiếng Việt
 
-**JEPA-NEURALESE (`v24.0.0`, schema `24.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
+**JEPA-NEURALESE (`v25.0.0`, schema `25.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
 - **Học:** field guide 24 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman và các kiểm chứng T1–T14, mỗi chương có module và test tương ứng.
-- **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, **bác bỏ SJ-4** trên 50 seed ở `v8.1.3`/T13 (góc 0.921, CI [0.805, 1.037] vs null 0.904, thắng null 46%) và ở `v8.2.0`/T14 (pendulum gravity thật, 20 planning seeds) world model EDMD lifted + CEM open-loop đạt **0.45 → 0.45 → 0.40** ở `24×3 → 96×6 → 192×10`, MPC 0.65–0.70, oracle 1.0 — **chưa đạt oracle**; claim 1.0 cũ đã rút lại, trong khi metric riêng của **SJ-5 vẫn không được ủng hộ**. Ở `v8.0.0`, `Pcg32::next_gauss` bỏ phụ thuộc `libm`; dịch chuyển `T1-ViT` (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`) phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`). Lịch sử `v1.3`: sửa lỗi optimizer để encoder học thật; T1 (20 seeds) — **SimCLR thắng cả probe (0.854 vs JEPA 0.791, MAE 0.779) lẫn invariance (0.710 vs 0.703)**.
+- **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, **bác bỏ SJ-4** trên 50 seed ở `v8.1.3`/T13 (góc 0.921, CI [0.805, 1.037] vs null 0.904, thắng null 46%) và ở `v8.2.0`/T14 (pendulum gravity thật, 20 planning seeds) world model EDMD lifted + CEM open-loop đạt **0.45 → 0.45 → 0.40** ở `24×3 → 96×6 → 192×10`, MPC 0.65–0.70, oracle 1.0 — **chưa đạt oracle**; claim 1.0 cũ đã rút lại, trong khi metric riêng của **SJ-5 vẫn không được ủng hộ**. Ở `v25.0.0`, SJ-6 thêm TD energy head trên frozen EDMD lift: T32 đạt 0.90 so với L2 0.78 nhưng Δ=+0.120, CI chồng lấn và `p=0.1005`, nên gate +0.15 **không đạt** và tuyên bố vẫn trung thực là chưa được ủng hộ. Ở `v8.0.0`, `Pcg32::next_gauss` bỏ phụ thuộc `libm`; dịch chuyển `T1-ViT` (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`) phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`). Lịch sử `v1.3`: sửa lỗi optimizer để encoder học thật; T1 (20 seeds) — **SimCLR thắng cả probe (0.854 vs JEPA 0.791, MAE 0.779) lẫn invariance (0.710 vs 0.703)**.
 - **Ứng dụng:** studio WASM 7 tab chạy trên điện thoại: vẽ mặt nạ, xem lại đường huấn luyện, phổ canonical, kéo mục tiêu cho planner CEM, tube masking video, bảng tuyên bố/thống kê (Claims), và đường cong ngân sách lập kế hoạch (Curve).
 
 **Lịch sử `v1.1`:** thêm T3 (video 3 khung, tube mask) và EB-JEPA đầy đủ — `z` được **inference** bằng 16 bước gradient descent thật trên năng lượng, không còn là stub. Khi đó SJ-4 báo cáo không kết luận được (góc 0.571 ± 0.475 rad, phương sai lớn); kết luận này đã được rút lại ở `v6.0.0`/T13 sau kiểm định 50 seed (SJ-4 **bị bác bỏ**).
