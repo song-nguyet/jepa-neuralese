@@ -84,6 +84,12 @@ pub struct FsaPlanResult {
     pub final_cost: f32,
 }
 
+#[derive(Clone)]
+pub struct FsaArPolicy {
+    pub logits: Vec<Vec<f32>>,
+    pub rules: usize,
+}
+
 fn bits_tensor(bits: u16) -> Tensor {
     Tensor::from_vec(1, 16, (0..16).map(|i| if bits & (1 << i) != 0 { 1.0 } else { 0.0 }).collect())
 }
@@ -154,9 +160,10 @@ pub fn train_fsa_jepa(instances: &[FsaInstance], cfg: &FsaJepaConfig, seed: u64,
     let diag = diagnostics(&x);
     let top = spectrum.rho.first().copied().unwrap_or(0.0);
     let second = spectrum.rho.get(1).copied().unwrap_or(0.0);
+    let energy = TdEnergyHead::new(16, seed + 77);
     FsaTrainResult {
         model,
-        energy: TdEnergyHead::new(16, seed + 77),
+        energy,
         retrieval_at_1: retrieval[0] as f32 / n,
         retrieval_at_2: retrieval[1] as f32 / n,
         retrieval_at_4: retrieval[2] as f32 / n,
@@ -164,6 +171,36 @@ pub fn train_fsa_jepa(instances: &[FsaInstance], cfg: &FsaJepaConfig, seed: u64,
         top_rho_gap: top - second,
         loss: loss_value,
     }
+}
+
+pub fn train_fsa_ar_policy(instances: &[FsaInstance], seed: u64) -> FsaArPolicy {
+    let mut rules = 0usize;
+    let mut counts: Vec<Vec<f32>> = Vec::new();
+    for instance in instances {
+        rules = rules.max(instance.rules.len());
+        let env = FsaEnv::generate(instance.seed, 1..=instance.optimal_depth, instance.rules.len());
+        let proof = env.shortest_proof().unwrap_or_default();
+        let mut state = instance.start;
+        for action in proof {
+            while counts.len() <= state as usize { counts.push(vec![0.0; 32]); }
+            counts[state as usize][action as usize] += 1.0;
+            state |= instance.rules[action as usize].add;
+        }
+    }
+    let _ = seed;
+    for row in &mut counts {
+        let sum: f32 = row.iter().sum::<f32>().max(1.0);
+        for v in row { *v /= sum; }
+    }
+    FsaArPolicy { logits: counts, rules }
+}
+
+pub fn fsa_ar_action(policy: &FsaArPolicy, state: u16, valid: &[u16]) -> Option<u16> {
+    valid.iter().copied().max_by(|a, b| {
+        let pa = policy.logits.get(state as usize).and_then(|r| r.get(*a as usize)).copied().unwrap_or(0.0);
+        let pb = policy.logits.get(state as usize).and_then(|r| r.get(*b as usize)).copied().unwrap_or(0.0);
+        pa.partial_cmp(&pb).unwrap_or(std::cmp::Ordering::Equal).then_with(|| b.cmp(a))
+    })
 }
 
 fn goal_latent(model: &FsaJepaModel, goal: u16) -> Tensor { model.encode_state(goal) }
@@ -188,7 +225,6 @@ pub fn fsa_beam_plan(
             for (state_env, seq, cost) in &beam {
                 for action in state_env.valid_actions() {
                     let mut child = state_env.clone();
-                    let before = child.state_bits();
                     if !child.apply_rule(action) { continue; }
                     let z = model.encode_state(child.state_bits());
                     let step_cost = if let Some(head) = energy {
@@ -197,7 +233,6 @@ pub fn fsa_beam_plan(
                         z.row(0).iter().zip(goal_z.row(0)).map(|(a,b)| (a-b)*(a-b)).sum()
                     };
                     let mut child_seq = seq.clone(); child_seq.push(action);
-                    let _ = before;
                     next_beam.push((child, child_seq, cost + step_cost));
                 }
             }

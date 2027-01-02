@@ -3,6 +3,18 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v27.0.0] — 2027-01-02
+
+### Added
+- Deterministic 16-bit FSA deduction environment, exact shortest-proof verifier, action-conditioned JEPA/SIGReg trainer and TD-energy beam planner.
+- T33 spectral ablation and T34 OOD length generalization (depths 6–9, 50 seeds, 2,000 bootstrap resamples).
+
+### Results
+- SIGReg effective rank 5.96 vs no-SIGReg 5.96 (non-collapsed), but retrieval 0.065 vs 0.059; T34 TD energy 0.845 vs matched AR 1.000 (`Δ=-0.155`, `p=5.8e-9`) → **SJ-7 not supported**.
+
+### Changed
+- Telemetry schema **27.0.0** with 35 tasks; `wall_clock_ms` removed from JSON artifacts; paper tables, studio data, claims, negative results, REPRO and README synchronized.
+
 ## [v26.0.0] — 2027-01-02
 
 ### Added

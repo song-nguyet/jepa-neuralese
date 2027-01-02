@@ -34,8 +34,7 @@ pub fn telemetry_json(schema: &str, results: &[TaskResult]) -> String {
             if i + 1 < meta.len() { out.push(','); }
             out.push('\n');
         }
-        out.push_str("      },\n");
-        out.push_str(&format!("      \"wall_clock_ms\": {:.3}\n", r.wall_clock_ms));
+        out.push_str("      }\n");
         out.push_str("    }");
         if ti + 1 < results.len() { out.push(','); }
         out.push('\n');
@@ -74,6 +73,7 @@ pub fn claim_ledger_check(results: &[TaskResult]) -> BTreeMap<String, bool> {
         let m = get("T5", "MlpMpc_H25_success_mean").unwrap_or(1.0);
         s >= m
     });
+    checks.insert("sj7_spectral_noncollapse".into(), get("T33", "sj7_sigreg_rank_noncollapse").unwrap_or(0.0) > 0.5);
     checks.insert("all_finite".into(), results.iter().all(|r| r.metrics.values().all(|v| v.is_finite())));
     checks
 }

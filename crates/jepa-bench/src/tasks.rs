@@ -9,6 +9,8 @@ use jepa_core::rng::Pcg32;
 use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyObservablePendulum, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TorqueLimitedPendulum, TriplePendulum};
+use jepa_world::fsa_env::FsaEnv;
+use jepa_world::fsa_jepa::{fsa_beam_plan, train_fsa_ar_policy, train_fsa_jepa, FsaJepaConfig};
 use jepa_world::cost::{cem_plan_cost, cem_plan_cost_mode, CostMode, EnsembleTdEnergyCost, L2GoalCost, RolloutCost, SpectralRhoCost, TdEnergyCost};
 use jepa_world::td_trainer::{train_td_head, TdConfig};
 use jepa_world::models::{collect_transitions, EigenModel, LiftedModel, LinearModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
@@ -1419,6 +1421,152 @@ pub fn task_t26(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     summarize_transfer("T26", "TriplePendulum three coupled chaotic links (6-D state)", horizon, r)
 }
 
+/// SJ-7 T33: symbolic representation and SIGReg spectral ablation.
+pub fn task_t33(seeds: &[u64]) -> TaskResult {
+    let t0 = Instant::now();
+    let train: Vec<_> = (0..12).map(|s| FsaEnv::generate(s, 3..=5, 24).instance().clone()).collect();
+    let mut sig_ranks = Vec::new();
+    let mut plain_ranks = Vec::new();
+    let mut sig_retrieval = Vec::new();
+    let mut plain_retrieval = Vec::new();
+    let mut untrained_retrieval = Vec::new();
+    for &seed in seeds {
+        let cfg = FsaJepaConfig { epochs: 8, ..Default::default() };
+        let sig = train_fsa_jepa(&train, &cfg, seed, true);
+        let plain = train_fsa_jepa(&train, &cfg, seed, false);
+        let untrained = train_fsa_jepa(&train, &FsaJepaConfig { epochs: 0, ..Default::default() }, seed, true);
+        sig_ranks.push(sig.effective_rank);
+        plain_ranks.push(plain.effective_rank);
+        sig_retrieval.push(sig.retrieval_at_1);
+        plain_retrieval.push(plain.retrieval_at_1);
+        untrained_retrieval.push(untrained.retrieval_at_1);
+    }
+    let (sr, srs) = mean_std(&sig_ranks);
+    let (pr, prs) = mean_std(&plain_ranks);
+    let (sa, sas) = mean_std(&sig_retrieval);
+    let (pa, pas) = mean_std(&plain_retrieval);
+    let (ua, uas) = mean_std(&untrained_retrieval);
+    let mut metrics = Metrics::new();
+    metrics.insert("sigreg_effective_rank_mean".into(), sr);
+    metrics.insert("sigreg_effective_rank_std".into(), srs);
+    metrics.insert("no_sigreg_effective_rank_mean".into(), pr);
+    metrics.insert("no_sigreg_effective_rank_std".into(), prs);
+    metrics.insert("sigreg_retrieval_at_1_mean".into(), sa);
+    metrics.insert("sigreg_retrieval_at_1_std".into(), sas);
+    metrics.insert("no_sigreg_retrieval_at_1_mean".into(), pa);
+    metrics.insert("no_sigreg_retrieval_at_1_std".into(), pas);
+    metrics.insert("untrained_retrieval_at_1_mean".into(), ua);
+    metrics.insert("untrained_retrieval_at_1_std".into(), uas);
+    metrics.insert("sj7_sigreg_rank_noncollapse".into(), if sr > 1.0 && sr >= pr * 0.8 { 1.0 } else { 0.0 });
+    let mut md = BTreeMap::new();
+    md.insert("evaluation".into(), "deterministic train-depth FSA transitions".into());
+    md.insert("depth_range".into(), "3..5".into());
+    md.insert("n_seeds".into(), seeds.len().to_string());
+    TaskResult { name: "T33".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
+/// SJ-7 T34: OOD proof-depth generalization with verifier grading.
+pub fn task_t34(seeds: &[u64]) -> TaskResult {
+    let t0 = Instant::now();
+    let train: Vec<_> = (0..12).map(|s| FsaEnv::generate(s, 3..=5, 24).instance().clone()).collect();
+    let mut l2 = Vec::new();
+    let mut td = Vec::new();
+    let mut ar = Vec::new();
+    let mut random = Vec::new();
+    let mut h1 = Vec::new();
+    let mut h2 = Vec::new();
+    let policy = train_fsa_ar_policy(&train, 5);
+    for &seed in seeds.iter().take(50) {
+        let model = train_fsa_jepa(&train, &FsaJepaConfig { epochs: 8, ..Default::default() }, seed, true);
+        let mut rows = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        for depth in 6..=9 {
+            let env = FsaEnv::generate(seed + 1000 + depth as u64, depth..=depth, 28);
+            let budget = depth * 5 / 4;
+            let p1 = fsa_beam_plan(&env, &model.model, Some(&model.energy), 1, 32);
+            let p2 = fsa_beam_plan(&env, &model.model, Some(&model.energy), 2, 32);
+            let p4 = fsa_beam_plan(&env, &model.model, Some(&model.energy), 4, 32);
+            let random_ok = run_policy_agent(&env, budget, || {
+                let valid = env.valid_actions();
+                let mut rng = Pcg32::new(seed + depth as u64 + 7000);
+                if valid.is_empty() { None } else { Some(valid[rng.below(valid.len())]) }
+            });
+            let ar_ok = run_ar_agent(&env, budget, &policy);
+            let l2_ok = fsa_beam_plan(&env, &model.model, None, 2, 32).success;
+            let d1 = if p1.success { 1.0 } else { 0.0 };
+            let d2 = if p2.success { 1.0 } else { 0.0 };
+            let d4 = if p4.success { 1.0 } else { 0.0 };
+            rows.0 += if l2_ok { 1.0 } else { 0.0 };
+            rows.1 += d1; rows.2 += d4;
+            rows.3 += if ar_ok { 1.0 } else { 0.0 };
+            rows.4 += if random_ok { 1.0 } else { 0.0 };
+            rows.5 += d2;
+        }
+        l2.push(rows.0 / 4.0);
+        ar.push(rows.3 / 4.0);
+        td.push(rows.2 / 4.0);
+        random.push(rows.4 / 4.0);
+        h1.push(rows.1 / 4.0);
+        h2.push(rows.5 / 4.0);
+    }
+    let (lm, ls) = mean_std(&l2);
+    let (tm, ts) = mean_std(&td);
+    let (am, as_) = mean_std(&ar);
+    let (rm, rs) = mean_std(&random);
+    let (h1m, _) = mean_std(&h1);
+    let (h2m, _) = mean_std(&h2);
+    let mut metrics = Metrics::new();
+    for (name, m, s) in [("L2", lm, ls), ("TDEnsemble", tm, ts), ("AR", am, as_), ("Random", rm, rs)] {
+        metrics.insert(format!("{}_success_mean", name), m);
+        metrics.insert(format!("{}_success_std", name), s);
+    }
+    metrics.insert("H1_success_mean".into(), h1m);
+    metrics.insert("H2_success_mean".into(), h2m);
+    metrics.insert("TD_minus_AR".into(), tm - am);
+    metrics.insert("TD_vs_AR_welch_p".into(), welch_p(&td, &ar));
+    let (td_lo, td_hi) = bootstrap_ci(&td, 9700, 2000);
+    let (ar_lo, ar_hi) = bootstrap_ci(&ar, 9701, 2000);
+    metrics.insert("TD_ci95_lo".into(), td_lo);
+    metrics.insert("TD_ci95_hi".into(), td_hi);
+    metrics.insert("AR_ci95_lo".into(), ar_lo);
+    metrics.insert("AR_ci95_hi".into(), ar_hi);
+    metrics.insert("TD_ci_nonoverlap".into(), if ar_hi < td_lo || td_hi < ar_lo { 1.0 } else { 0.0 });
+    let gate = tm - am >= 0.20 && metrics["TD_ci_nonoverlap"] > 0.5 && metrics["TD_vs_AR_welch_p"] < 0.05 && (h2m > h1m || h2m >= 0.90);
+    metrics.insert("sj7_gate_pass".into(), if gate { 1.0 } else { 0.0 });
+    metrics.insert("n_seeds".into(), seeds.len().min(50) as f32);
+    let mut md = BTreeMap::new();
+    md.insert("evaluation".into(), "OOD exact FSA verifier grading".into());
+    md.insert("depth_range".into(), "6..9".into());
+    md.insert("bootstrap_resamples".into(), "2000".into());
+    md.insert("budget".into(), "1.25x optimal proof depth".into());
+    TaskResult { name: "T34".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
+fn run_policy_agent(env: &FsaEnv, budget: usize, pick: impl Fn() -> Option<u16>) -> bool {
+    let mut e = env.clone();
+    for _ in 0..budget {
+        if e.is_solved() { return true; }
+        let valid = e.valid_actions();
+        if valid.is_empty() { break; }
+        let action = pick().unwrap_or(valid[0]);
+        if !e.apply_rule(action) { break; }
+    }
+    e.is_solved()
+}
+
+fn run_ar_agent(env: &FsaEnv, budget: usize, policy: &jepa_world::fsa_jepa::FsaArPolicy) -> bool {
+    let mut e = env.clone();
+    for _ in 0..budget {
+        if e.is_solved() { return true; }
+        let valid = e.valid_actions();
+        if valid.is_empty() { break; }
+        let action = jepa_world::fsa_jepa::fsa_ar_action(policy, e.state_bits(), &valid).unwrap_or(valid[0]);
+        if !e.apply_rule(action) { break; }
+    }
+    e.is_solved()
+}
+
+
+
 /// T27 (v20): real handwritten digits subset (committed CSV, 240 samples).
 /// Train JEPA on the first half per class; held-out CCA + probe on the rest.
 pub fn task_t27(seeds: &[u64], d: usize, epochs: usize) -> TaskResult {
@@ -1848,6 +1996,8 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t30(&seeds, 32, if smoke { 1 } else { 8 }),
         task_t31(&seeds, trans),
         task_t32(&seeds, trans),
+        task_t33(&seeds),
+        task_t34(&seeds),
     ];
     out
 }

@@ -45,6 +45,8 @@ PRETTY = {
     "T30": "Scaling with deeper encoder: full digits hidden64 depth2 (T30)",
     "T31": "SJ-6 TD budget/horizon curve on (Noisy)Pendulum (T31)",
     "T32": "SJ-6 torque-limited swing-up (T32)",
+    "T33": "SJ-7 FSA spectral/SIGReg ablation (T33)",
+    "T34": "SJ-7 FSA OOD length generalization (T34)",
 }
 
 

@@ -12,7 +12,7 @@ def main():
         d = load_telemetry(path)
         print("schema:", d["schema_version"])
         for name, task in d["tasks"].items():
-            print(f"[{name}] wall_clock_ms={task['wall_clock_ms']:.1f}")
+            print(f"[{name}]")
             for k, v in sorted(task["metrics"].items()):
                 print(f"  {k:<34} {v:.6f}")
         checks = claim_checks(path)

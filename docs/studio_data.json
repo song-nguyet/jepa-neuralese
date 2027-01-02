@@ -1,7 +1,7 @@
 {
-  "schema_version": "26.0.0",
-  "source_schema_version": "26.0.0",
-  "telemetry_sha256": "137b2e19e054bf62b974bae10739d1fceffdf27f71ceaa85f6c40725e17f0a02",
+  "schema_version": "27.0.0",
+  "source_schema_version": "27.0.0",
+  "telemetry_sha256": "0ec5fb7e0bfa929aec9f9bcef8bee695eb22334c3aa629440e6dc3de3d6b00a4",
   "seeds": [
     0,
     1,
@@ -137,7 +137,9 @@
     "T29",
     "T30",
     "T31",
-    "T32"
+    "T32",
+    "T33",
+    "T34"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -152,6 +154,7 @@
     "T4.sj3_gate": true,
     "T5.oracle_better_than_random": true,
     "T5.spectral_not_below_mlp": true,
+    "sj7_spectral_noncollapse": true,
     "all_finite": true
   },
   "SJ-1": {
@@ -350,6 +353,37 @@
     "n_seeds": 50,
     "n_bootstrap_resamples": 2000,
     "gate_threshold_delta": 0.15,
+    "gate_alpha": 0.05
+  },
+  "SJ-7": {
+    "id": "SJ-7",
+    "verdict": "not_supported",
+    "status": "OOD FSA TD 0.845 vs AR 1.00; SIGReg rank 5.96",
+    "label": "OOD FSA TD 0.845 vs AR 1.00; SIGReg rank 5.96",
+    "claim": "Action-conditioned FSA JEPA + SIGReg + TD energy generalizes to longer deduction chains",
+    "evidence": "T33.sigreg_effective_rank_mean=5.962, T33.no_sigreg_effective_rank_mean=5.962, T33.untrained_retrieval_at_1_mean=0.073, T34.TDEnsemble_success_mean=0.845, T34.AR_success_mean=1.000, T34.TD_minus_AR=-0.155, T34.TD_vs_AR_welch_p=0.0000, T34.sj7_gate_pass=0",
+    "evidence_refs": [
+      "T33.sj7_sigreg_rank_noncollapse",
+      "T33.sigreg_effective_rank_mean",
+      "T34.TDEnsemble_success_mean",
+      "T34.AR_success_mean",
+      "T34.TD_minus_AR",
+      "T34.TD_vs_AR_welch_p",
+      "T34.sj7_gate_pass"
+    ],
+    "limits": "Không đạt gate: SIGReg giữ effective rank 5.96 (không collapse) nhưng retrieval chỉ 0.065–0.073, và TD-energy 0.845 < AR 1.000 (Δ=-0.155, p<1e-8); H2 0.540 > H1 0.415 nhưng không có lợi thế AR; SJ-7 not supported trên OOD depths 6..9, 50 seed",
+    "t33_sigreg_rank_noncollapse": true,
+    "t33_sigreg_effective_rank_mean": 5.9619927,
+    "t33_no_sigreg_effective_rank_mean": 5.9619927,
+    "t33_untrained_retrieval_at_1_mean": 0.07275864,
+    "t34_td_success_mean": 0.845,
+    "t34_ar_success_mean": 1,
+    "t34_td_minus_ar": -0.15499997,
+    "t34_td_vs_ar_welch_p": 5.8160907e-09,
+    "t34_td_ci_nonoverlap": 1,
+    "t34_h1_success_mean": 0.415,
+    "t34_h2_success_mean": 0.54,
+    "gate_threshold_delta": 0.2,
     "gate_alpha": 0.05
   },
   "sj4_bootstrap_ci": {
@@ -1356,15 +1390,64 @@
         "success_metric": "True environment rollout cost (<0.2)",
         "t16_torque_limited": "L2/SpectralRho/TD/TDEnsemble/Oracle; swing-up with max torque 0.3"
       }
+    },
+    "T33": {
+      "metrics": {
+        "no_sigreg_effective_rank_mean": 5.9619927,
+        "no_sigreg_effective_rank_std": 0.5980376,
+        "no_sigreg_retrieval_at_1_mean": 0.058620706,
+        "no_sigreg_retrieval_at_1_std": 0.049371794,
+        "sigreg_effective_rank_mean": 5.9619927,
+        "sigreg_effective_rank_std": 0.5980376,
+        "sigreg_retrieval_at_1_mean": 0.06517241,
+        "sigreg_retrieval_at_1_std": 0.054933768,
+        "sj7_sigreg_rank_noncollapse": 1,
+        "untrained_retrieval_at_1_mean": 0.07275864,
+        "untrained_retrieval_at_1_std": 0.06010198
+      },
+      "metadata": {
+        "depth_range": "3..5",
+        "evaluation": "deterministic train-depth FSA transitions",
+        "n_seeds": "100"
+      }
+    },
+    "T34": {
+      "metrics": {
+        "AR_ci95_hi": 1,
+        "AR_ci95_lo": 1,
+        "AR_success_mean": 1,
+        "AR_success_std": 0,
+        "H1_success_mean": 0.415,
+        "H2_success_mean": 0.54,
+        "L2_success_mean": 0.86,
+        "L2_success_std": 0.20099753,
+        "Random_success_mean": 0,
+        "Random_success_std": 0,
+        "TDEnsemble_success_mean": 0.845,
+        "TDEnsemble_success_std": 0.1863464,
+        "TD_ci95_hi": 0.895,
+        "TD_ci95_lo": 0.795,
+        "TD_ci_nonoverlap": 1,
+        "TD_minus_AR": -0.15499997,
+        "TD_vs_AR_welch_p": 5.8160907e-09,
+        "n_seeds": 50,
+        "sj7_gate_pass": 0
+      },
+      "metadata": {
+        "bootstrap_resamples": "2000",
+        "budget": "1.25x optimal proof depth",
+        "depth_range": "6..9",
+        "evaluation": "OOD exact FSA verifier grading"
+      }
     }
   },
   "meta": {
-    "schema_version": "26.0.0",
-    "telemetry_sha256": "137b2e19e054bf62b974bae10739d1fceffdf27f71ceaa85f6c40725e17f0a02",
+    "schema_version": "27.0.0",
+    "telemetry_sha256": "0ec5fb7e0bfa929aec9f9bcef8bee695eb22334c3aa629440e6dc3de3d6b00a4",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
-    "verify_all_gates": 7,
-    "n_tasks": 33
+    "verify_all_gates": 8,
+    "n_tasks": 35
   },
   "claims": {
     "SJ-1": {
@@ -1564,6 +1647,37 @@
       "n_bootstrap_resamples": 2000,
       "gate_threshold_delta": 0.15,
       "gate_alpha": 0.05
+    },
+    "SJ-7": {
+      "id": "SJ-7",
+      "verdict": "not_supported",
+      "status": "OOD FSA TD 0.845 vs AR 1.00; SIGReg rank 5.96",
+      "label": "OOD FSA TD 0.845 vs AR 1.00; SIGReg rank 5.96",
+      "claim": "Action-conditioned FSA JEPA + SIGReg + TD energy generalizes to longer deduction chains",
+      "evidence": "T33.sigreg_effective_rank_mean=5.962, T33.no_sigreg_effective_rank_mean=5.962, T33.untrained_retrieval_at_1_mean=0.073, T34.TDEnsemble_success_mean=0.845, T34.AR_success_mean=1.000, T34.TD_minus_AR=-0.155, T34.TD_vs_AR_welch_p=0.0000, T34.sj7_gate_pass=0",
+      "evidence_refs": [
+        "T33.sj7_sigreg_rank_noncollapse",
+        "T33.sigreg_effective_rank_mean",
+        "T34.TDEnsemble_success_mean",
+        "T34.AR_success_mean",
+        "T34.TD_minus_AR",
+        "T34.TD_vs_AR_welch_p",
+        "T34.sj7_gate_pass"
+      ],
+      "limits": "Không đạt gate: SIGReg giữ effective rank 5.96 (không collapse) nhưng retrieval chỉ 0.065–0.073, và TD-energy 0.845 < AR 1.000 (Δ=-0.155, p<1e-8); H2 0.540 > H1 0.415 nhưng không có lợi thế AR; SJ-7 not supported trên OOD depths 6..9, 50 seed",
+      "t33_sigreg_rank_noncollapse": true,
+      "t33_sigreg_effective_rank_mean": 5.9619927,
+      "t33_no_sigreg_effective_rank_mean": 5.9619927,
+      "t33_untrained_retrieval_at_1_mean": 0.07275864,
+      "t34_td_success_mean": 0.845,
+      "t34_ar_success_mean": 1,
+      "t34_td_minus_ar": -0.15499997,
+      "t34_td_vs_ar_welch_p": 5.8160907e-09,
+      "t34_td_ci_nonoverlap": 1,
+      "t34_h1_success_mean": 0.415,
+      "t34_h2_success_mean": 0.54,
+      "gate_threshold_delta": 0.2,
+      "gate_alpha": 0.05
     }
   },
   "t13": {
@@ -1698,6 +1812,56 @@
     "gate_threshold_delta": 0.15,
     "gate_alpha": 0.05,
     "limits": "Không đạt gate (+0.15 true success, CI không chồng lấn, p<0.05) trên 50 seed; ensemble cải thiện so với single-head nhưng chưa đủ hai điều kiện delta/CI nên chưa được tuyên bố supported"
+  },
+  "sj7_gate": {
+    "t33_sigreg_rank_noncollapse": true,
+    "t33_sigreg_effective_rank_mean": 5.9619927,
+    "t33_no_sigreg_effective_rank_mean": 5.9619927,
+    "t33_untrained_retrieval_at_1_mean": 0.07275864,
+    "t34_td_success_mean": 0.845,
+    "t34_ar_success_mean": 1,
+    "t34_td_minus_ar": -0.15499997,
+    "t34_td_vs_ar_welch_p": 5.8160907e-09,
+    "t34_td_ci_nonoverlap": 1,
+    "t34_h1_success_mean": 0.415,
+    "t34_h2_success_mean": 0.54,
+    "gate_threshold_delta": 0.2,
+    "gate_alpha": 0.05,
+    "limits": "Không đạt gate: SIGReg giữ effective rank 5.96 (không collapse) nhưng retrieval chỉ 0.065–0.073, và TD-energy 0.845 < AR 1.000 (Δ=-0.155, p<1e-8); H2 0.540 > H1 0.415 nhưng không có lợi thế AR; SJ-7 not supported trên OOD depths 6..9, 50 seed"
+  },
+  "t33": {
+    "no_sigreg_effective_rank_mean": 5.9619927,
+    "no_sigreg_effective_rank_std": 0.5980376,
+    "no_sigreg_retrieval_at_1_mean": 0.058620706,
+    "no_sigreg_retrieval_at_1_std": 0.049371794,
+    "sigreg_effective_rank_mean": 5.9619927,
+    "sigreg_effective_rank_std": 0.5980376,
+    "sigreg_retrieval_at_1_mean": 0.06517241,
+    "sigreg_retrieval_at_1_std": 0.054933768,
+    "sj7_sigreg_rank_noncollapse": 1,
+    "untrained_retrieval_at_1_mean": 0.07275864,
+    "untrained_retrieval_at_1_std": 0.06010198
+  },
+  "t34": {
+    "AR_ci95_hi": 1,
+    "AR_ci95_lo": 1,
+    "AR_success_mean": 1,
+    "AR_success_std": 0,
+    "H1_success_mean": 0.415,
+    "H2_success_mean": 0.54,
+    "L2_success_mean": 0.86,
+    "L2_success_std": 0.20099753,
+    "Random_success_mean": 0,
+    "Random_success_std": 0,
+    "TDEnsemble_success_mean": 0.845,
+    "TDEnsemble_success_std": 0.1863464,
+    "TD_ci95_hi": 0.895,
+    "TD_ci95_lo": 0.795,
+    "TD_ci_nonoverlap": 1,
+    "TD_minus_AR": -0.15499997,
+    "TD_vs_AR_welch_p": 5.8160907e-09,
+    "n_seeds": 50,
+    "sj7_gate_pass": 0
   },
   "t31": {
     "NoisyPendulum_H12_L2_ci95_hi": 0.48,

@@ -2,8 +2,8 @@
 
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
-> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 26.0.0, file SHA
-> `40efeb158d412fb3…`, metrics-only SHA `137b2e19e054bf62…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 27.0.0, file SHA
+> `76cea9701af807dd…`, metrics-only SHA `0ec5fb7e0bfa929a…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -164,6 +164,23 @@ TD tốt hơn L2 **+0.120**, nhưng gate pre-registered yêu cầu **≥ +0.15**
 **v26.0.0 follow-up — terminal 3-head ensemble:** `TDEnsemble` đạt **0.920** so với L2 **0.780** (`Δ=+0.140`), Welch `p=0.0478` nhưng bootstrap CI ensemble `[0.840,0.980]` vẫn chồng với L2 `[0.660,0.900]` và `Δ` dưới ngưỡng +0.15 → **gate vẫn không đạt**. Đây là cải thiện theo hướng đúng nhưng chưa đủ để nâng verdict; Bellman residual ensemble 0.373. Không được dùng p<0.05 đơn lẻ để bỏ qua tiêu chí CI/delta.
 
 **Bài học:** TD/HER có tín hiệu đúng hướng trên swing-up khó, và terminal checkpoint ensemble tốt hơn cumulative single-head, nhưng chưa đủ mạnh để vượt gate thống kê với 50 seed; không được lờ đi hai điều kiện CI/delta khi chỉ nhìn mean hoặc p.
+
+## 2l. SJ-7 — FSA symbolic transfer: SIGReg preserves rank, but TD energy loses to matched AR policy (v27.0.0)
+
+T33 trains an action-conditioned FSA JEPA on train proofs of depth 3–5. SIGReg and No-SIGReg both reach effective-rank 5.962 ± 0.598 (no collapse), while one-step retrieval is only 0.065 vs 0.059 (untrained 0.073) — representation training is weak on this small symbolic pool.
+
+T34 evaluates held-out depths 6–9 with the exact FSA verifier (50 deterministic seeds, 2,000 bootstrap resamples):
+
+| Method | OOD solve rate |
+|---|---:|
+| FSA-JEPA + TD energy, H=1 | 0.415 |
+| FSA-JEPA + TD energy, H=2 | 0.540 |
+| FSA-JEPA + TD energy, H=4 | 0.845 |
+| FSA-JEPA + Goal Distance L2 | 0.860 |
+| Matched AR policy | **1.000** |
+| Random valid policy | 0.000 |
+
+TD energy is 0.845 vs AR 1.000 (Δ = -0.155, Welch p = 5.8e-9); CIs are non-overlapping in the wrong direction and the gate’s +0.20 advantage fails. H=2 improves over H=1 (0.540 vs 0.415), but this does not rescue the claim against the matched baseline. **SJ-7 is refuted/not supported** on this FSA task; the SIGReg anti-collapse diagnostic survives, the length-generalization claim does not.
 
 ---
 

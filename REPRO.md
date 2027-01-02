@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v26.0.0
+# REPRO — jepa-neuralese v27.0.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -48,7 +48,7 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v26.0.0 thêm `EnsembleTdEnergyCost` + terminal planner cho T32 (3 head, 0.92 vs L2 0.78, p=0.0478 nhưng CI chồng lấn/Δ=+0.140 nên gate vẫn không đạt), export 3-head terminal ensemble sang WASM và Studio toggle (schema 26.0.0, 33 tasks).
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 26.0.0, 33 task T1..T32 + T4b, 50 seeds T31/T32, 100 seeds others). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
+Kết quả: `artifacts/telemetry.json` (schema 27.0.0, 35 task T1..T34 + T4b, 50 seeds T31/T32/T34, 100 seeds others). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

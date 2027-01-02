@@ -19,7 +19,7 @@ CLAIMS = ROOT / "CLAIMS.md"
 OUT = ROOT / "docs" / "studio_data.json"
 
 # Studio schema version.
-STUDIO_SCHEMA_VERSION = "26.0.0"
+STUDIO_SCHEMA_VERSION = "27.0.0"
 # As-of date of the latest external-reproduction record (NEGATIVE_RESULTS.md:123,
 # gap report G26); CLAIMS.md:38 records the earliest observation 2026-12-19.
 EVIDENCE_AS_OF = "2026-12-21"
@@ -34,6 +34,7 @@ VERDICTS = {
     "SJ-4": ("refuted", "Bị bác bỏ (50 seed)"),
     "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning dưới oracle"),
     "SJ-6": ("not_supported", "TD ensemble 0.92 vs L2 0.78; Δ=+0.140, CI chồng lấn"),
+    "SJ-7": ("not_supported", "OOD FSA TD 0.845 vs AR 1.00; SIGReg rank 5.96"),
 }
 VERDICT_MARKERS = {
     "SJ-1": "Mệnh đề đại số",
@@ -43,6 +44,7 @@ VERDICT_MARKERS = {
     "SJ-4": "Bị bác bỏ",
     "SJ-5": "không đạt oracle",
     "SJ-6": "Không đạt gate",
+    "SJ-7": "Không đạt gate",
 }
 EVIDENCE_REFS = {
     "SJ-1": ["tests/spectral.rs::sj1_*", "T4.analytic_rho", "T4.relative_error_mean"],
@@ -66,6 +68,9 @@ EVIDENCE_REFS = {
              "T32.TDEnsemble_success_mean", "T32.TDEnsemble_minus_L2", "T32.TDEnsemble_welch_p",
              "T32.sj6_gate_pass", "T31.td_bellman_residual", "T32.td_bellman_residual",
              "T32.td_ensemble_bellman_residual"],
+    "SJ-7": ["T33.sj7_sigreg_rank_noncollapse", "T33.sigreg_effective_rank_mean",
+             "T34.TDEnsemble_success_mean", "T34.AR_success_mean",
+             "T34.TD_minus_AR", "T34.TD_vs_AR_welch_p", "T34.sj7_gate_pass"],
 }
 
 
@@ -103,6 +108,7 @@ def claim_ledger_checks(tasks):
         "T4.sj3_gate": m4["sj3_gate_pass"] > 0.5,
         "T5.oracle_better_than_random": m5["Oracle_H25_success_mean"] >= m5["Random_H25_success_mean"],
         "T5.spectral_not_below_mlp": m5["SpectralMpc_H25_success_mean"] >= m5["MlpMpc_H25_success_mean"],
+        "sj7_spectral_noncollapse": metric(tasks["T33"]["metrics"], "sj7_sigreg_rank_noncollapse") > 0.5,
         "all_finite": all(
             isinstance(v, (int, float)) and math.isfinite(v)
             for task in tasks.values() for v in task["metrics"].values()
@@ -119,6 +125,7 @@ def build():
     t9, t10 = tasks["T9"]["metrics"], tasks["T10"]["metrics"]
     t11, t12, t13, t14 = (tasks[k]["metrics"] for k in ("T11", "T12", "T13", "T14"))
     t31, t32 = tasks["T31"]["metrics"], tasks["T32"]["metrics"]
+    t33, t34 = tasks["T33"]["metrics"], tasks["T34"]["metrics"]
 
     # Guard against stale verdicts in CLAIMS.md (AC-09 / design §10.4).
     for sid, marker in VERDICT_MARKERS.items():
@@ -155,7 +162,7 @@ def build():
             "limits": rows[sid]["limits"],
         }
 
-    sj1, sj1b, sj2, sj3, sj4, sj5, sj6 = (sj(s) for s in VERDICTS)
+    sj1, sj1b, sj2, sj3, sj4, sj5, sj6, sj7 = (sj(s) for s in VERDICTS)
 
     sj1["sj1_algebraic_tolerance"] = sj1_tol
 
@@ -279,6 +286,24 @@ def build():
     }
     sj6.update(sj6_gate)
 
+    sj7_gate = {
+        "t33_sigreg_rank_noncollapse": metric(t33, "sj7_sigreg_rank_noncollapse") > 0.5,
+        "t33_sigreg_effective_rank_mean": metric(t33, "sigreg_effective_rank_mean"),
+        "t33_no_sigreg_effective_rank_mean": metric(t33, "no_sigreg_effective_rank_mean"),
+        "t33_untrained_retrieval_at_1_mean": metric(t33, "untrained_retrieval_at_1_mean"),
+        "t34_td_success_mean": metric(t34, "TDEnsemble_success_mean"),
+        "t34_ar_success_mean": metric(t34, "AR_success_mean"),
+        "t34_td_minus_ar": metric(t34, "TD_minus_AR"),
+        "t34_td_vs_ar_welch_p": metric(t34, "TD_vs_AR_welch_p"),
+        "t34_td_ci_nonoverlap": metric(t34, "TD_ci_nonoverlap"),
+        "t34_h1_success_mean": metric(t34, "H1_success_mean"),
+        "t34_h2_success_mean": metric(t34, "H2_success_mean"),
+        "gate_threshold_delta": 0.20,
+        "gate_alpha": 0.05,
+        "limits": rows["SJ-7"]["limits"],
+    }
+    sj7.update(sj7_gate)
+
     metric_isolation = {
         "Uniform_success_mean": metric(t10, "Uniform_success_mean"),
         "Uniform_success_std": metric(t10, "Uniform_success_std"),
@@ -353,7 +378,7 @@ def build():
 
     checks = claim_ledger_checks(tasks)
     # Build alias maps for design spec §8 (same objects, no duplicated literals).
-    claims_by_id = {s["id"]: s for s in (sj1, sj1b, sj2, sj3, sj4, sj5, sj6)}
+    claims_by_id = {s["id"]: s for s in (sj1, sj1b, sj2, sj3, sj4, sj5, sj6, sj7)}
 
     return {
         "schema_version": STUDIO_SCHEMA_VERSION,
@@ -375,6 +400,7 @@ def build():
         "SJ-4": sj4,
         "SJ-5": sj5,
         "SJ-6": sj6,
+        "SJ-7": sj7,
         "sj4_bootstrap_ci": sj4_bootstrap_ci,
         "sj4_exploratory": sj4_exploratory,
         "sj1b_cca": sj1b_cca,
@@ -401,6 +427,9 @@ def build():
         "t13": sj4_bootstrap_ci,
         "t14": planning_curve,
         "sj6_gate": sj6_gate,
+        "sj7_gate": sj7_gate,
+        "t33": {k: tasks["T33"]["metrics"][k] for k in sorted(tasks["T33"]["metrics"])},
+        "t34": {k: tasks["T34"]["metrics"][k] for k in sorted(tasks["T34"]["metrics"])},
         "t31": {k: tasks["T31"]["metrics"][k] for k in sorted(tasks["T31"]["metrics"])},
         "t32": {k: tasks["T32"]["metrics"][k] for k in sorted(tasks["T32"]["metrics"])},
     }

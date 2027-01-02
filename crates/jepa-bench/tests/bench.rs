@@ -4,9 +4,9 @@ use jepa_bench::run_all;
 fn smoke_tasks_produce_finite_telemetry() {
     // Smoke mode is fast (<1s) and exercises every v1.0.0 task.
     let results = run_all(true);
-    assert_eq!(results.len(), 33);
+    assert_eq!(results.len(), 35);
     assert_eq!(results.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
-               vec!["T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32"]);
+               vec!["T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34"]);
     for r in &results {
         assert!(!r.metrics.is_empty(), "{} has no metrics", r.name);
         for (k, v) in &r.metrics {
@@ -36,6 +36,13 @@ fn smoke_tasks_produce_finite_telemetry() {
         assert!(t32.metrics.contains_key(key), "T32 missing {key}");
     }
     assert_eq!(t32.metadata.get("ensemble_mode").map(String::as_str), Some("terminal"));
+    for name in ["T33", "T34"] {
+        let task = results.iter().find(|r| r.name == name).unwrap();
+        assert!(!task.metrics.is_empty(), "{name} has no metrics");
+        assert!(task.metrics.values().all(|v| v.is_finite()), "{name} has non-finite metrics");
+    }
+    let t34 = results.iter().find(|r| r.name == "T34").unwrap();
+    assert_eq!(t34.metadata.get("bootstrap_resamples").map(String::as_str), Some("2000"));
     let t4b = results.iter().find(|r| r.name == "T4b").unwrap();
     assert_eq!(t4b.metadata["z_inference"], "16 GD steps on E(s_x,s_y,z)");
     let t9 = results.iter().find(|r| r.name == "T9").unwrap();

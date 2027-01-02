@@ -61,9 +61,9 @@ impl FsaEnv {
         let goal = *chain_masks.last().unwrap();
 
         let mut rules = Vec::with_capacity(rule_count.max(depth));
-        for i in 0..depth {
+        for (i, prefix) in chain_masks.iter().enumerate().take(depth) {
             rules.push(FsaRule {
-                pre: chain_masks[i],
+                pre: *prefix,
                 add: 1u16 << (chain_start + i + 1),
             });
         }

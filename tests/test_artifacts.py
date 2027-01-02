@@ -24,8 +24,8 @@ class TestTelemetry(unittest.TestCase):
             )
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "26.0.0")
-        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32"})
+        self.assertEqual(self.d["schema_version"], "27.0.0")
+        self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34"})
 
     def test_all_finite(self):
         for name, task in self.d["tasks"].items():
@@ -83,7 +83,7 @@ class TestTelemetry(unittest.TestCase):
             re.search(r'^version = "([^"]+)"', (root / "crates" / c / "Cargo.toml").read_text(), re.M).group(1)
             for c in ["jepa-core", "jepa-world", "jepa-bench", "jepa-cli"]
         }
-        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"26.0.0"})
+        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"27.0.0"})
 
     def test_t4b_metadata_matches_eb_config(self):
         meta = self.d["tasks"]["T4b"]["metadata"]
@@ -104,12 +104,12 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(raw.count('"version"'), 1, "duplicate version key in codemeta.json")
         self.assertEqual(raw.count('"description"'), 1, "duplicate description key in codemeta.json")
         cm = json.loads(raw)
-        self.assertEqual(cm["version"], "26.0.0")
+        self.assertEqual(cm["version"], "27.0.0")
         self.assertEqual(cm.get("dateModified"), "2027-01-02")
         self.assertNotIn("1.0 oracle at 192x10", cm["description"])
         # zenodo: version and description must track the release.
         z = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
-        self.assertEqual(z["version"], "26.0.0")
+        self.assertEqual(z["version"], "27.0.0")
         self.assertIn("0.2", z["description"])
         self.assertNotIn("1.0 oracle at 192x10", z["description"])
 
@@ -150,6 +150,7 @@ class TestTelemetry(unittest.TestCase):
         import subprocess
         import tempfile
         d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
+        d["schema_version"] = "27.0.0"
         d["tasks"]["T2"]["metrics"]["linear_probe_mean"] = 0.0
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad_telemetry.json"
@@ -207,7 +208,7 @@ class TestTelemetry(unittest.TestCase):
             "schema_version", "source_schema_version", "telemetry_sha256", "seeds", "task_ids",
             "evidence_status", "claim_ledger_checks",
             "SJ-1", "SJ-1b", "SJ-2", "SJ-3", "SJ-4", "SJ-5", "SJ-6",
-            "sj4_bootstrap_ci", "sj6_gate", "t31", "t32", "sj1b_cca", "metric_isolation", "true_evaluation",
+            "sj4_bootstrap_ci", "sj6_gate", "sj7_gate", "t31", "t32", "t33", "t34", "sj1b_cca", "metric_isolation", "true_evaluation",
             "budget_ablation", "planning_curve", "tasks",
         }
         self.assertTrue(required <= set(d), f"missing keys: {sorted(required - set(d))}")
@@ -218,7 +219,7 @@ class TestTelemetry(unittest.TestCase):
         canonical = json.dumps({k: v["metrics"] for k, v in raw["tasks"].items()},
                                sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         self.assertEqual(d["telemetry_sha256"], hashlib.sha256(canonical.encode("utf-8")).hexdigest())
-        self.assertEqual(len(d["claim_ledger_checks"]), 7)
+        self.assertEqual(len(d["claim_ledger_checks"]), 8)
         self.assertTrue(all(d["claim_ledger_checks"].values()))
         self.assertEqual(d["SJ-4"]["verdict"], "refuted")
         self.assertEqual(d["SJ-1"]["verdict"], d["SJ-2"]["verdict"])
@@ -268,6 +269,29 @@ class TestTelemetry(unittest.TestCase):
         self.assertIn(b"td_energy_scratch", wasm)
         self.assertIn(b"td_energy_ensemble_scratch", wasm)
         self.assertIn(b"td_input_ptr", wasm)
+
+
+    def test_sj7_fsa_and_wall_clock_clean(self):
+        d = load_telemetry(ROOT / "artifacts" / "telemetry.json")
+        self.assertEqual(d["schema_version"], "27.0.0")
+        self.assertIn("T33", d["tasks"])
+        self.assertIn("T34", d["tasks"])
+        def walk(x, path="root"):
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    self.assertNotIn("wall_clock", k, f"wall_clock leaked at {path}.{k}")
+                    walk(v, f"{path}.{k}")
+            elif isinstance(x, list):
+                for i, v in enumerate(x): walk(v, f"{path}[{i}]")
+        walk(d)
+        studio = json.loads((ROOT / "docs" / "studio_data.json").read_text(encoding="utf-8"))
+        walk(studio)
+        self.assertEqual(studio["source_schema_version"], "27.0.0")
+        self.assertEqual(studio["SJ-7"]["verdict"], "not_supported")
+        self.assertEqual(d["tasks"]["T34"]["metrics"]["sj7_gate_pass"], 0.0)
+        html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        for marker in ["fsa-panel", "fsa-seed", "fsa-run", "FSA symbolic"]:
+            self.assertIn(marker, html)
 
 
 if __name__ == "__main__":

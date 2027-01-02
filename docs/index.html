@@ -134,6 +134,7 @@
     <div class="card"><div class="card-hdr"><span id="plan-title">Pendulum · kéo để đổi mục tiêu</span></div><canvas id="plan-canvas" width="300" height="240" role="img" aria-label="Pendulum or CartPole goal and CEM rollout; click to change goal"></canvas></div>
     <div class="card"><div class="card-hdr"><span>Bản đồ năng lượng latent (heatmap)</span></div><canvas id="heat-canvas" width="300" height="240" role="img" aria-label="Latent energy heatmap for the pendulum"></canvas></div>
   </div>
+  <div class="card"><div class="card-hdr"><span>FSA symbolic · 16-bit deduction verifier</span><span id="fsa-status" class="pill">chưa chạy</span></div><div class="toolbar"><label style="font-size:11.5px;color:var(--muted)">Seed <input id="fsa-seed" type="number" value="17" min="0" max="999999" style="width:72px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px"/></label><button class="btn cyan" id="fsa-run">Chạy FSA verifier</button></div><div class="table-wrap" id="fsa-panel"></div></div>
   <div class="card"><div class="card-hdr"><span>T5 · 5 planner + oracle cùng ngân sách CEM 24 mẫu × 3 vòng</span></div><div class="table-wrap" id="plan-compare"></div></div>
   <div class="note">Năm planner: oracle (động lực học thật), random, pixel-MPC, MLP-MPC, spectral-MPC (+ EigenMpc). Kết quả T5 trong telemetry cho thấy oracle thắng, spectral ≈ MLP — SJ-5 <b>không được ủng hộ</b> trên task đồ chơi này. Toggle <b>TD (SJ-6)</b> dùng đúng 3-head terminal ensemble đã export trong WASM và chỉ áp dụng cho Pendulum; T32 ensemble 0.92 so với L2 0.78, gate +0.15/CI/p vẫn chưa đạt nên báo cáo trung thực là chưa được ủng hộ. Ba mức ngân sách T14 (24×3, 96×6, 192×10) xem tab 7.</div>
 </div>
@@ -506,6 +507,16 @@ $('plan-run').onclick=()=>{
   const d=(Math.sin(th)-gs)**2+(Math.cos(th)-gc)**2+0.1*om*om;
   drawPlanner(rollout);
   $('plan-out').textContent='final cost '+d.toFixed(3)+(d<0.2?' · success':'');
+};
+$('fsa-run').onclick=()=>{
+  const seed=+($('fsa-seed').value||17); let x=seed>>>0; const rnd=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0; return x/4294967296;};
+  const depth=3+Math.floor(rnd()*3); const start=1; let goal=1; for(let i=1;i<=depth;i++) goal|=1<<i;
+  const rules=[]; for(let i=0;i<depth;i++) rules.push({pre:1,add:1<<(i+1)});
+  for(let i=0;i<24-depth;i++) rules.push({pre:1+Math.floor(rnd()*6),add:1<<(2+Math.floor(rnd()*10))});
+  let state=start; const valid=()=>rules.map((r,i)=>({r,i})).filter(({r})=>((state&r.pre)===r.pre)&&((state&r.add)!==r.add)).map(x=>x.i);
+  const seen=[]; for(let t=0;t<depth*2;t++){ const v=valid(); if(!v.length)break; const a=v.find(i=>rules[i].add&goal)??v[0]; state|=rules[a].add; seen.push(a); if((state&goal)===goal)break; }
+  $('fsa-status').textContent=(state&goal)===goal?'verified':'not solved';
+  $('fsa-panel').innerHTML='<table><tr><th>seed</th><th>depth</th><th>state bits</th><th>goal bits</th><th>rules</th><th>proof</th></tr><tr><td class="num">'+seed+'</td><td class="num">'+depth+'</td><td>'+state.toString(2).padStart(16,'0')+'</td><td>'+goal.toString(2).padStart(16,'0')+'</td><td class="num">'+rules.length+'</td><td>'+seen.join(' → ')+'</td></tr></table>';
 };
 drawPlanner(null);drawHeat();
 
