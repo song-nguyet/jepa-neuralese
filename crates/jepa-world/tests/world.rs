@@ -1,6 +1,7 @@
 use jepa_world::envs::{Acrobot, CartPole, DoublePendulum, Env, MountainCar, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TriplePendulum};
 use jepa_world::models::{collect_transitions, EigenModel, LinearModel, Model, SpectralModel};
 use jepa_world::planner::{cem_plan, cem_plan_weighted, oracle_plan, PlanResult};
+use jepa_world::fsa_env::FsaEnv;
 use jepa_core::tensor::Tensor;
 
 #[test]
@@ -16,6 +17,34 @@ fn pendulum_is_deterministic_and_bounded() {
     assert!(e.observe().is_finite());
     assert!(e.goal_dist().is_finite() && e.goal_dist() >= 0.0);
     assert_eq!(e.goal().len(), 2);
+}
+
+#[test]
+fn fsa_env_solution_verifier_is_exact() {
+    let mut a = FsaEnv::generate(17, 3..=5, 24);
+    let b = FsaEnv::generate(17, 3..=5, 24);
+    assert_eq!(a.instance_hash(), b.instance_hash());
+    assert_eq!(a.state_bits(), b.state_bits());
+    assert_eq!(a.goal_bits(), b.goal_bits());
+    assert!(a.optimal_depth() >= 3 && a.optimal_depth() <= 5);
+    let proof = a.shortest_proof().expect("generated instance must be solvable");
+    assert_eq!(proof.len(), a.optimal_depth());
+    assert!(a.verify_proof(&proof));
+    assert!(a.execute_proof(&proof));
+    assert!(a.is_solved());
+    assert!(!b.verify_proof(&proof[..proof.len() - 1]));
+    assert_eq!(a.instance_hash(), b.instance_hash());
+}
+
+#[test]
+fn fsa_env_rejects_invalid_rule_preconditions() {
+    let mut env = FsaEnv::generate(23, 3..=5, 24);
+    let invalid = (0..env.rule_count())
+        .map(|i| i as u16)
+        .find(|&i| !env.valid_actions().contains(&i))
+        .expect("generated rule pool should include an invalid action");
+    assert!(!env.apply_rule(invalid));
+    assert!(!env.is_solved() || env.state_bits() == env.goal_bits());
 }
 
 #[test]
