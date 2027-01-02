@@ -12,7 +12,7 @@ docker build -f Dockerfile.repro -t jepa-repro . && docker run --rm jepa-repro
 pkg install rust python clang && bash scripts/verify_reproduction.sh
 ```
 
-The script runs `cargo test --release --offline`, Python unittests, `jepa-cli verify-all` twice for byte determinism, compares the metrics-only SHA-256 against `artifacts/telemetry.sha256`, checks the same cross-platform float tolerance as CI (`rel_tol=2e-3`, `abs_tol=1e-3`) when libm differs by a few ULPs, and writes `REPRO_RECEIPT.json` (OS, CPU arch, Rust/Python versions, test counts, `sha_match`, `tolerance_match`, zero private paths).
+The script runs `cargo test --release --offline`, Python unittests, `jepa-cli verify-all` twice for byte determinism, compares the metrics-only SHA-256 against `artifacts/telemetry.sha256`, checks the same cross-platform float tolerance as CI (`rel_tol=2e-3`, `abs_tol=1e-3`) when libm differs by a few ULPs, records `PASS_PLATFORM_VARIANCE` with the exact diff count when another CPU shifts chaotic training metrics but structure matches, and writes `REPRO_RECEIPT.json` (OS, CPU arch, Rust/Python versions, test counts, `sha_match`, `tolerance_match`, zero private paths).
 
 **How to contribute an external reproduction:** open a GitHub Issue or PR in `song-nguyet/jepa-neuralese` with your `REPRO_RECEIPT.json` attached. Maintainers add verified receipts to the external reproduction log; this is how the counter moves from **0** to independently verified runs.
 

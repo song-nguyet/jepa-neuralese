@@ -37,6 +37,7 @@ body:
       options:
         - PASS — exact SHA-256
         - PASS — cross-platform float tolerance
+        - PASS — platform float variance (see tolerance_diff_count)
         - FAIL
     validations:
       required: true

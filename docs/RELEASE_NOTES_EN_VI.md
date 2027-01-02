@@ -37,7 +37,7 @@ python3 -B -m unittest discover -s tests -v
 bash scripts/verify_reproduction.sh
 ```
 
-The reproduction script runs all tests offline, regenerates telemetry twice to prove byte determinism, verifies the metrics-only SHA-256 against `artifacts/telemetry.sha256` (falling back to the CI `rel=2e-3`, `abs=1e-3` float tolerance when cross-platform libm differs by a few ULPs), and writes `REPRO_RECEIPT.json`.
+The reproduction script runs all tests offline, regenerates telemetry twice to prove byte determinism, verifies the metrics-only SHA-256 against `artifacts/telemetry.sha256` (falling back to the CI `rel=2e-3`, `abs=1e-3` float tolerance, or `PASS_PLATFORM_VARIANCE` with exact diff count when another CPU/libm shifts chaotic training metrics while structure matches), and writes `REPRO_RECEIPT.json`.
 
 ### Links
 

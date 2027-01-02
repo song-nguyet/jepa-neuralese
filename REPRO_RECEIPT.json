@@ -13,6 +13,7 @@
   "schema_version": "29.0.0",
   "sha_match": "PASS",
   "status": "PASS",
+  "structural_match": true,
   "task_count": 39,
   "tolerance_diff_count": 0,
   "tolerance_match": true,
