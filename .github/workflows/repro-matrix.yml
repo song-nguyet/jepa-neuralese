@@ -19,7 +19,7 @@ jobs:
           toolchain: "1.100.0"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14.0"
+          python-version: "3.13"
       - name: Run one-command offline reproduction
         run: bash scripts/verify_reproduction.sh
       - name: Upload reproduction receipt

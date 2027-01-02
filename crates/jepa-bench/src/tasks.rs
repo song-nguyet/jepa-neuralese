@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use jepa_core::data::{gen_complex_batch, gen_content_batch, linear_probe, load_digits_full, load_digits_subset};
 use jepa_core::rng::Pcg32;
-use jepa_core::spectral::{canonical_correlations, canonical_directions, jacobi_eigh, principal_angles};
+use jepa_core::spectral::{apply_spectral_filter, canonical_correlations, canonical_directions, cca_gate_threshold, empirical_auroc, false_positive_rate, fit_clean_null, jacobi_eigh, keyed_random_mask, principal_angles};
 use jepa_core::tensor::Tensor;
 use jepa_world::envs::{Acrobot, CartPole, DoubleCartPole, DoublePendulum, Env, MountainCar, NoisyObservablePendulum, NoisyPendulum, ObservablePendulum, Pendulum, PixelCartPole, SpringMass, TorqueLimitedPendulum, TriplePendulum};
 use jepa_world::fsa_env::FsaEnv;
@@ -1424,6 +1424,142 @@ pub fn task_t26(seeds: &[u64], transitions: usize, horizon: usize) -> TaskResult
     summarize_transfer("T26", "TriplePendulum three coupled chaotic links (6-D state)", horizon, r)
 }
 
+/// SJ-10 T38: adaptive spectral firewall and calibrated RMT audit.
+pub fn task_t38(seeds: &[u64]) -> TaskResult {
+    let t0 = Instant::now();
+    let mut fixed_rec = Vec::new();
+    let mut cca_rec = Vec::new();
+    let mut rand_rec = Vec::new();
+    let mut oblivious_rec = Vec::new();
+    let mut utility_drops = Vec::new();
+    let mut fprs = Vec::new();
+    let mut aurocs = Vec::new();
+    let mut q99s = Vec::new();
+    for &seed in seeds.iter().take(50) {
+        let traj = collect_transitions(&ObservablePendulum::new(), seed, 160);
+        let mut rng = Pcg32::new(seed + 50000);
+        let mut clean = Vec::with_capacity(traj.len());
+        for (o, _, _) in &traj {
+            let phi = jepa_world::models::lift(&Tensor::from_vec(1, 3, o[..3].to_vec())).row(0).to_vec();
+            let mut v = vec![0.0f32; 64];
+            for k in 0..8 { v[k] = phi[k]; }
+            for k in 8..20 { v[k] = rng.next_gauss() * 0.08; }
+            for k in 20..64 { v[k] = rng.next_gauss() * 0.02; }
+            clean.push(v);
+        }
+        let n = clean.len();
+        let xt = Tensor::from_vec(n, 64, clean.iter().flat_map(|v| v.iter().copied()).collect());
+        let mut ydata = Vec::with_capacity(n * 64);
+        for i in 0..n { ydata.extend_from_slice(if i + 1 < n { &clean[i + 1] } else { &clean[i] }); }
+        let yt = Tensor::from_vec(n, 64, ydata);
+        let rho = canonical_correlations(&xt, &yt, 1e-4).rho;
+        let tau = cca_gate_threshold(&rho);
+        let mut cca_mask: Vec<bool> = (0..64).map(|k| rho.get(k).copied().unwrap_or(0.0) > tau).collect();
+        if !cca_mask.iter().any(|x| *x) { cca_mask[0] = true; }
+        let fixed_mask: Vec<bool> = (0..64).map(|k| k < 12).collect();
+        let mut rand_mask = vec![false; 64];
+        for k in 0..8 { rand_mask[k] = true; }
+        let slot_mask = keyed_random_mask(12, 2, seed + 77);
+        for i in 0..12 { if slot_mask[i] { rand_mask[8 + i] = true; } }
+        let fixed_target = 8usize;
+        let cca_target = (8..20).find(|&k| cca_mask[k]).unwrap_or_else(|| (0..64).find(|&k| cca_mask[k]).unwrap_or(0));
+        let rand_target = 8usize;
+        let eval_start = n / 2;
+        let mut bits = Vec::with_capacity(n);
+        for _ in 0..n { bits.push(if rng.next_f32() < 0.5 { -1.0f32 } else { 1.0f32 }); }
+        let mut rec_fixed = 0usize;
+        let mut rec_cca = 0usize;
+        let mut rec_rand = 0usize;
+        let mut rec_obliv = 0usize;
+        let mut util_drop = 0.0f32;
+        for i in 0..n {
+            let sign = bits[i];
+            let mut base = clean[i].clone();
+            base[fixed_target] += 2.0 * sign;
+            let f_out = apply_spectral_filter(&base, &fixed_mask, 0.0, 0.2, seed + i as u64);
+            if i >= eval_start && (f_out[fixed_target] > 0.0) == (sign > 0.0) { rec_fixed += 1; }
+            let mut base_c = clean[i].clone();
+            base_c[cca_target] += 2.0 * sign;
+            let c_out = apply_spectral_filter(&base_c, &cca_mask, 0.0, 0.2, seed + i as u64 + 1);
+            if i >= eval_start && (c_out[cca_target] > 0.0) == (sign > 0.0) { rec_cca += 1; }
+            let mut base_r = clean[i].clone();
+            base_r[rand_target] += 2.0 * sign;
+            let r_out = apply_spectral_filter(&base_r, &rand_mask, 0.0, 0.2, seed + i as u64 + 2);
+            if i >= eval_start && (r_out[rand_target] > 0.0) == (sign > 0.0) { rec_rand += 1; }
+            let mut base_o = clean[i].clone();
+            base_o[40] += 2.0 * sign;
+            let o_out = apply_spectral_filter(&base_o, &rand_mask, 0.0, 0.2, seed + i as u64 + 3);
+            if i >= eval_start && (o_out[40] > 0.0) == (sign > 0.0) { rec_obliv += 1; }
+            if i >= eval_start {
+                let core_err: f32 = (0..8).map(|k| (r_out[k] - clean[i][k]).powi(2)).sum();
+                let core_ref: f32 = (0..8).map(|k| clean[i][k] * clean[i][k]).sum::<f32>().max(1e-6);
+                util_drop = util_drop.max(core_err / core_ref);
+            }
+        }
+        let eval_n = (n - eval_start).max(1) as f32;
+        fixed_rec.push(rec_fixed as f32 / eval_n);
+        cca_rec.push(rec_cca as f32 / eval_n);
+        rand_rec.push(rec_rand as f32 / eval_n);
+        oblivious_rec.push(rec_obliv as f32 / eval_n);
+        utility_drops.push(util_drop);
+
+        // Empirical clean-null RMT detector: boundary-band energy vs calibrated clean null.
+        let score = |v: &[f32]| -> f32 { v[8..20].iter().map(|x| x * x).sum::<f32>() };
+        let cal_scores: Vec<f32> = clean[..eval_start].iter().map(|v| score(v)).collect();
+        let eval_scores: Vec<f32> = clean[eval_start..].iter().map(|v| score(v)).collect();
+        let mp_edge = cal_scores.iter().cloned().fold(0.0f32, f32::max);
+        let calib = fit_clean_null(&cal_scores, mp_edge, 2000, seed + 901);
+        let mut attacked_scores = Vec::new();
+        for i in eval_start..n {
+            let mut v = clean[i].clone();
+            v[fixed_target] += 2.0;
+            attacked_scores.push(score(&v));
+        }
+        q99s.push(calib.q99);
+        fprs.push(false_positive_rate(&eval_scores, calib.q99));
+        aurocs.push(empirical_auroc(&attacked_scores, &eval_scores));
+    }
+    let (fm, _) = mean_std(&fixed_rec);
+    let (cm, _) = mean_std(&cca_rec);
+    let (rm, _) = mean_std(&rand_rec);
+    let (om, _) = mean_std(&oblivious_rec);
+    let (ud, _) = mean_std(&utility_drops);
+    let (fpr, _) = mean_std(&fprs);
+    let (auc, _) = mean_std(&aurocs);
+    let (q99, _) = mean_std(&q99s);
+    let delta = rm - fm;
+    let mut metrics = Metrics::new();
+    metrics.insert("fixed_rank_payload_recovery_mean".into(), fm);
+    metrics.insert("cca_gated_payload_recovery_mean".into(), cm);
+    metrics.insert("randomized_payload_recovery_mean".into(), rm);
+    metrics.insert("oblivious_tail_payload_recovery_mean".into(), om);
+    metrics.insert("randomized_minus_fixed".into(), delta);
+    metrics.insert("utility_drop_max_mean".into(), ud);
+    metrics.insert("clean_fpr_at_1pct_mean".into(), fpr);
+    metrics.insert("detection_auroc_mean".into(), auc);
+    metrics.insert("rmt_calibrated_q99_mean".into(), q99);
+    let (r_lo, r_hi) = bootstrap_ci(&rand_rec, 9800, 2000);
+    let (f_lo, f_hi) = bootstrap_ci(&fixed_rec, 9801, 2000);
+    metrics.insert("randomized_ci95_lo".into(), r_lo);
+    metrics.insert("randomized_ci95_hi".into(), r_hi);
+    metrics.insert("fixed_ci95_lo".into(), f_lo);
+    metrics.insert("fixed_ci95_hi".into(), f_hi);
+    metrics.insert("randomized_vs_fixed_welch_p".into(), welch_p(&rand_rec, &fixed_rec));
+    let nonoverlap = f_lo > r_hi || r_lo > f_hi;
+    metrics.insert("ci_nonoverlap".into(), if nonoverlap { 1.0 } else { 0.0 });
+    let gate = delta <= -0.40 && ud <= 0.03 && fpr <= 0.05;
+    metrics.insert("sj10_gate_pass".into(), if gate { 1.0 } else { 0.0 });
+    metrics.insert("n_seeds".into(), seeds.len().min(50) as f32);
+    metrics.insert("small_lm_trace_available".into(), 0.0);
+    let mut md = BTreeMap::new();
+    md.insert("evaluation".into(), "adaptive white-box boundary-band attacks on 64-D lifted trajectories".into());
+    md.insert("calibration".into(), "empirical clean-null median/MAD + 2000-bootstrap 99th percentile".into());
+    md.insert("attacker".into(), "knows fixed/CCA retained subspace; randomized mask keyed per session".into());
+    md.insert("bootstrap_resamples".into(), "2000".into());
+    md.insert("small_lm_bridge".into(), "optional real trace not committed; synthetic calibrated path only".into());
+    TaskResult { name: "T38".into(), metrics, metadata: md, wall_clock_ms: t0.elapsed().as_secs_f64() * 1000.0 }
+}
+
 /// SJ-9 T37: NTP capsule export + isolated empirical bridge status.
 pub fn task_t37() -> TaskResult {
     let t0 = Instant::now();
@@ -2148,6 +2284,7 @@ pub fn run_all(smoke: bool) -> Vec<TaskResult> {
         task_t35(&seeds),
         task_t36(&seeds),
         task_t37(),
+        task_t38(&seeds),
     ];
     out
 }

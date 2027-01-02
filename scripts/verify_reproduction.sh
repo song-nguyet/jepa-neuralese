@@ -40,13 +40,13 @@ cmp -s "$REPRO_DIR/telemetry.json" "$REPRO_DIR.verify2/telemetry.json"
 BYTE_IDENTICAL="true"
 
 echo "[4/4] metrics-only SHA-256 + REPRO_RECEIPT.json"
-read -r METRICS_SHA SCHEMA TASKS < <(python3 - "$REPRO_DIR/telemetry.json" <<'PY'
+python3 - "$REPRO_DIR/telemetry.json" > "$REPRO_LOG_DIR/sha.txt" <<'PY'
 import hashlib, json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 c = json.dumps({k: v["metrics"] for k, v in d["tasks"].items()}, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 print(hashlib.sha256(c.encode("utf-8")).hexdigest(), d["schema_version"], len(d["tasks"]))
 PY
-)
+read -r METRICS_SHA SCHEMA TASKS < "$REPRO_LOG_DIR/sha.txt"
 GOLDEN_SHA="$(awk 'NF{print $1; exit}' artifacts/telemetry.sha256)"
 SHA_MATCH="FAIL"; [ "$METRICS_SHA" = "$GOLDEN_SHA" ] && SHA_MATCH="PASS"
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"

@@ -1,0 +1,14 @@
+{
+  "bootstrap_q99": 2.1771250578404624,
+  "bootstrap_resamples": 2000,
+  "empirical_q99": 2.1771250578404624,
+  "fpr_at_q99": 0.02734375,
+  "mad": 0.33817740394652784,
+  "median": 0.8895556028164586,
+  "model": "synthetic-fallback",
+  "n_calibration": 256,
+  "n_heldout": 256,
+  "synthetic_or_trace": "synthetic_fallback",
+  "theoretical_mp_edge": 3.5582224112658345,
+  "trace_available": false
+}

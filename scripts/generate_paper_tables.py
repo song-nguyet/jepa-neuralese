@@ -50,6 +50,7 @@ PRETTY = {
     "T35": "SJ-8 tree-search mixed-latent audit (T35)",
     "T36": "SJ-8 CFG error containment at matched params (T36)",
     "T37": "SJ-9 NTP capsule + empirical bridge status (T37)",
+    "T38": "SJ-10 adaptive spectral firewall + calibrated RMT audit (T38)",
 }
 
 

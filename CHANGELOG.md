@@ -3,6 +3,18 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v30.0.0] — 2027-01-02
+
+### Added
+- SJ-10 empirical clean-null RMT calibration (`median/MAD + 2000-bootstrap 99th percentile`), CCA-gated and keyed randomized spectral firewalls, adaptive white-box boundary-band benchmark T38, optional `scripts/calibrate_rmt_sj10.py`.
+- Reproduction issue template and publication launch docs: `docs/RESULTS_SUMMARY.md`, `docs/RELEASE_NOTES_EN_VI.md`, updated preprint source and `paper/main.pdf`.
+
+### Results
+- T38: Fixed-Rank 1.000 vs Randomized 0.5845 adaptive payload recovery (Δ -0.4155), utility drop 0.000, clean FPR@1% 0.0285, detection AUROC 1.000; CCA-gated 1.000, oblivious tail 0.5023 → **SJ-10 supported on synthetic gate**; small-LM real trace remains optional/uncommitted.
+
+### Changed
+- Telemetry schema **29.0.0** with 39 tasks; package/release metadata **30.0.0**.
+
 ## [v29.0.0] — 2027-01-02
 
 ### Added

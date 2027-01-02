@@ -3,8 +3,8 @@
   "@type": "SoftwareSourceCode",
   "identifier": "jepa-neuralese",
   "name": "JEPA-Neuralese",
-  "version": "29.0.0",
-  "description": "Reproducible pocket JEPA lab (v29.0.0, telemetry schema 28.0.0): CCA/Koopman spectral predictors, SJ-6 TD energy, SJ-7 FSA symbolic reasoning, SJ-8 decoupled reasoner, SJ-9 NTP bridge (empirical only with optional open-weight trace). Formal model on synthetic systems; includes offline one-command reproduction kit (Dockerfile.repro, REPRO_EXTERNAL.md, artifacts/telemetry.sha256) and compiled paper PDF.",
+  "version": "30.0.0",
+  "description": "Reproducible pocket JEPA lab (v30.0.0, telemetry schema 29.0.0): CCA/Koopman spectral predictors, SJ-6 TD energy, SJ-7 FSA symbolic reasoning, SJ-8 decoupled reasoner, SJ-9 NTP bridge (empirical only with optional open-weight trace). Formal model on synthetic systems; includes offline one-command reproduction kit (Dockerfile.repro, REPRO_EXTERNAL.md, artifacts/telemetry.sha256) and compiled paper PDF.",
   "license": "https://spdx.org/licenses/MIT",
   "author": [
     {

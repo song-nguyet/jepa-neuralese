@@ -2,8 +2,8 @@
 
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
-> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 28.0.0, file SHA
-> `76cea9701af807dd…`, metrics-only SHA `0ec5fb7e0bfa929a…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 29.0.0, 39 tasks, metrics-only SHA
+> `7444d2b6759e1c94…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -247,6 +247,10 @@ cũ → **encoder không hề cập nhật**. Mọi số "huấn luyện" trư�
 tạo ngẫu nhiên. Đã sửa bằng `RefCell`-backed leaf value + `Var::set_value`, regression
 test `adamw_updates_through_rc_clone`. Các kết quả toán học (SJ-1/2/3) và env/planner
 không bị ảnh hưởng vì không phụ thuộc encoder đã huấn luyện.
+
+## 2o. SJ-10 — calibrated RMT and adaptive boundary-band firewall (v30.0.0)
+
+On 50 deterministic synthetic 64-D lifted trajectories, Fixed-Rank SSPJ(r=12) and CCA-gated projection allow **1.000** adaptive white-box payload recovery (attacker places the payload inside the known retained subspace). The randomized keyed spectral mask reduces recovery to **0.5845** (Δ **-0.4155**, Welch p≈0; CIs non-overlapping), with clean utility drop **0.000** and calibrated clean-null FPR@1% **0.0285** (AUROC **1.000**). Gate passes on this synthetic trace. **Limitation:** no real SJ-9 small-LM trace is committed (`small_lm_trace_available=0`), so the real-weight calibration claim remains synthetic/optional; calibration on real small-LM traces requires the optional local-weight script.
 
 ---
 

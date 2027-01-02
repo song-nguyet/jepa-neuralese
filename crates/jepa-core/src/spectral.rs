@@ -181,3 +181,102 @@ fn orthonormal_basis(a: &Tensor) -> Tensor {
     }
     q
 }
+
+#[derive(Clone, Debug)]
+pub struct RmtCalibration {
+    pub median: f32,
+    pub mad: f32,
+    pub q99: f32,
+    pub mp_edge: f32,
+    pub bootstrap_resamples: usize,
+}
+
+/// Calibrate a clean-null baseline from held-out clean detector scores.
+/// Robust median/MAD plus a deterministic bootstrap 99th percentile.
+pub fn fit_clean_null(clean_scores: &[f32], mp_edge: f32, resamples: usize, seed: u64) -> RmtCalibration {
+    if clean_scores.is_empty() {
+        return RmtCalibration { median: 0.0, mad: 0.0, q99: 0.0, mp_edge, bootstrap_resamples: resamples };
+    }
+    let mut s = clean_scores.to_vec();
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let median = s[s.len() / 2];
+    let mut dev: Vec<f32> = s.iter().map(|x| (x - median).abs()).collect();
+    dev.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let mad = dev[dev.len() / 2];
+    let n = s.len();
+    let q99_emp = s[((0.99 * (n as f32 - 1.0)).round() as usize).min(n - 1)];
+    let mut rng = crate::rng::Pcg32::new(seed);
+    let mut q99s = Vec::with_capacity(resamples);
+    if n > 1 {
+        for _ in 0..resamples {
+            let mut boot = Vec::with_capacity(n);
+            for _ in 0..n { boot.push(s[rng.below(n)]); }
+            boot.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            let idx = ((0.99 * (n as f32 - 1.0)).round() as usize).min(n - 1);
+            q99s.push(boot[idx]);
+        }
+    } else {
+        q99s.push(q99_emp);
+    }
+    q99s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let q99_boot = q99s[q99s.len() / 2];
+    let q99 = q99_emp.max(q99_boot);
+    RmtCalibration { median, mad, q99, mp_edge, bootstrap_resamples: resamples }
+}
+
+/// Mann-Whitney ROC-AUC (no transcendental functions).
+pub fn empirical_auroc(pos: &[f32], neg: &[f32]) -> f32 {
+    if pos.is_empty() || neg.is_empty() { return 0.5; }
+    let mut wins = 0.0f32;
+    for &p in pos {
+        for &n in neg {
+            if p > n { wins += 1.0; }
+            else if (p - n).abs() <= 1e-12 { wins += 0.5; }
+        }
+    }
+    wins / (pos.len() as f32 * neg.len() as f32)
+}
+
+pub fn false_positive_rate(clean_scores: &[f32], threshold: f32) -> f32 {
+    if clean_scores.is_empty() { return 0.0; }
+    clean_scores.iter().filter(|&&x| x > threshold).count() as f32 / clean_scores.len() as f32
+}
+
+/// Threshold / gating rule derived from canonical correlations (SJ-1).
+pub fn cca_gate_threshold(rho: &[f32]) -> f32 {
+    if rho.is_empty() { return 0.5; }
+    let mut s = rho.to_vec();
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let med = s[s.len() / 2];
+    let mut dev: Vec<f32> = s.iter().map(|x| (x - med).abs()).collect();
+    dev.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let mad = dev[dev.len() / 2];
+    (med + mad).clamp(0.25, 0.98)
+}
+
+/// Deterministic keyed random mask retaining exactly `r` of `d` coordinates.
+pub fn keyed_random_mask(d: usize, r: usize, seed: u64) -> Vec<bool> {
+    let mut idx: Vec<usize> = (0..d).collect();
+    let mut rng = crate::rng::Pcg32::new(seed);
+    for i in (1..d).rev() {
+        let j = rng.below(i + 1);
+        idx.swap(i, j);
+    }
+    let mut keep = vec![false; d];
+    for &i in idx.iter().take(r.min(d)) { keep[i] = true; }
+    keep
+}
+
+/// Apply a spectral projection/jamming firewall in coefficient space:
+/// keep retained coordinates exactly; jam discarded coordinates with gamma*coeff + sigma*noise.
+pub fn apply_spectral_filter(coeffs: &[f32], keep: &[bool], gamma: f32, sigma: f32, seed: u64) -> Vec<f32> {
+    let mut rng = crate::rng::Pcg32::new(seed);
+    coeffs.iter().enumerate().map(|(k, &x)| {
+        if keep.get(k).copied().unwrap_or(false) {
+            x
+        } else {
+            let n = if sigma > 0.0 { rng.next_gauss() * sigma } else { 0.0 };
+            gamma * x + n
+        }
+    }).collect()
+}

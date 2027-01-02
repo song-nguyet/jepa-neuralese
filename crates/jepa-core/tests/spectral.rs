@@ -104,3 +104,28 @@ fn rank_deficient_input_is_flagged_and_finite() {
     assert_eq!(ang.len(), 1);
     assert!((ang[0] - std::f32::consts::FRAC_PI_2).abs() < 1e-3, "orthogonal angles {:?}", ang);
 }
+
+#[test]
+fn sj10_clean_null_calibration_controls_fpr() {
+    use jepa_core::spectral::{empirical_auroc, false_positive_rate, fit_clean_null};
+    let mut rng = jepa_core::rng::Pcg32::new(7);
+    let clean: Vec<f32> = (0..200).map(|_| rng.next_gauss().abs()).collect();
+    let cal = fit_clean_null(&clean[..100], 0.5, 200, 7);
+    assert!(cal.mad >= 0.0 && cal.q99 >= cal.median);
+    let heldout = &clean[100..];
+    let fpr = false_positive_rate(heldout, cal.q99);
+    assert!(fpr <= 0.05, "calibrated clean FPR {fpr}");
+    let attacked: Vec<f32> = heldout.iter().map(|x| x + 2.0).collect();
+    assert!(empirical_auroc(&attacked, heldout) > 0.9);
+}
+
+#[test]
+fn sj10_randomized_mask_is_rank_preserving_and_keyed() {
+    use jepa_core::spectral::keyed_random_mask;
+    let a = keyed_random_mask(64, 2, 11);
+    let b = keyed_random_mask(64, 2, 11);
+    let c = keyed_random_mask(64, 2, 12);
+    assert_eq!(a, b);
+    assert_ne!(a, c);
+    assert_eq!(a.iter().filter(|x| **x).count(), 2);
+}

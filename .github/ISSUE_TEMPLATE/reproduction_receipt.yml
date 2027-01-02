@@ -1,0 +1,52 @@
+name: Independent reproduction receipt
+description: Submit a verifiable REPRO_RECEIPT.json from scripts/verify_reproduction.sh
+title: "[repro] independent verification receipt"
+labels: ["reproduction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run `bash scripts/verify_reproduction.sh` (native, Docker, or Termux) and paste the resulting `REPRO_RECEIPT.json` below. The receipt contains no private paths and takes under one minute to submit.
+  - type: textarea
+    id: receipt
+    attributes:
+      label: REPRO_RECEIPT.json
+      description: Paste the complete JSON receipt
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: os_arch
+    attributes:
+      label: OS / CPU architecture
+      placeholder: linux / aarch64, ubuntu-latest / x86_64, macos-latest / arm64
+    validations:
+      required: true
+  - type: input
+    id: rust_python
+    attributes:
+      label: Rust / Python versions
+      placeholder: Rust 1.100.0, Python 3.14.10
+    validations:
+      required: true
+  - type: dropdown
+    id: sha_match
+    attributes:
+      label: Telemetry SHA-256 match
+      options:
+        - PASS
+        - FAIL
+    validations:
+      required: true
+  - type: textarea
+    id: sj9_notes
+    attributes:
+      label: Optional SJ-9 small-LM notes
+      description: Only if you supplied a local open-weight trace; note model, layer, and whether sj9_gate_pass was evaluated.
+  - type: checkboxes
+    id: honesty
+    attributes:
+      label: Framing check
+      options:
+        - label: I confirm this is a formal-model (synthetic) reproduction; SJ-9 is empirical only with a local open-weight trace.
+          required: true

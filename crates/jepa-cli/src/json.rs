@@ -76,6 +76,7 @@ pub fn claim_ledger_check(results: &[TaskResult]) -> BTreeMap<String, bool> {
     checks.insert("sj7_spectral_noncollapse".into(), get("T33", "sj7_sigreg_rank_noncollapse").unwrap_or(0.0) > 0.5);
     checks.insert("sj8_clean_regression".into(), get("T36", "sj8_clean_regression_ok").unwrap_or(0.0) > 0.5);
     checks.insert("sj9_ntp_roundtrip".into(), get("T37", "ntp_capsule_roundtrip").unwrap_or(0.0) > 0.5);
+    checks.insert("sj10_gate_pass".into(), get("T38", "sj10_gate_pass").unwrap_or(0.0) > 0.5);
     checks.insert("all_finite".into(), results.iter().all(|r| r.metrics.values().all(|v| v.is_finite())));
     checks
 }

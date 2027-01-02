@@ -1,7 +1,7 @@
 {
-  "schema_version": "28.0.0",
-  "source_schema_version": "28.0.0",
-  "telemetry_sha256": "a33f0a7400d3eba93d43afff756ae2697d65b0856ef6fcfaecf1a4bbe7fab34c",
+  "schema_version": "29.0.0",
+  "source_schema_version": "29.0.0",
+  "telemetry_sha256": "7444d2b6759e1c94b0d332ee0ac4b9df0853bc749b380a1b98e0ea642fbdce88",
   "seeds": [
     0,
     1,
@@ -142,7 +142,8 @@
     "T34",
     "T35",
     "T36",
-    "T37"
+    "T37",
+    "T38"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -160,6 +161,7 @@
     "sj7_spectral_noncollapse": true,
     "sj8_clean_regression": true,
     "sj9_ntp_roundtrip": true,
+    "sj10_gate_pass": true,
     "all_finite": true
   },
   "SJ-1": {
@@ -428,6 +430,31 @@
     "ntp_capsule_roundtrip": true,
     "empirical_trace_available": false,
     "sj9_gate_pass": false
+  },
+  "SJ-10": {
+    "id": "SJ-10",
+    "verdict": "supported",
+    "status": "Adaptive spectral firewall + calibrated RMT audit",
+    "label": "Adaptive spectral firewall + calibrated RMT audit",
+    "claim": "Adaptive spectral firewall reduces white-box payload recovery vs Fixed-Rank SSPJ with calibrated RMT FPR",
+    "evidence": "T38.fixed_rank_payload_recovery_mean=1.000, T38.randomized_payload_recovery_mean=0.5845, T38.randomized_minus_fixed=-0.4155, T38.utility_drop_max_mean=0.000, T38.clean_fpr_at_1pct_mean=0.0285, T38.detection_auroc_mean=1.000, T38.sj10_gate_pass=1",
+    "evidence_refs": [
+      "T38.randomized_minus_fixed",
+      "T38.randomized_payload_recovery_mean",
+      "T38.fixed_rank_payload_recovery_mean",
+      "T38.utility_drop_max_mean",
+      "T38.clean_fpr_at_1pct_mean",
+      "T38.sj10_gate_pass"
+    ],
+    "limits": "Đạt gate SJ-10 (50 seeds, 2000 bootstrap): randomized mask reduces adaptive white-box payload recovery by 0.4155 ≥ 0.40 vs Fixed-Rank SSPJ; utility drop 0.00 ≤ 0.03; clean FPR 0.0285 ≤ 0.05. CCA-gated 1.000 and oblivious tail 0.5023; small-LM bridge remains synthetic/optional",
+    "fixed_rank_payload_recovery": 1,
+    "cca_gated_payload_recovery": 1,
+    "randomized_payload_recovery": 0.5845001,
+    "randomized_minus_fixed": -0.41549993,
+    "utility_drop_max": 0,
+    "clean_fpr_at_1pct": 0.028500002,
+    "detection_auroc": 1,
+    "gate_pass": true
   },
   "sj4_bootstrap_ci": {
     "angle_mean": 0.9067076,
@@ -1555,15 +1582,44 @@
         "empirical_status": "not evaluated: no open-weight trace committed",
         "evaluation": "zero-dependency NTP capsule; empirical bridge requires optional open weights"
       }
+    },
+    "T38": {
+      "metrics": {
+        "cca_gated_payload_recovery_mean": 1,
+        "ci_nonoverlap": 1,
+        "clean_fpr_at_1pct_mean": 0.028500002,
+        "detection_auroc_mean": 1,
+        "fixed_ci95_hi": 1,
+        "fixed_ci95_lo": 1,
+        "fixed_rank_payload_recovery_mean": 1,
+        "n_seeds": 50,
+        "oblivious_tail_payload_recovery_mean": 0.50224996,
+        "randomized_ci95_hi": 0.63775,
+        "randomized_ci95_lo": 0.5347501,
+        "randomized_minus_fixed": -0.41549993,
+        "randomized_payload_recovery_mean": 0.5845001,
+        "randomized_vs_fixed_welch_p": 0,
+        "rmt_calibrated_q99_mean": 0.15448283,
+        "sj10_gate_pass": 1,
+        "small_lm_trace_available": 0,
+        "utility_drop_max_mean": 0
+      },
+      "metadata": {
+        "attacker": "knows fixed/CCA retained subspace; randomized mask keyed per session",
+        "bootstrap_resamples": "2000",
+        "calibration": "empirical clean-null median/MAD + 2000-bootstrap 99th percentile",
+        "evaluation": "adaptive white-box boundary-band attacks on 64-D lifted trajectories",
+        "small_lm_bridge": "optional real trace not committed; synthetic calibrated path only"
+      }
     }
   },
   "meta": {
-    "schema_version": "28.0.0",
-    "telemetry_sha256": "a33f0a7400d3eba93d43afff756ae2697d65b0856ef6fcfaecf1a4bbe7fab34c",
+    "schema_version": "29.0.0",
+    "telemetry_sha256": "7444d2b6759e1c94b0d332ee0ac4b9df0853bc749b380a1b98e0ea642fbdce88",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
-    "verify_all_gates": 10,
-    "n_tasks": 38
+    "verify_all_gates": 11,
+    "n_tasks": 39
   },
   "claims": {
     "SJ-1": {
@@ -1959,6 +2015,37 @@
     "empirical_trace_available": false,
     "sj9_gate_pass": false,
     "limits": "Chưa đánh giá empirical: NTP capsule roundtrip bit-exact; optional open-weight trace absent, no empirical claim"
+  },
+  "sj10_gate": {
+    "fixed_rank_payload_recovery": 1,
+    "cca_gated_payload_recovery": 1,
+    "randomized_payload_recovery": 0.5845001,
+    "randomized_minus_fixed": -0.41549993,
+    "utility_drop_max": 0,
+    "clean_fpr_at_1pct": 0.028500002,
+    "detection_auroc": 1,
+    "gate_pass": true,
+    "limits": "Đạt gate SJ-10 (50 seeds, 2000 bootstrap): randomized mask reduces adaptive white-box payload recovery by 0.4155 ≥ 0.40 vs Fixed-Rank SSPJ; utility drop 0.00 ≤ 0.03; clean FPR 0.0285 ≤ 0.05. CCA-gated 1.000 and oblivious tail 0.5023; small-LM bridge remains synthetic/optional"
+  },
+  "t38": {
+    "cca_gated_payload_recovery_mean": 1,
+    "ci_nonoverlap": 1,
+    "clean_fpr_at_1pct_mean": 0.028500002,
+    "detection_auroc_mean": 1,
+    "fixed_ci95_hi": 1,
+    "fixed_ci95_lo": 1,
+    "fixed_rank_payload_recovery_mean": 1,
+    "n_seeds": 50,
+    "oblivious_tail_payload_recovery_mean": 0.50224996,
+    "randomized_ci95_hi": 0.63775,
+    "randomized_ci95_lo": 0.5347501,
+    "randomized_minus_fixed": -0.41549993,
+    "randomized_payload_recovery_mean": 0.5845001,
+    "randomized_vs_fixed_welch_p": 0,
+    "rmt_calibrated_q99_mean": 0.15448283,
+    "sj10_gate_pass": 1,
+    "small_lm_trace_available": 0,
+    "utility_drop_max_mean": 0
   },
   "t35": {
     "full_path_accuracy_mean": 0.5025,
