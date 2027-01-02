@@ -830,4 +830,20 @@ theorem ridge_corr_sq_le_corr_sq_fin {n : Nat} (u v : Fin n → Rat)
       unfold ridgeCorrSq corrSq
       simpa only [uu, vv, cov] using hratio
 
+theorem dotFin_zero_left {n : Nat} (v : Fin n → Rat) :
+    dotFin (fun _ => 0) v = 0 := by
+  unfold dotFin
+  exact dotOn_zero_left (fun _ => 0) v (List.finRange n) (fun _ _ => rfl)
+
+theorem dotFin_zero_right {n : Nat} (u : Fin n → Rat) :
+    dotFin u (fun _ => 0) = 0 := by
+  rw [dotFin_comm]
+  exact dotFin_zero_left u
+
+theorem ridge_corr_sq_neg_both {n : Nat} (u v : Fin n → Rat) (lambda : Rat) :
+    ridgeCorrSq (fun i => -u i) (fun i => -v i) lambda =
+      ridgeCorrSq u v lambda := by
+  rw [ridge_corr_sq_neg_left u (fun i => -v i) lambda]
+  rw [ridge_corr_sq_neg_right u v lambda]
+
 end Neuralese.JEPA
