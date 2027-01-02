@@ -13,5 +13,11 @@
   "schema_version": "29.0.0",
   "sha_match": "PASS",
   "status": "PASS",
-  "task_count": 39
+  "task_count": 39,
+  "tolerance_diff_count": 0,
+  "tolerance_match": true,
+  "tolerance_rel_abs": [
+    0.002,
+    0.001
+  ]
 }

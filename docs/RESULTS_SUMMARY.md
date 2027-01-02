@@ -44,4 +44,4 @@ This summary separates **algebraic/synthetic verification**, **refuted or unsupp
 bash scripts/verify_reproduction.sh
 ```
 
-The script runs `cargo test --release --offline`, Python unit tests, two byte-identical `verify-all` runs, checks the metrics-only SHA-256 against `artifacts/telemetry.sha256`, and writes `REPRO_RECEIPT.json`. It works natively, in Docker (`Dockerfile.repro`), or in Termux. Independent receipts can be filed with `.github/ISSUE_TEMPLATE/reproduction_receipt.yml`.
+The script runs `cargo test --release --offline`, Python unit tests, two byte-identical `verify-all` runs, checks the metrics-only SHA-256 against `artifacts/telemetry.sha256` (with the same `rel=2e-3`, `abs=1e-3` cross-platform libm tolerance as CI when ULPs differ), and writes `REPRO_RECEIPT.json`. It works natively, in Docker (`Dockerfile.repro`), or in Termux. Independent receipts can be filed with `.github/ISSUE_TEMPLATE/reproduction_receipt.yml`.

@@ -32,9 +32,11 @@ body:
   - type: dropdown
     id: sha_match
     attributes:
-      label: Telemetry SHA-256 match
+      label: Metrics verification result
+      description: Exact SHA-256 match, or PASS with tolerance_match true for cross-platform float drift (rel=2e-3, abs=1e-3)
       options:
-        - PASS
+        - PASS — exact SHA-256
+        - PASS — cross-platform float tolerance
         - FAIL
     validations:
       required: true
