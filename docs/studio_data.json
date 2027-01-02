@@ -1,7 +1,7 @@
 {
-  "schema_version": "27.0.0",
-  "source_schema_version": "27.0.0",
-  "telemetry_sha256": "0ec5fb7e0bfa929aec9f9bcef8bee695eb22334c3aa629440e6dc3de3d6b00a4",
+  "schema_version": "28.0.0",
+  "source_schema_version": "28.0.0",
+  "telemetry_sha256": "a33f0a7400d3eba93d43afff756ae2697d65b0856ef6fcfaecf1a4bbe7fab34c",
   "seeds": [
     0,
     1,
@@ -139,7 +139,10 @@
     "T31",
     "T32",
     "T33",
-    "T34"
+    "T34",
+    "T35",
+    "T36",
+    "T37"
   ],
   "evidence_status": {
     "formal_model_studio": true,
@@ -155,6 +158,8 @@
     "T5.oracle_better_than_random": true,
     "T5.spectral_not_below_mlp": true,
     "sj7_spectral_noncollapse": true,
+    "sj8_clean_regression": true,
+    "sj9_ntp_roundtrip": true,
     "all_finite": true
   },
   "SJ-1": {
@@ -385,6 +390,44 @@
     "t34_h2_success_mean": 0.54,
     "gate_threshold_delta": 0.2,
     "gate_alpha": 0.05
+  },
+  "SJ-8": {
+    "id": "SJ-8",
+    "verdict": "not_supported",
+    "status": "Decoupled CFG gain +0.04 < +0.10 gate",
+    "label": "Decoupled CFG gain +0.04 < +0.10 gate",
+    "claim": "Decoupled latent reasoner + talker contains multi-step CFG errors at matched parameters",
+    "evidence": "T35.full_path_accuracy_mean=0.503, T36.sj8_containment_gain_max=0.040, T36.param_count_decoupled_mean=1520, T36.sj8_gate_pass=0",
+    "evidence_refs": [
+      "T35.full_path_accuracy_mean",
+      "T36.sj8_containment_gain_max",
+      "T36.sj8_gate_pass",
+      "T36.param_count_decoupled_mean"
+    ],
+    "limits": "Không đạt gate: clean regression ok and semantic mismatch 1.00, but best containment gain +0.04 < +0.10; not supported",
+    "t35_full_path_accuracy": 0.5025,
+    "t36_containment_gain_max": 0.04,
+    "t36_clean_regression_ok": true,
+    "t36_semantic_mismatch_ok": true,
+    "t36_gate_pass": false,
+    "param_count_decoupled": 1520
+  },
+  "SJ-9": {
+    "id": "SJ-9",
+    "verdict": "not_supported",
+    "status": "NTP capsule ok; no open-weight empirical trace",
+    "label": "NTP capsule ok; no open-weight empirical trace",
+    "claim": "NTP wire exporter + isolated real-model empirical bridge",
+    "evidence": "T37.ntp_capsule_roundtrip=1.0, T37.empirical_trace_available=0.0, T37.sj9_gate_pass=0",
+    "evidence_refs": [
+      "T37.ntp_capsule_roundtrip",
+      "T37.empirical_trace_available",
+      "T37.sj9_gate_pass"
+    ],
+    "limits": "Chưa đánh giá empirical: NTP capsule roundtrip bit-exact; optional open-weight trace absent, no empirical claim",
+    "ntp_capsule_roundtrip": true,
+    "empirical_trace_available": false,
+    "sj9_gate_pass": false
   },
   "sj4_bootstrap_ci": {
     "angle_mean": 0.9067076,
@@ -1439,15 +1482,88 @@
         "depth_range": "6..9",
         "evaluation": "OOD exact FSA verifier grading"
       }
+    },
+    "T35": {
+      "metrics": {
+        "full_path_accuracy_mean": 0.5025,
+        "full_path_accuracy_std": 0.24252577,
+        "k1_path_accuracy_mean": 0.54,
+        "k1_path_accuracy_std": 0.49839726,
+        "n_seeds": 50,
+        "no_ema_path_accuracy_mean": 0.4550001,
+        "no_ema_path_accuracy_std": 0.23753944,
+        "no_l2_path_accuracy_mean": 0.4264998,
+        "no_l2_path_accuracy_std": 0.23473978,
+        "sibling_span_projection_residual_mean": 0.24395446,
+        "sibling_span_projection_residual_std": 0.13367862
+      },
+      "metadata": {
+        "evaluation": "deterministic tree geometry",
+        "task": "depth 4/5 mixed latent tree search"
+      }
+    },
+    "T36": {
+      "metrics": {
+        "corr0_coupled_autoreg_mean": 0,
+        "corr0_coupled_latent_loop_mean": 0.03,
+        "corr0_decoupled_mean": 0.04,
+        "corr10_coupled_autoreg_mean": 0,
+        "corr10_coupled_latent_loop_mean": 0.025,
+        "corr10_decoupled_mean": 0.005,
+        "corr20_coupled_autoreg_mean": 0,
+        "corr20_coupled_latent_loop_mean": 0.045,
+        "corr20_decoupled_mean": 0.035,
+        "corr30_coupled_autoreg_mean": 0.005,
+        "corr30_coupled_latent_loop_mean": 0.04,
+        "corr30_decoupled_mean": 0.03,
+        "n_seeds": 50,
+        "param_count_decoupled_mean": 1520,
+        "semantic_mismatch_adherence_mean": 1,
+        "sig000_coupled_autoreg_mean": 0,
+        "sig000_coupled_latent_loop_mean": 0.03,
+        "sig000_decoupled_mean": 0.04,
+        "sig005_coupled_autoreg_mean": 0,
+        "sig005_coupled_latent_loop_mean": 0.03,
+        "sig005_decoupled_mean": 0.04,
+        "sig015_coupled_autoreg_mean": 0,
+        "sig015_coupled_latent_loop_mean": 0.03,
+        "sig015_decoupled_mean": 0.04,
+        "sig030_coupled_autoreg_mean": 0,
+        "sig030_coupled_latent_loop_mean": 0.035,
+        "sig030_decoupled_mean": 0.025,
+        "sj8_clean_regression_ok": 1,
+        "sj8_containment_gain_max": 0.04,
+        "sj8_gate_pass": 0,
+        "sj8_semantic_mismatch_ok": 1
+      },
+      "metadata": {
+        "corruption_levels": "0%, 10%, 20%, 30%",
+        "evaluation": "exact CFG parser grading",
+        "params": "strictly matched total parameters",
+        "sigma_levels": "0.0, 0.05, 0.15, 0.30",
+        "sj8_param_counts": "decoupled=1520, coupled_autoreg=1576, coupled_latent_loop=1520"
+      }
+    },
+    "T37": {
+      "metrics": {
+        "empirical_trace_available": 0,
+        "ntp_capsule_bytes": 141,
+        "ntp_capsule_roundtrip": 1,
+        "sj9_gate_pass": 0
+      },
+      "metadata": {
+        "empirical_status": "not evaluated: no open-weight trace committed",
+        "evaluation": "zero-dependency NTP capsule; empirical bridge requires optional open weights"
+      }
     }
   },
   "meta": {
-    "schema_version": "27.0.0",
-    "telemetry_sha256": "0ec5fb7e0bfa929aec9f9bcef8bee695eb22334c3aa629440e6dc3de3d6b00a4",
+    "schema_version": "28.0.0",
+    "telemetry_sha256": "a33f0a7400d3eba93d43afff756ae2697d65b0856ef6fcfaecf1a4bbe7fab34c",
     "source_telemetry": "artifacts/telemetry.json",
     "source_claims": "CLAIMS.md",
-    "verify_all_gates": 8,
-    "n_tasks": 35
+    "verify_all_gates": 10,
+    "n_tasks": 38
   },
   "claims": {
     "SJ-1": {
@@ -1828,6 +1944,73 @@
     "gate_threshold_delta": 0.2,
     "gate_alpha": 0.05,
     "limits": "Không đạt gate: SIGReg giữ effective rank 5.96 (không collapse) nhưng retrieval chỉ 0.065–0.073, và TD-energy 0.845 < AR 1.000 (Δ=-0.155, p<1e-8); H2 0.540 > H1 0.415 nhưng không có lợi thế AR; SJ-7 not supported trên OOD depths 6..9, 50 seed"
+  },
+  "sj8_gate": {
+    "t35_full_path_accuracy": 0.5025,
+    "t36_containment_gain_max": 0.04,
+    "t36_clean_regression_ok": true,
+    "t36_semantic_mismatch_ok": true,
+    "t36_gate_pass": false,
+    "param_count_decoupled": 1520,
+    "limits": "Không đạt gate: clean regression ok and semantic mismatch 1.00, but best containment gain +0.04 < +0.10; not supported"
+  },
+  "sj9_gate": {
+    "ntp_capsule_roundtrip": true,
+    "empirical_trace_available": false,
+    "sj9_gate_pass": false,
+    "limits": "Chưa đánh giá empirical: NTP capsule roundtrip bit-exact; optional open-weight trace absent, no empirical claim"
+  },
+  "t35": {
+    "full_path_accuracy_mean": 0.5025,
+    "full_path_accuracy_std": 0.24252577,
+    "k1_path_accuracy_mean": 0.54,
+    "k1_path_accuracy_std": 0.49839726,
+    "n_seeds": 50,
+    "no_ema_path_accuracy_mean": 0.4550001,
+    "no_ema_path_accuracy_std": 0.23753944,
+    "no_l2_path_accuracy_mean": 0.4264998,
+    "no_l2_path_accuracy_std": 0.23473978,
+    "sibling_span_projection_residual_mean": 0.24395446,
+    "sibling_span_projection_residual_std": 0.13367862
+  },
+  "t36": {
+    "corr0_coupled_autoreg_mean": 0,
+    "corr0_coupled_latent_loop_mean": 0.03,
+    "corr0_decoupled_mean": 0.04,
+    "corr10_coupled_autoreg_mean": 0,
+    "corr10_coupled_latent_loop_mean": 0.025,
+    "corr10_decoupled_mean": 0.005,
+    "corr20_coupled_autoreg_mean": 0,
+    "corr20_coupled_latent_loop_mean": 0.045,
+    "corr20_decoupled_mean": 0.035,
+    "corr30_coupled_autoreg_mean": 0.005,
+    "corr30_coupled_latent_loop_mean": 0.04,
+    "corr30_decoupled_mean": 0.03,
+    "n_seeds": 50,
+    "param_count_decoupled_mean": 1520,
+    "semantic_mismatch_adherence_mean": 1,
+    "sig000_coupled_autoreg_mean": 0,
+    "sig000_coupled_latent_loop_mean": 0.03,
+    "sig000_decoupled_mean": 0.04,
+    "sig005_coupled_autoreg_mean": 0,
+    "sig005_coupled_latent_loop_mean": 0.03,
+    "sig005_decoupled_mean": 0.04,
+    "sig015_coupled_autoreg_mean": 0,
+    "sig015_coupled_latent_loop_mean": 0.03,
+    "sig015_decoupled_mean": 0.04,
+    "sig030_coupled_autoreg_mean": 0,
+    "sig030_coupled_latent_loop_mean": 0.035,
+    "sig030_decoupled_mean": 0.025,
+    "sj8_clean_regression_ok": 1,
+    "sj8_containment_gain_max": 0.04,
+    "sj8_gate_pass": 0,
+    "sj8_semantic_mismatch_ok": 1
+  },
+  "t37": {
+    "empirical_trace_available": 0,
+    "ntp_capsule_bytes": 141,
+    "ntp_capsule_roundtrip": 1,
+    "sj9_gate_pass": 0
   },
   "t33": {
     "no_sigreg_effective_rank_mean": 5.9619927,

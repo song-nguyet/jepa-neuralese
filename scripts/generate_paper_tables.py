@@ -47,6 +47,9 @@ PRETTY = {
     "T32": "SJ-6 torque-limited swing-up (T32)",
     "T33": "SJ-7 FSA spectral/SIGReg ablation (T33)",
     "T34": "SJ-7 FSA OOD length generalization (T34)",
+    "T35": "SJ-8 tree-search mixed-latent audit (T35)",
+    "T36": "SJ-8 CFG error containment at matched params (T36)",
+    "T37": "SJ-9 NTP capsule + empirical bridge status (T37)",
 }
 
 

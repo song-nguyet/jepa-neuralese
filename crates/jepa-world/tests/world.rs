@@ -464,3 +464,80 @@ fn ensemble_td_energy_is_zero_at_goal_and_mean_of_heads() {
     assert!(c.is_finite() && c >= 0.0);
     assert!((c - direct).abs() < 1e-5, "{c} vs {direct}");
 }
+
+#[test]
+fn decoupled_param_budget_is_strictly_matched() {
+    use jepa_core::rng::Pcg32;
+    use jepa_world::decoupled_reasoner::{CoupledAutoreg, CoupledLatentLoop, LatentReasoner, Talker};
+    let mut rng = Pcg32::new(7);
+    let r = LatentReasoner::new(&mut rng);
+    let t = Talker::new(&mut rng);
+    let a = CoupledAutoreg::new(&mut rng);
+    let l = CoupledLatentLoop::new(&mut rng);
+    let dec = r.param_count() + t.param_count();
+    assert!(dec <= a.param_count(), "decoupled {dec} > coupled autoreg {}", a.param_count());
+    assert!(dec <= l.param_count(), "decoupled {dec} > coupled latent loop {}", l.param_count());
+}
+
+#[test]
+fn reasoner_l2_norm_bounds_latent_magnitude() {
+    use jepa_core::rng::Pcg32;
+    use jepa_world::decoupled_reasoner::{latent_magnitude, LatentReasoner};
+    let mut rng = Pcg32::new(11);
+    let r = LatentReasoner::new(&mut rng);
+    let x = vec![0.1f32; 72];
+    let z = r.forward_vec(&x);
+    let n = latent_magnitude(&z);
+    assert!(n.is_finite() && n > 0.0 && n <= 1.001, "norm {n}");
+}
+
+#[test]
+fn talker_cannot_leak_into_reasoner_trajectory() {
+    use jepa_core::rng::Pcg32;
+    use jepa_world::decoupled_reasoner::{LatentReasoner, Talker};
+    let mut rng = Pcg32::new(13);
+    let r = LatentReasoner::new(&mut rng);
+    let t = Talker::new(&mut rng);
+    let x = vec![0.2f32; 72];
+    let before = r.forward_vec(&x);
+    let _ = t.predict(&before);
+    let after = r.forward_vec(&x);
+    assert_eq!(before.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), after.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+}
+
+#[test]
+fn sj8_determinism_golden_hash() {
+    use jepa_core::rng::Pcg32;
+    use jepa_world::cfg_tree_env::{generate_tree, generate_valid_cfg};
+    use jepa_world::decoupled_reasoner::{LatentReasoner, Talker};
+    let a = generate_tree(41, 5);
+    let b = generate_tree(41, 5);
+    assert_eq!(a.path, b.path);
+    assert_eq!(a.mixed.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), b.mixed.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+    let c = generate_valid_cfg(41, 16);
+    let d = generate_valid_cfg(41, 16);
+    assert_eq!(c, d);
+    let mut r1 = Pcg32::new(9);
+    let mut r2 = Pcg32::new(9);
+    let m1 = LatentReasoner::new(&mut r1);
+    let m2 = LatentReasoner::new(&mut r2);
+    let t1 = Talker::new(&mut r1);
+    let t2 = Talker::new(&mut r2);
+    let x = vec![0.3f32; 72];
+    assert_eq!(m1.forward_vec(&x).iter().map(|v| v.to_bits()).collect::<Vec<_>>(), m2.forward_vec(&x).iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+    assert_eq!(t1.predict(&m1.forward_vec(&x)), t2.predict(&m2.forward_vec(&x)));
+}
+
+#[test]
+fn ntp_capsule_roundtrip_bit_exact() {
+    use jepa_world::ntp_bridge::{demo_capsule, sha256, NtpCapsule};
+    let c = demo_capsule("t15");
+    let bytes = c.encode();
+    let d = NtpCapsule::decode(&bytes).expect("capsule must decode");
+    assert_eq!(c.encode(), d.encode());
+    assert_eq!(c.z.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), d.z.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+    assert_eq!(c.sha256, sha256(&c.payload_for_test()));
+    let mut bad = bytes.clone();
+    bad[20] ^= 1;
+    assert!(NtpCapsule::decode(&bad).is_none());
+}

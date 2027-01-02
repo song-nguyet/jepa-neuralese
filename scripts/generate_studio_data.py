@@ -19,7 +19,7 @@ CLAIMS = ROOT / "CLAIMS.md"
 OUT = ROOT / "docs" / "studio_data.json"
 
 # Studio schema version.
-STUDIO_SCHEMA_VERSION = "27.0.0"
+STUDIO_SCHEMA_VERSION = "28.0.0"
 # As-of date of the latest external-reproduction record (NEGATIVE_RESULTS.md:123,
 # gap report G26); CLAIMS.md:38 records the earliest observation 2026-12-19.
 EVIDENCE_AS_OF = "2026-12-21"
@@ -35,6 +35,8 @@ VERDICTS = {
     "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning dưới oracle"),
     "SJ-6": ("not_supported", "TD ensemble 0.92 vs L2 0.78; Δ=+0.140, CI chồng lấn"),
     "SJ-7": ("not_supported", "OOD FSA TD 0.845 vs AR 1.00; SIGReg rank 5.96"),
+    "SJ-8": ("not_supported", "Decoupled CFG gain +0.04 < +0.10 gate"),
+    "SJ-9": ("not_supported", "NTP capsule ok; no open-weight empirical trace"),
 }
 VERDICT_MARKERS = {
     "SJ-1": "Mệnh đề đại số",
@@ -45,6 +47,8 @@ VERDICT_MARKERS = {
     "SJ-5": "không đạt oracle",
     "SJ-6": "Không đạt gate",
     "SJ-7": "Không đạt gate",
+    "SJ-8": "Không đạt gate",
+    "SJ-9": "Chưa đánh giá empirical",
 }
 EVIDENCE_REFS = {
     "SJ-1": ["tests/spectral.rs::sj1_*", "T4.analytic_rho", "T4.relative_error_mean"],
@@ -71,6 +75,9 @@ EVIDENCE_REFS = {
     "SJ-7": ["T33.sj7_sigreg_rank_noncollapse", "T33.sigreg_effective_rank_mean",
              "T34.TDEnsemble_success_mean", "T34.AR_success_mean",
              "T34.TD_minus_AR", "T34.TD_vs_AR_welch_p", "T34.sj7_gate_pass"],
+    "SJ-8": ["T35.full_path_accuracy_mean", "T36.sj8_containment_gain_max",
+             "T36.sj8_gate_pass", "T36.param_count_decoupled_mean"],
+    "SJ-9": ["T37.ntp_capsule_roundtrip", "T37.empirical_trace_available", "T37.sj9_gate_pass"],
 }
 
 
@@ -109,6 +116,8 @@ def claim_ledger_checks(tasks):
         "T5.oracle_better_than_random": m5["Oracle_H25_success_mean"] >= m5["Random_H25_success_mean"],
         "T5.spectral_not_below_mlp": m5["SpectralMpc_H25_success_mean"] >= m5["MlpMpc_H25_success_mean"],
         "sj7_spectral_noncollapse": metric(tasks["T33"]["metrics"], "sj7_sigreg_rank_noncollapse") > 0.5,
+        "sj8_clean_regression": metric(tasks["T36"]["metrics"], "sj8_clean_regression_ok") > 0.5,
+        "sj9_ntp_roundtrip": metric(tasks["T37"]["metrics"], "ntp_capsule_roundtrip") > 0.5,
         "all_finite": all(
             isinstance(v, (int, float)) and math.isfinite(v)
             for task in tasks.values() for v in task["metrics"].values()
@@ -126,6 +135,7 @@ def build():
     t11, t12, t13, t14 = (tasks[k]["metrics"] for k in ("T11", "T12", "T13", "T14"))
     t31, t32 = tasks["T31"]["metrics"], tasks["T32"]["metrics"]
     t33, t34 = tasks["T33"]["metrics"], tasks["T34"]["metrics"]
+    t35, t36, t37 = (tasks[k]["metrics"] for k in ("T35","T36","T37"))
 
     # Guard against stale verdicts in CLAIMS.md (AC-09 / design §10.4).
     for sid, marker in VERDICT_MARKERS.items():
@@ -162,7 +172,7 @@ def build():
             "limits": rows[sid]["limits"],
         }
 
-    sj1, sj1b, sj2, sj3, sj4, sj5, sj6, sj7 = (sj(s) for s in VERDICTS)
+    sj1, sj1b, sj2, sj3, sj4, sj5, sj6, sj7, sj8, sj9 = (sj(s) for s in VERDICTS)
 
     sj1["sj1_algebraic_tolerance"] = sj1_tol
 
@@ -304,6 +314,24 @@ def build():
     }
     sj7.update(sj7_gate)
 
+    sj8_gate = {
+        "t35_full_path_accuracy": metric(t35, "full_path_accuracy_mean"),
+        "t36_containment_gain_max": metric(t36, "sj8_containment_gain_max"),
+        "t36_clean_regression_ok": metric(t36, "sj8_clean_regression_ok") > 0.5,
+        "t36_semantic_mismatch_ok": metric(t36, "sj8_semantic_mismatch_ok") > 0.5,
+        "t36_gate_pass": metric(t36, "sj8_gate_pass") > 0.5,
+        "param_count_decoupled": metric(t36, "param_count_decoupled_mean"),
+        "limits": rows["SJ-8"]["limits"],
+    }
+    sj8.update(sj8_gate)
+    sj9_gate = {
+        "ntp_capsule_roundtrip": metric(t37, "ntp_capsule_roundtrip") > 0.5,
+        "empirical_trace_available": metric(t37, "empirical_trace_available") > 0.5,
+        "sj9_gate_pass": metric(t37, "sj9_gate_pass") > 0.5,
+        "limits": rows["SJ-9"]["limits"],
+    }
+    sj9.update(sj9_gate)
+
     metric_isolation = {
         "Uniform_success_mean": metric(t10, "Uniform_success_mean"),
         "Uniform_success_std": metric(t10, "Uniform_success_std"),
@@ -401,6 +429,8 @@ def build():
         "SJ-5": sj5,
         "SJ-6": sj6,
         "SJ-7": sj7,
+        "SJ-8": sj8,
+        "SJ-9": sj9,
         "sj4_bootstrap_ci": sj4_bootstrap_ci,
         "sj4_exploratory": sj4_exploratory,
         "sj1b_cca": sj1b_cca,
@@ -428,6 +458,11 @@ def build():
         "t14": planning_curve,
         "sj6_gate": sj6_gate,
         "sj7_gate": sj7_gate,
+        "sj8_gate": sj8_gate,
+        "sj9_gate": sj9_gate,
+        "t35": {k: tasks["T35"]["metrics"][k] for k in sorted(tasks["T35"]["metrics"])},
+        "t36": {k: tasks["T36"]["metrics"][k] for k in sorted(tasks["T36"]["metrics"])},
+        "t37": {k: tasks["T37"]["metrics"][k] for k in sorted(tasks["T37"]["metrics"])},
         "t33": {k: tasks["T33"]["metrics"][k] for k in sorted(tasks["T33"]["metrics"])},
         "t34": {k: tasks["T34"]["metrics"][k] for k in sorted(tasks["T34"]["metrics"])},
         "t31": {k: tasks["T31"]["metrics"][k] for k in sorted(tasks["T31"]["metrics"])},

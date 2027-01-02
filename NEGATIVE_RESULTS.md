@@ -2,7 +2,7 @@
 
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
-> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 27.0.0, file SHA
+> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 28.0.0, file SHA
 > `76cea9701af807dd…`, metrics-only SHA `0ec5fb7e0bfa929a…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
@@ -181,6 +181,10 @@ T34 evaluates held-out depths 6–9 with the exact FSA verifier (50 deterministi
 | Random valid policy | 0.000 |
 
 TD energy is 0.845 vs AR 1.000 (Δ = -0.155, Welch p = 5.8e-9); CIs are non-overlapping in the wrong direction and the gate’s +0.20 advantage fails. H=2 improves over H=1 (0.540 vs 0.415), but this does not rescue the claim against the matched baseline. **SJ-7 is refuted/not supported** on this FSA task; the SIGReg anti-collapse diagnostic survives, the length-generalization claim does not.
+
+## 2m. SJ-8 — Decoupled reasoner/talker does not clear the matched-parameter containment gate (v28.0.0)
+
+T35 mixed-latent tree search: full path accuracy **0.503**, sibling-span projection residual 0.244. T36 CFG exact-grammar accuracy at matched total parameters (decoupled 1520 params; clean decoupled 0.040 vs coupled latent loop 0.030): best containment gain under 20–30% corruption / sigma 0.15 is **+0.040 < +0.10** required, so **SJ-8 is not supported**. Semantic mismatch probe adherence is 1.00.
 
 ---
 

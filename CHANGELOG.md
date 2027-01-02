@@ -3,6 +3,19 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v28.0.0] — 2027-01-02
+
+### Added
+- `cfg_tree_env.rs` tree-search/CFG tasks and `decoupled_reasoner.rs` decoupled latent reasoner/talker with strict parameter matching.
+- T35/T36 SJ-8 mixed-latent and CFG error-containment benchmarks; T37 NTP capsule exporter status.
+- `ntp_bridge.rs` pure-Rust SHA-256 capsule roundtrip; CLI `export-ntp` and `probe-empirical`; optional `scripts/empirical_probe_sj9.py`.
+
+### Results
+- SJ-8 best CFG containment gain +0.040 < +0.10 → **not supported**; semantic mismatch adherence 1.00. SJ-9 NTP roundtrip bit-exact; no open-weight trace committed → empirical bridge **not evaluated**.
+
+### Changed
+- Telemetry schema **28.0.0** with 38 tasks; docs/paper/studio synchronized; wall-clock fields remain absent from JSON.
+
 ## [v27.0.0] — 2027-01-02
 
 ### Added

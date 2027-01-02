@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v27.0.0
+# REPRO — jepa-neuralese v28.0.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -9,14 +9,15 @@ Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, khô
 ## 2. Test
 ```bash
 cd jepa-neuralese
-cargo test --release --offline               # 43 tests (AD, spectral, world, bench)
-python3 -B -m unittest discover -s tests -v  # 17 tests (telemetry + studio + CLI + version/docs)
+cargo test --release --offline               # 55 tests (AD, spectral, world, bench)
+python3 -B -m unittest discover -s tests -v  # 18 tests (telemetry + studio + CLI + version/docs)
 ```
 
 ## 3. Sinh lại telemetry (quyết định mọi con số)
 ```bash
 cargo run --release --bin jepa-cli -- verify-all artifacts
 # hoặc viết tắt: ./target/release/jepa-cli verify-all artifacts
+cargo run --release --offline --bin jepa-cli -- export-ntp --task t15 --out artifacts/sample_jepa.ntp
 ```
 Seeds hiện tại: `0..99` cho các task học/planning; **T31/T32 dùng 50 seed đầu** theo protocol SJ-6; 400 transitions, CEM 24×3 cho T31/T32.
 v1.1 bổ sung T3 (64 clips × 3 khung, 10 epochs) và T4b dùng `z` inference
@@ -46,9 +47,11 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v11.0.0 thêm DoublePendulum T17, Acrobot T18, MountainCar T19, PixelCartPole T20 (schema 11.0.0, 21 tasks)
 - v25.0.0 thêm SJ-6 TD energy head + T31/T32 (50 seed, bootstrap 2000, Welch), goal-centred `F(z,z_g)` zero tại đích, gate +0.15 không đạt nên báo cáo `not_supported`; WASM export trọng số TD và toggle L2/TD (schema 25.0.0, 33 tasks).
 - v26.0.0 thêm `EnsembleTdEnergyCost` + terminal planner cho T32 (3 head, 0.92 vs L2 0.78, p=0.0478 nhưng CI chồng lấn/Δ=+0.140 nên gate vẫn không đạt), export 3-head terminal ensemble sang WASM và Studio toggle (schema 26.0.0, 33 tasks).
+- v27.0.0 thêm `FsaEnv` 16-bit deterministic deduction rules, action-conditioned FSA JEPA/SIGReg, TD beam planner, T33/T34 OOD depth 6–9; SIGReg rank 5.96 không collapse nhưng TD OOD 0.845 < AR 1.000 nên SJ-7 not supported (schema 27.0.0, 35 tasks, wall_clock_ms removed from JSON).
+- v28.0.0 thêm SJ-8 decoupled reasoner/talker + CFG/tree tasks T35/T36 (containment gain +0.04 < +0.10 → not supported), SJ-9 NTP capsule exporter + optional empirical probe T37 (no open-weight trace → not evaluated); schema 28.0.0, 38 tasks.
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 27.0.0, 35 task T1..T34 + T4b, 50 seeds T31/T32/T34, 100 seeds others). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
+Kết quả: `artifacts/telemetry.json` (schema 28.0.0, 38 task T1..T37 + T4b, 50 seeds T31/T32/T34/T36, 100 seeds others). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

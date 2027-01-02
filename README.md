@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/song-nguyet/jepa-neuralese/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/jepa-neuralese/actions)
 [![Live Studio](https://img.shields.io/badge/Live%20Studio-GitHub%20Pages-38bdf8)](https://song-nguyet.github.io/jepa-neuralese/)
-[![Release](https://img.shields.io/badge/Release-v27.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v27.0.0)
+[![Release](https://img.shields.io/badge/Release-v28.0.0-10b981)](https://github.com/song-nguyet/jepa-neuralese/releases/tag/v28.0.0)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa)](LICENSE)
 
 > **Part of the Post-Language Scientific AI series (`@song-nguyet`).**
@@ -28,11 +28,13 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 > **⚠️ Correction (2026-12-20):** `v1.0.0`–`v1.2.0` had an optimizer bug — `AdamW` replaced `Var` handles in a params vector while layers kept the old `Rc`, so **encoders never updated**. All learning-based numbers from those tags are withdrawn. Fixed in `v1.3.0` (`RefCell`-backed leaf values + `Var::set_value`), pinned by `adamw_updates_through_rc_clone`.
 
-**v27.0.0 symbolic FSA (SJ-7):** adds a deterministic 16-bit FSA deduction world, action-conditioned JEPA encoder/predictor with SIGReg, TD-energy beam planner, and OOD depth 6–9 benchmarks T33/T34. SIGReg preserves spectrum rank (`5.96`) but TD-energy OOD solve rate `0.845` loses to matched AR policy `1.000` (`Δ=-0.155`, `p=5.8e-9`), so **SJ-7 is not supported**. Telemetry schema **27.0.0** with 35 tasks; wall-clock fields removed from JSON.
+**v28.0.0 SJ-8/SJ-9 bridge:** adds decoupled latent reasoner/talker (`LatentReasoner`, `Talker`) with strict parameter matching, deterministic tree/CFG tasks T35/T36, and NTP capsule exporter T37. SJ-8 CFG containment gain is `+0.040 < +0.10`, so **SJ-8 is not supported**; SJ-9 NTP roundtrip is bit-exact but no open-weight empirical trace is committed, so SJ-9 is **not evaluated**. Telemetry schema **28.0.0** with 38 tasks; wall-clock fields removed from JSON.
 
-**v26.0.0 terminal TD ensemble (SJ-6b):** adds `EnsembleTdEnergyCost`, terminal-only CEM scoring and three exported head weights in WASM/Studio. T32 `TDEnsemble` reaches 0.92 vs L2 0.78 (`Δ=+0.140`, Welch p=0.0478) but bootstrap CIs overlap and delta is below +0.15, so the pre-registered gate remains unmet and SJ-6 remains **not supported**. Historical schema **26.0.0** (33 tasks); current schema **27.0.0** (35 tasks).
+**v27.0.0 SJ-7 symbolic FSA:** adds a deterministic 16-bit FSA deduction world, action-conditioned JEPA/SIGReg trainer, TD-energy beam planner, and OOD depth 6–9 benchmarks T33/T34. SIGReg preserves spectrum rank (`5.96`) but TD-energy OOD solve rate `0.845` loses to matched AR policy `1.000` (`Δ=-0.155`, `p=5.8e-9`), so **SJ-7 is not supported**. Historical schema **27.0.0** (35 tasks).
 
-**v25.0.0 TD energy head (SJ-6):** frozen EDMD lift feeds a 3d→64→64→1 goal-centred energy head (`F=-V≥0`, `F(z_g,z_g)=0`) trained with expectile TD, HER replay and Polyak EMA. T31/T32 use 50 deterministic seeds, 2000 bootstrap resamples and Welch tests. TD beats L2 on torque-limited swing-up (0.90 vs 0.78, Δ=+0.120) but fails the pre-registered gate because Δ<+0.15, CIs overlap and p=0.1005; the result is reported as **not supported**, not hidden. Studio exports the trained weights to WASM and adds an L2/TD toggle. Historical schema **25.0.0** (33 tasks); current schema **27.0.0** (35 tasks).
+**v26.0.0 terminal TD ensemble (SJ-6b):** adds `EnsembleTdEnergyCost`, terminal-only CEM scoring and three exported head weights in WASM/Studio. T32 `TDEnsemble` reaches 0.92 vs L2 0.78 (`Δ=+0.140`, Welch p=0.0478) but bootstrap CIs overlap and delta is below +0.15, so the pre-registered gate remains unmet and SJ-6 remains **not supported**. Historical schema **26.0.0** (33 tasks); current schema **28.0.0** (38 tasks).
+
+**v25.0.0 TD energy head (SJ-6):** frozen EDMD lift feeds a 3d→64→64→1 goal-centred energy head (`F=-V≥0`, `F(z_g,z_g)=0`) trained with expectile TD, HER replay and Polyak EMA. T31/T32 use 50 deterministic seeds, 2000 bootstrap resamples and Welch tests. TD beats L2 on torque-limited swing-up (0.90 vs 0.78, Δ=+0.120) but fails the pre-registered gate because Δ<+0.15, CIs overlap and p=0.1005; the result is reported as **not supported**, not hidden. Studio exports the trained weights to WASM and adds an L2/TD toggle. Historical schema **25.0.0** (33 tasks); current schema **28.0.0** (38 tasks).
 
 **v11.0.0 transfer suite T17–T20:** four new transfer tasks: DoublePendulum T17 (Linear = Spectral = Eigen 0.80, Oracle 0.85), Acrobot T18 (0.95, Oracle 1.0), MountainCar T19 (Linear/Spectral 0.25, Eigen 0.20, Random 0.10, Oracle 1.0), and PixelCartPole T20 planning from 4×4 images (learned 0.0, Oracle 0.95 — pixel-space negative result). Spectral never beats Linear. Telemetry schema **11.0.0** (21 tasks), file SHA `c76776d6daab96d9…`, metrics-only SHA `129ddc8084c36ce8…`.
 
@@ -72,7 +74,7 @@ A **pocket, reproducible JEPA lab** with three layers:
 
 **v3.0 scientific result:** T10 isolates the planning metric while holding the EDMD world model fixed. Uniform weights succeed in 0.2 of seeds; both SJ-5's `1−ρₖ` and precision `1/σₖ²` succeed in 0.4. A new proposition shows `ρₖ = 1 − c·σₖ² + o(σₖ²)`, so ρ-weighting is an inverse-uncertainty reweighting. SJ-5 is therefore **partially rehabilitated** as a metric principle, but still insufficient for full long-horizon planning (oracle 1.0). Earlier refutations were confounded by changing the model together with the metric. Schema `3.0.0`.
 
-**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v27.0.0` (schema `27.0.0`).
+**v1.9 addition:** SJ-1b is now tested directly (T9). Sprite batches carry known content variables (one-hot class + position); the trained encoder's canonical correlations with content sum to 3.954 vs oracle 3.988 (gap 0.035/4, ≈0.9%) — weak support on this synthetic toy, not a claim about real data. Historical `v2.0.0` note: schema `2.0.0` added the paper monograph with no metric changes relative to `v1.9.0`; the current release is `v28.0.0` (schema `28.0.0`).
 
 **v1.8 addition:** the promised future-work test — EDMD lifted-space world models (`φ=[sin,cos,ω,sin·cos,sin²,cos²,ω²,sin·ω,cos·ω,1]`) instead of one-step linear models. Spectral-EDMD still ties plain lifted and MLP planners (0.2 vs oracle 1.0). SJ-5 is now refuted four ways. Schema `1.8.0`.
 
@@ -101,12 +103,14 @@ Everything is **zero-dependency Rust** in the core, **Python/numpy** for a thin 
 | SJ-5 | Spectral planner beats MLP-MPC at long horizon | ❌ **not supported** with true evaluation (20 seeds; T11–T20 across pendulum, CartPole, SpringMass, DoublePendulum, Acrobot, MountainCar, pixel CartPole — spectral never beats linear; pixel T20 learned 0.0 vs oracle 0.95); earlier metric wins were measurement artifacts |
 | SJ-6 | TD energy head / terminal ensemble beats L2 on long-horizon/torque-limited planning | ❌ **not supported by the gate** (50 seeds; T32 single Δ=+0.120 p=0.1005; terminal ensemble 0.92 vs 0.78, Δ=+0.140 p=0.0478, overlapping CIs; T31 best H≤8 Δ=+0.080). Delta and CI criteria remain unmet |
 | SJ-7 | FSA JEPA/SIGReg/TD energy generalizes to longer symbolic deduction chains | ❌ **not supported** (T33 SIGReg rank 5.96 no collapse; T34 OOD TD 0.845 vs matched AR 1.000, Δ=-0.155, p=5.8e-9) |
+| SJ-8 | Decoupled reasoner/talker contains CFG errors at matched parameters | ❌ **not supported** (containment gain +0.040 < +0.10; semantic mismatch 1.00) |
+| SJ-9 | NTP bridge + real-model empirical probe | ⚪ **not evaluated** (NTP roundtrip bit-exact; no open-weight trace committed) |
 
 ## Quick start
 
 ```bash
-cargo test --release --offline                # 43 tests
-python3 -B -m unittest discover -s tests -v   # 17 tests
+cargo test --release --offline                # 55 tests
+python3 -B -m unittest discover -s tests -v   # 18 tests
 cargo run --release --bin jepa-cli -- verify-all artifacts
 ```
 
@@ -119,8 +123,8 @@ crates/jepa-core/      tensor, reverse-mode AD, layers, AdamW, masks,
                        encoders, data (sprite + video)
 crates/jepa-world/     pendulum/CartPole envs, linear/spectral/lifted models,
                        CEM planners, TD energy head + rollout-cost trait
-crates/jepa-bench/     T1–T34 (35 tasks incl. T4b/T31/T32/T33/T34) + telemetry tasks
-crates/jepa-cli/       verify-all -> artifacts/telemetry.json (schema 27.0.0)
+crates/jepa-bench/     T1–T37 (38 tasks incl. T4b/T31/T32/T33/T34/T35/T36/T37) + telemetry tasks
+crates/jepa-cli/       verify-all -> artifacts/telemetry.json (schema 28.0.0)
 wasm/jepa_studio.c     forward-only kernels (PCG mask, tube, MLP, CEM, TD ensemble)
 docs/index.html        Live Studio (7 tabs, L2/TD planner toggle)
 docs/theory.md         24-chapter field guide
@@ -131,7 +135,7 @@ paper/                 LaTeX paper (Tectonic in CI)
 
 ## Giải thích chi tiết bằng tiếng Việt
 
-**JEPA-NEURALESE (`v27.0.0`, schema `27.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
+**JEPA-NEURALESE (`v28.0.0`, schema `28.0.0`)** là mảnh ghép JEPA cho chuỗi trí tuệ nhân tạo hậu-ngôn-ngữ của `@song-nguyet`, tiếp nối `koopman-neuralese` (toán tử Koopman) bằng cách đưa bài toán **dự đoán trong không gian biểu diễn** về cùng một khung toán học:
 
 - **Học:** field guide 24 chương (xem `docs/theory.md`), từ mặt nạ I-JEPA tới CCA/Koopman và các kiểm chứng T1–T14, mỗi chương có module và test tương ứng.
 - **Khoa học:** phát biểu và kiểm chứng số SJ-1…SJ-3, **bác bỏ SJ-4** trên 50 seed ở `v8.1.3`/T13 (góc 0.921, CI [0.805, 1.037] vs null 0.904, thắng null 46%) và ở `v8.2.0`/T14 (pendulum gravity thật, 20 planning seeds) world model EDMD lifted + CEM open-loop đạt **0.45 → 0.45 → 0.40** ở `24×3 → 96×6 → 192×10`, MPC 0.65–0.70, oracle 1.0 — **chưa đạt oracle**; claim 1.0 cũ đã rút lại, trong khi metric riêng của **SJ-5 vẫn không được ủng hộ**. Ở `v25.0.0`, SJ-6 thêm TD energy head trên frozen EDMD lift: T32 đạt 0.90 so với L2 0.78 nhưng Δ=+0.120, CI chồng lấn và `p=0.1005`, nên gate +0.15 **không đạt** và tuyên bố vẫn trung thực là chưa được ủng hộ. Ở `v8.0.0`, `Pcg32::next_gauss` bỏ phụ thuộc `libm`; dịch chuyển `T1-ViT` (`vit_probe_mean 0.296→0.339`, `vit_er_mean 1.067→1.351`, `vit_er_std 0.031→0.388`) phản ánh phương sai hỗn loạn 5-seed của `VitLite` (escape rate 3/25 = 12% ở cả `v7` và `v8`, Welch `p≈0.76`). Lịch sử `v1.3`: sửa lỗi optimizer để encoder học thật; T1 (20 seeds) — **SimCLR thắng cả probe (0.854 vs JEPA 0.791, MAE 0.779) lẫn invariance (0.710 vs 0.703)**.
