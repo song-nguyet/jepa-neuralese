@@ -331,3 +331,78 @@ fn td_cem_success_requires_reaching_the_simulated_goal() {
     assert!(!plan.success, "true success must be graded on the simulator");
     let _ = TdEnergyHead::new(10, 0);
 }
+
+#[test]
+fn terminal_td_cost_ignores_intermediate_and_counts_endpoint() {
+    use jepa_world::cost::{cem_plan_cost_mode, CostMode, RolloutCost, TdEnergyCost};
+    use jepa_world::envs::ObservablePendulum;
+    use jepa_world::models::{collect_transitions, LiftedModel};
+    use jepa_world::{train_td_head, TdConfig};
+
+    struct CountingCost { inner: TdEnergyCost, calls: std::cell::Cell<usize> }
+    impl RolloutCost for CountingCost {
+        fn cost(&self, obs: &Tensor, goal: &[f32]) -> f32 {
+            self.calls.set(self.calls.get() + 1);
+            self.inner.cost(obs, goal)
+        }
+    }
+
+    let env = ObservablePendulum::new();
+    let traj = collect_transitions(&env, 2, 40);
+    let lifted = LiftedModel::fit(&traj, 3);
+    let goal = env.goal();
+    let cfg = TdConfig { steps: 2, batch: 4, ..TdConfig::default() };
+    let tr = train_td_head(&traj, &lifted, &goal, 2, &cfg);
+    let inner = TdEnergyCost::new(tr.head, &goal);
+
+    let counting = CountingCost { inner: inner.clone(), calls: std::cell::Cell::new(0) };
+    let _ = cem_plan_cost_mode(&env, &lifted, &counting, &goal, 5, 6, 2, 5, CostMode::Terminal);
+    // 6 samples * 2 iterations = 12 endpoint evaluations, never 5 per rollout.
+    assert_eq!(counting.calls.get(), 12);
+
+    let cumulative = CountingCost { inner, calls: std::cell::Cell::new(0) };
+    let _ = cem_plan_cost_mode(&env, &lifted, &cumulative, &goal, 5, 6, 2, 5, CostMode::Cumulative);
+    assert_eq!(cumulative.calls.get(), 60);
+}
+
+#[test]
+fn terminal_cem_rejects_nan_and_handles_zero_horizon() {
+    use jepa_world::cost::{cem_plan_cost_mode, CostMode, L2GoalCost};
+    use jepa_world::models::Model;
+
+    struct NanModel;
+    impl Model for NanModel {
+        fn predict(&self, obs: &Tensor, _action: f32) -> Tensor {
+            let mut t = obs.clone();
+            t.data[0] = f32::NAN;
+            t
+        }
+    }
+    let env = ObservablePendulum::new();
+    let goal = env.goal();
+    let l2 = L2GoalCost::uniform(3);
+    let bad = cem_plan_cost_mode(&env, &NanModel, &l2, &goal, 4, 5, 1, 1, CostMode::Terminal);
+    assert!(!bad.success && bad.final_cost.is_infinite());
+    let zero = cem_plan_cost_mode(&env, &NanModel, &l2, &goal, 0, 5, 1, 1, CostMode::Terminal);
+    assert!(zero.actions.is_empty());
+    assert_eq!(zero.final_cost, 0.0);
+}
+
+#[test]
+fn ensemble_td_energy_is_zero_at_goal_and_mean_of_heads() {
+    use jepa_world::cost::{EnsembleTdEnergyCost, RolloutCost};
+    use jepa_world::TdEnergyHead;
+
+    let goal = [0.84147098, 0.54030231, 0.0];
+    let e0 = TdEnergyHead::new(10, 1);
+    let e1 = TdEnergyHead::new(10, 2);
+    let expected = EnsembleTdEnergyCost::new(vec![e0.clone(), e1.clone()], &goal);
+    let zg = Tensor::from_vec(1, 3, goal.to_vec());
+    assert_eq!(expected.cost(&zg, &goal), 0.0);
+    let z = Tensor::from_vec(1, 3, vec![0.0, 1.0, 0.3]);
+    let c = expected.cost(&z, &goal);
+    let direct = (jepa_world::TdEnergyCost::new(e0, &goal).cost(&z, &goal)
+        + jepa_world::TdEnergyCost::new(e1, &goal).cost(&z, &goal)) / 2.0;
+    assert!(c.is_finite() && c >= 0.0);
+    assert!((c - direct).abs() < 1e-5, "{c} vs {direct}");
+}

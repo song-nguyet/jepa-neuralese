@@ -83,16 +83,24 @@ impl RolloutCost for TdEnergyCost {
     }
 }
 
-/// Receding-horizon CEM with an arbitrary `RolloutCost`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CostMode {
+    Cumulative,
+    Terminal,
+}
+
+/// Receding-horizon CEM with an arbitrary `RolloutCost` and cumulative or terminal scoring.
 #[allow(clippy::too_many_arguments)]
-pub fn cem_plan_cost<E: Env, M: Model + ?Sized, C: RolloutCost + ?Sized>(
+pub fn cem_plan_cost_mode<E: Env, M: Model + ?Sized, C: RolloutCost + ?Sized>(
     env: &E,
     model: &M,
     cost_fn: &C,
+    goal: &[f32],
     horizon: usize,
     samples: usize,
     iterations: usize,
     seed: u64,
+    mode: CostMode,
 ) -> PlanResult {
     assert!(samples > 0, "samples must be greater than zero");
     let mut rng = Pcg32::new(seed);
@@ -100,7 +108,6 @@ pub fn cem_plan_cost<E: Env, M: Model + ?Sized, C: RolloutCost + ?Sized>(
     let mut mean = vec![0.0f32; horizon];
     let mut std = vec![(hi - lo) * 0.25; horizon];
     let obs0 = env.observe();
-    let goal = env.goal();
     let mut best_cost = f32::INFINITY;
     let mut best_actions = mean.clone();
 
@@ -115,9 +122,15 @@ pub fn cem_plan_cost<E: Env, M: Model + ?Sized, C: RolloutCost + ?Sized>(
             for &a in &actions {
                 obs = model.predict(&obs, a);
                 if !obs.is_finite() { cost = f32::INFINITY; break; }
-                let c = cost_fn.cost(&obs, &goal);
-                if !c.is_finite() { cost = f32::INFINITY; break; }
-                cost += c;
+                if mode == CostMode::Cumulative {
+                    let c = cost_fn.cost(&obs, goal);
+                    if !c.is_finite() { cost = f32::INFINITY; break; }
+                    cost += c;
+                }
+            }
+            if mode == CostMode::Terminal && horizon > 0 && cost.is_finite() {
+                let c = cost_fn.cost(&obs, goal);
+                if !c.is_finite() { cost = f32::INFINITY; } else { cost = c; }
             }
             candidates.push((cost, actions));
         }
@@ -134,4 +147,42 @@ pub fn cem_plan_cost<E: Env, M: Model + ?Sized, C: RolloutCost + ?Sized>(
     }
     let success = best_cost.is_finite() && reaches_goal(env, &best_actions);
     PlanResult { actions: best_actions, success, final_cost: best_cost }
+}
+
+/// Receding-horizon CEM with cumulative rollout cost.
+#[allow(clippy::too_many_arguments)]
+pub fn cem_plan_cost<E: Env, M: Model + ?Sized, C: RolloutCost + ?Sized>(
+    env: &E,
+    model: &M,
+    cost_fn: &C,
+    horizon: usize,
+    samples: usize,
+    iterations: usize,
+    seed: u64,
+) -> PlanResult {
+    let goal = env.goal();
+    cem_plan_cost_mode(env, model, cost_fn, &goal, horizon, samples, iterations, seed, CostMode::Cumulative)
+}
+
+/// Deterministic mean energy of several frozen TD energy heads.
+#[derive(Clone)]
+pub struct EnsembleTdEnergyCost {
+    pub heads: Vec<TdEnergyCost>,
+}
+
+impl EnsembleTdEnergyCost {
+    pub fn new(heads: Vec<TdEnergyHead>, goal_obs: &[f32]) -> Self {
+        EnsembleTdEnergyCost {
+            heads: heads.into_iter().map(|h| TdEnergyCost::new(h, goal_obs)).collect(),
+        }
+    }
+}
+
+impl RolloutCost for EnsembleTdEnergyCost {
+    fn cost(&self, obs: &Tensor, goal: &[f32]) -> f32 {
+        if self.heads.is_empty() { return 1e6; }
+        let sum: f32 = self.heads.iter().map(|h| h.cost(obs, goal)).sum();
+        let f = sum / self.heads.len() as f32;
+        if f.is_finite() { f } else { 1e6 }
+    }
 }

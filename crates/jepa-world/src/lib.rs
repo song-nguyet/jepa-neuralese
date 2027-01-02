@@ -7,7 +7,7 @@ pub mod models;
 pub mod planner;
 pub mod td_trainer;
 
-pub use cost::{cem_plan_cost, L2GoalCost, RolloutCost, SpectralRhoCost, TdEnergyCost};
+pub use cost::{cem_plan_cost, cem_plan_cost_mode, CostMode, EnsembleTdEnergyCost, L2GoalCost, RolloutCost, SpectralRhoCost, TdEnergyCost};
 pub use energy_head::TdEnergyHead;
 pub use envs::{Env, NoisyObservablePendulum, NoisyPendulum, ObservablePendulum, Pendulum, TorqueLimitedPendulum};
 pub use models::{collect_transitions, EigenModel, LinearModel, LiftedModel, Model, RandomWalkModel, SpectralLiftedModel, SpectralModel};
