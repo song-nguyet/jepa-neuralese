@@ -1,4 +1,4 @@
-# REPRO — jepa-neuralese v25.0.0
+# REPRO — jepa-neuralese v26.0.0
 
 Chạy trên Android/Termux và Ubuntu CI. Không tải mạng, không GPU, không crate ngoài.
 
@@ -45,9 +45,10 @@ Chế độ nhanh: `JEPA_SMOKE=1 ...` (2 seed, 80 ảnh, 4 epochs) — chỉ smo
 - v10.0.0 thêm env `SpringMass` + T16, mở rộng T15 budget/MPC, Studio CartPole toggle, banner lịch sử (schema 10.0.0, 17 tasks)
 - v11.0.0 thêm DoublePendulum T17, Acrobot T18, MountainCar T19, PixelCartPole T20 (schema 11.0.0, 21 tasks)
 - v25.0.0 thêm SJ-6 TD energy head + T31/T32 (50 seed, bootstrap 2000, Welch), goal-centred `F(z,z_g)` zero tại đích, gate +0.15 không đạt nên báo cáo `not_supported`; WASM export trọng số TD và toggle L2/TD (schema 25.0.0, 33 tasks).
+- v26.0.0 thêm `EnsembleTdEnergyCost` + terminal planner cho T32 (3 head, 0.92 vs L2 0.78, p=0.0478 nhưng CI chồng lấn/Δ=+0.140 nên gate vẫn không đạt), export 3-head terminal ensemble sang WASM và Studio toggle (schema 26.0.0, 33 tasks).
 - v1.2 thêm T5 planner thứ 6 `EigenModel` (ρ-weighted Koopman eigenbasis) và đổi metric T1 sang paired/inter-sample distance ratio.
 
-Kết quả: `artifacts/telemetry.json` (schema 25.0.0, 33 task T1..T32 + T4b, 50 seeds T31/T32, 100 seeds others). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
+Kết quả: `artifacts/telemetry.json` (schema 26.0.0, 33 task T1..T32 + T4b, 50 seeds T31/T32, 100 seeds others). Bảng paper sinh bằng `python3 scripts/generate_paper_tables.py` và dữ liệu studio sinh bằng `python3 scripts/generate_studio_data.py` (tất định từ `artifacts/telemetry.json` + `CLAIMS.md`).
 Mọi mệnh đề trong `CLAIMS.md` trỏ vào field trong file này.
 
 ## 4. Studio

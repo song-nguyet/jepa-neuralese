@@ -2,8 +2,8 @@
 
 > Mục đích: ghi lại những gì **không** hoạt động, để người đọc không tốn công lặp lại
 > và để các tuyên bố tiêu cực được trích dẫn như kết quả thật, không phải lỗi ẩn.
-> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 25.0.0, file SHA
-> `6d1b6f3592baadcbd…`, metrics-only SHA `35c2519537454924…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
+> Mọi số ở đây truy về `artifacts/telemetry.json` (schema 26.0.0, file SHA
+> `40efeb158d412fb3…`, metrics-only SHA `137b2e19e054bf62…`) qua `CLAIMS.md`. Paper tables cũng sinh tự động từ artifact.
 
 ---
 
@@ -161,7 +161,9 @@ T32 dùng `TorqueLimitedPendulum` (max torque 0.3, goal upright, horizon 30), 50
 
 TD tốt hơn L2 **+0.120**, nhưng gate pre-registered yêu cầu **≥ +0.15**, 95% bootstrap CI không chồng lấn (L2 [0.660,0.900], TD [0.820,0.980] vẫn chồng nhau) và Welch `p=0.1005 < 0.05` nên **SJ-6 không được ủng hộ**. Bellman residual trung bình của head T32 là 0.339; T31 trên (Noisy)Pendulum chỉ đạt delta tốt nhất H≤8 là +0.080.
 
-**Bài học:** TD/HER có tín hiệu đúng hướng trên swing-up khó, nhưng chưa đủ mạnh để vượt gate thống kê với 50 seed; không được lờ đi hai điều kiện CI/p khi chỉ nhìn mean.
+**v26.0.0 follow-up — terminal 3-head ensemble:** `TDEnsemble` đạt **0.920** so với L2 **0.780** (`Δ=+0.140`), Welch `p=0.0478` nhưng bootstrap CI ensemble `[0.840,0.980]` vẫn chồng với L2 `[0.660,0.900]` và `Δ` dưới ngưỡng +0.15 → **gate vẫn không đạt**. Đây là cải thiện theo hướng đúng nhưng chưa đủ để nâng verdict; Bellman residual ensemble 0.373. Không được dùng p<0.05 đơn lẻ để bỏ qua tiêu chí CI/delta.
+
+**Bài học:** TD/HER có tín hiệu đúng hướng trên swing-up khó, và terminal checkpoint ensemble tốt hơn cumulative single-head, nhưng chưa đủ mạnh để vượt gate thống kê với 50 seed; không được lờ đi hai điều kiện CI/delta khi chỉ nhìn mean hoặc p.
 
 ---
 

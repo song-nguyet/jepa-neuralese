@@ -19,7 +19,7 @@ CLAIMS = ROOT / "CLAIMS.md"
 OUT = ROOT / "docs" / "studio_data.json"
 
 # Studio schema version.
-STUDIO_SCHEMA_VERSION = "25.0.0"
+STUDIO_SCHEMA_VERSION = "26.0.0"
 # As-of date of the latest external-reproduction record (NEGATIVE_RESULTS.md:123,
 # gap report G26); CLAIMS.md:38 records the earliest observation 2026-12-19.
 EVIDENCE_AS_OF = "2026-12-21"
@@ -33,7 +33,7 @@ VERDICTS = {
     "SJ-3": ("verified", "verified"),
     "SJ-4": ("refuted", "Bị bác bỏ (50 seed)"),
     "SJ-5": ("not_supported", "Metric ρ không có lợi thế; planning dưới oracle"),
-    "SJ-6": ("not_supported", "TD chưa đạt gate +0.15 trên 50 seed"),
+    "SJ-6": ("not_supported", "TD ensemble 0.92 vs L2 0.78; Δ=+0.140, CI chồng lấn"),
 }
 VERDICT_MARKERS = {
     "SJ-1": "Mệnh đề đại số",
@@ -63,8 +63,9 @@ EVIDENCE_REFS = {
              "T19.Linear_success_mean", "T19.Spectral_success_mean",
              "T20.Linear_success_mean", "T20.Oracle_success_mean", "T21.PixelLinear_success_mean", "T21.LatentPCA_success_mean", "T21.Oracle_success_mean"],
     "SJ-6": ["T31.Pendulum_H4_TD_minus_L2", "T31.Pendulum_H8_TD_minus_L2", "T31.sj6_gate_pass",
-             "T32.TD_minus_L2", "T32.TD_welch_p", "T32.sj6_gate_pass",
-             "T31.td_bellman_residual", "T32.td_bellman_residual"],
+             "T32.TDEnsemble_success_mean", "T32.TDEnsemble_minus_L2", "T32.TDEnsemble_welch_p",
+             "T32.sj6_gate_pass", "T31.td_bellman_residual", "T32.td_bellman_residual",
+             "T32.td_ensemble_bellman_residual"],
 }
 
 
@@ -256,6 +257,12 @@ def build():
         "t31_best_delta_Hle8": metric(t31, "sj6_best_delta_Hle8"),
         "t31_min_welch_p_Hle8": metric(t31, "sj6_min_welch_p_Hle8"),
         "t32_torque_gate": metric(t32, "sj6_gate_pass") > 0.5,
+        "t32_td_ensemble_mean": metric(t32, "TDEnsemble_success_mean"),
+        "t32_td_ensemble_minus_l2": metric(t32, "TDEnsemble_minus_L2"),
+        "t32_td_ensemble_welch_p": metric(t32, "TDEnsemble_welch_p"),
+        "t32_td_ensemble_ci95_lo": metric(t32, "TDEnsemble_ci95_lo"),
+        "t32_td_ensemble_ci95_hi": metric(t32, "TDEnsemble_ci95_hi"),
+        "t32_td_ensemble_ci_nonoverlap": metric(t32, "TDEnsemble_ci_nonoverlap"),
         "t32_td_minus_l2": metric(t32, "TD_minus_L2"),
         "t32_td_welch_p": metric(t32, "TD_welch_p"),
         "t32_td_ci95_lo": metric(t32, "TD_ci95_lo"),
@@ -263,6 +270,7 @@ def build():
         "t32_l2_ci95_lo": metric(t32, "L2_ci95_lo"),
         "t32_l2_ci95_hi": metric(t32, "L2_ci95_hi"),
         "td_bellman_residual": metric(t32, "td_bellman_residual"),
+        "td_ensemble_bellman_residual": metric(t32, "td_ensemble_bellman_residual"),
         "n_seeds": metric(t32, "n_seeds"),
         "n_bootstrap_resamples": resamples,
         "gate_threshold_delta": 0.15,

@@ -3,6 +3,19 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v26.0.0] — 2027-01-02
+
+### Added
+- `jepa-world`: terminal-only CEM scoring (`CostMode::Terminal`) and `EnsembleTdEnergyCost` averaging deterministic TD checkpoints.
+- `jepa-bench`: T32 reports the 3-head terminal `TDEnsemble` alongside the preserved v25 single-head `TD` metrics; gate remains evaluated on the pre-registered delta/CI/p criteria.
+- Studio/WASM: three exported terminal TD heads (`td_e0..2_*`) and `td_energy_ensemble_scratch`; planner toggle uses the terminal ensemble.
+
+### Results
+- T32 `TDEnsemble` success `0.92` vs L2 `0.78` (`Δ=+0.140`, Welch `p=0.0478`), but bootstrap CIs overlap (`[0.840,0.980]` vs `[0.660,0.900]`) and delta is below `+0.15`; `sj6_gate_pass=0`, so SJ-6 remains **not supported**. T31 unchanged (best H≤8 delta `+0.080`).
+
+### Changed
+- Telemetry schema **26.0.0** with 33 tasks; paper tables, studio data, docs/claims/negative results/README/REPRO synchronized; version metadata bumped to `26.0.0`.
+
 ## [v25.0.0] — 2027-01-02
 
 ### Added

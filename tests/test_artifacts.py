@@ -24,7 +24,7 @@ class TestTelemetry(unittest.TestCase):
             )
 
     def test_schema(self):
-        self.assertEqual(self.d["schema_version"], "25.0.0")
+        self.assertEqual(self.d["schema_version"], "26.0.0")
         self.assertEqual(set(self.d["tasks"]), {"T1", "T2", "T3", "T4", "T4b", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32"})
 
     def test_all_finite(self):
@@ -83,7 +83,7 @@ class TestTelemetry(unittest.TestCase):
             re.search(r'^version = "([^"]+)"', (root / "crates" / c / "Cargo.toml").read_text(), re.M).group(1)
             for c in ["jepa-core", "jepa-world", "jepa-bench", "jepa-cli"]
         }
-        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"25.0.0"})
+        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"26.0.0"})
 
     def test_t4b_metadata_matches_eb_config(self):
         meta = self.d["tasks"]["T4b"]["metadata"]
@@ -104,12 +104,12 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(raw.count('"version"'), 1, "duplicate version key in codemeta.json")
         self.assertEqual(raw.count('"description"'), 1, "duplicate description key in codemeta.json")
         cm = json.loads(raw)
-        self.assertEqual(cm["version"], "25.0.0")
+        self.assertEqual(cm["version"], "26.0.0")
         self.assertEqual(cm.get("dateModified"), "2027-01-02")
         self.assertNotIn("1.0 oracle at 192x10", cm["description"])
         # zenodo: version and description must track the release.
         z = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
-        self.assertEqual(z["version"], "25.0.0")
+        self.assertEqual(z["version"], "26.0.0")
         self.assertIn("0.2", z["description"])
         self.assertNotIn("1.0 oracle at 192x10", z["description"])
 
@@ -246,6 +246,12 @@ class TestTelemetry(unittest.TestCase):
             self.assertIn(key, t32)
         # Honest pre-registered gate: TD helps on T32 but does not meet all three criteria.
         self.assertGreater(t32["TD_success_mean"], t32["L2_success_mean"])
+        self.assertIn("TDEnsemble_success_mean", t32)
+        self.assertGreater(t32["TDEnsemble_success_mean"], t32["TD_success_mean"])
+        self.assertLess(t32["TDEnsemble_minus_L2"], 0.15)
+        self.assertEqual(t32["TDEnsemble_ci_nonoverlap"], 0.0)
+        self.assertLess(t32["TDEnsemble_welch_p"], 0.05)
+        self.assertLessEqual(t32["TDEnsemble_ci95_lo"], t32["L2_ci95_hi"])
         self.assertEqual(t32["sj6_gate_pass"], 0.0)
         self.assertLess(t32["TD_minus_L2"], 0.15)
         self.assertEqual(t32["TD_ci_nonoverlap"], 0.0)
