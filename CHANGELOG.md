@@ -3,6 +3,15 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow semantic-ish tagging (`vX.Y.Z`).
 
+## [v29.0.0] — 2027-01-02
+
+### Added
+- One-command independent reproduction kit: `Dockerfile.repro`, `scripts/verify_reproduction.sh`, `artifacts/telemetry.sha256`, `.github/workflows/repro-matrix.yml`, `REPRO_EXTERNAL.md`.
+- Cross-repo integration in `neuralese-sdk` (NTPJ1 -> NTP v0.5 header/commitment/AEAD -> SSPJ proxy adapter) and `neuralese-pocket-lab` (offline JEPA World Model WASM mode, L2/TD Energy toggle, SJ-6–SJ-8 telemetry viewer).
+
+### Changed
+- Zenodo/CITATION/codemeta metadata now bundle the reproduction kit and paper PDF; telemetry/studio schema remains 28.0.0.
+
 ## [v28.0.0] — 2027-01-02
 
 ### Added

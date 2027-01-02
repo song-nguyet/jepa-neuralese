@@ -1,0 +1,22 @@
+# CPU-only, offline-after-build reproduction image for jepa-neuralese.
+# Pinned exact toolchains: Rust 1.100.0, Python 3.14.0.
+FROM python:3.14.0-slim-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CARGO_HOME=/usr/local/cargo \
+    RUSTUP_HOME=/usr/local/rustup \
+    PATH=/usr/local/cargo/bin:$PATH \
+    CARGO_NET_OFFLINE=true
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl build-essential \
+    && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --profile minimal --default-toolchain 1.100.0 \
+    && rustc --version | grep -q '1.100.0' \
+    && python3 --version | grep -q '3.14.0' \
+    && rm -rf /var/lib/apt/lists/* /root/.cargo/registry
+
+WORKDIR /work
+COPY . /work
+RUN bash scripts/verify_reproduction.sh
+CMD ["bash", "scripts/verify_reproduction.sh"]

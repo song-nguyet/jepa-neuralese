@@ -83,7 +83,7 @@ class TestTelemetry(unittest.TestCase):
             re.search(r'^version = "([^"]+)"', (root / "crates" / c / "Cargo.toml").read_text(), re.M).group(1)
             for c in ["jepa-core", "jepa-world", "jepa-bench", "jepa-cli"]
         }
-        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"28.0.0"})
+        self.assertEqual({py, init, cff, codemeta, repro} | crates, {"29.0.0"})
 
     def test_t4b_metadata_matches_eb_config(self):
         meta = self.d["tasks"]["T4b"]["metadata"]
@@ -104,13 +104,14 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(raw.count('"version"'), 1, "duplicate version key in codemeta.json")
         self.assertEqual(raw.count('"description"'), 1, "duplicate description key in codemeta.json")
         cm = json.loads(raw)
-        self.assertEqual(cm["version"], "28.0.0")
+        self.assertEqual(cm["version"], "29.0.0")
         self.assertEqual(cm.get("dateModified"), "2027-01-02")
         self.assertNotIn("1.0 oracle at 192x10", cm["description"])
         # zenodo: version and description must track the release.
         z = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
-        self.assertEqual(z["version"], "28.0.0")
-        self.assertIn("0.2", z["description"])
+        self.assertEqual(z["version"], "29.0.0")
+        self.assertIn("reproduction kit", z["description"])
+        self.assertIn("Dockerfile.repro", z["description"])
         self.assertNotIn("1.0 oracle at 192x10", z["description"])
 
     def test_docs_telemetry_matches_artifacts(self):

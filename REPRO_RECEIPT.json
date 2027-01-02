@@ -1,0 +1,17 @@
+{
+  "byte_identical_verify_all": true,
+  "cargo_tests_failed": 0,
+  "cargo_tests_passed": 55,
+  "cpu_arch": "aarch64",
+  "golden_metrics_sha256": "a33f0a7400d3eba93d43afff756ae2697d65b0856ef6fcfaecf1a4bbe7fab34c",
+  "metrics_only_sha256": "a33f0a7400d3eba93d43afff756ae2697d65b0856ef6fcfaecf1a4bbe7fab34c",
+  "os": "linux",
+  "python_tests_passed": 18,
+  "python_version": "3.14.10",
+  "receipt_schema": "jepa-neuralese.repro-receipt.v1",
+  "rust_version": "1.100.0",
+  "schema_version": "28.0.0",
+  "sha_match": "PASS",
+  "status": "PASS",
+  "task_count": 38
+}

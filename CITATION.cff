@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "JEPA-Neuralese: Spectral Latent-Predictive Architectures, Collapse Spectra & Pocket-Scale World Models"
-version: 28.0.0
+version: 29.0.0
 date-released: 2027-01-02
 license: MIT
 authors:
@@ -9,8 +9,10 @@ authors:
     given-names: "Song"
 repository-code: "https://github.com/song-nguyet/jepa-neuralese"
 url: "https://song-nguyet.github.io/jepa-neuralese/"
-abstract: "A reproducible pocket JEPA lab: CCA/Koopman spectral predictors, collapse spectra, five-planner latent world models, and VitLite multi-block I-JEPA training on deterministic synthetic tasks (v28.0.0; formal model on synthetic systems, not empirical neuralese evidence)."
+abstract: "Reproducible pocket JEPA lab (v29.0.0; telemetry schema 28.0.0): CCA/Koopman spectral predictors, TD energy, FSA symbolic reasoning, decoupled latent reasoner, and NTP bridge, with an offline one-command reproduction kit (Dockerfile.repro, REPRO_EXTERNAL.md, artifacts/telemetry.sha256). Formal model on synthetic systems; SJ-9 is empirical only with local open weights."
 keywords:
+  - reproducibility-kit
+  - offline-reproduction
   - jepa
   - self-supervised-learning
   - canonical-correlation-analysis

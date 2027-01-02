@@ -1,7 +1,7 @@
 {
   "title": "JEPA-Neuralese: Spectral Latent-Predictive Architectures, Collapse Spectra & Pocket-Scale World Models",
-  "version": "28.0.0",
-  "description": "Reproducible pocket JEPA lab (v24.0.0, schema 24.0.0): CCA/Koopman spectral predictors (SJ-1–SJ-3), collapse spectra, video tube masking, VitLite negative result, SJ-4 refuted (50 seeds), and EDMD-lifted CEM planning on a gravity pendulum (0.2 open-loop at 192x10, below oracle 1.0). Formal model on synthetic systems, not empirical neuralese evidence; learning numbers from v1.0.0-v1.2.0 are withdrawn (optimizer bug fixed in v1.3.0).",
+  "version": "29.0.0",
+  "description": "Reproducible pocket JEPA lab (v29.0.0, telemetry schema 28.0.0): CCA/Koopman spectral predictors, SJ-6 TD energy, SJ-7 FSA symbolic reasoning, SJ-8 decoupled reasoner, SJ-9 NTP bridge (empirical only with optional open-weight trace). Formal model on synthetic systems; includes offline one-command reproduction kit (Dockerfile.repro, REPRO_EXTERNAL.md, artifacts/telemetry.sha256) and compiled paper PDF.",
   "license": "MIT",
   "publication_date": "2027-01-02",
   "upload_type": "software",
@@ -11,11 +11,14 @@
     }
   ],
   "keywords": [
-    "jepa",
     "cca",
+    "independent-reproduction",
+    "jepa",
     "koopman",
-    "world-model",
-    "reproducibility"
+    "offline-reproducibility",
+    "reproducibility",
+    "reproducibility-kit",
+    "world-model"
   ],
   "related_identifiers": [
     {
@@ -23,5 +26,6 @@
       "relation": "isIdenticalTo",
       "scheme": "url"
     }
-  ]
+  ],
+  "notes": "Bundled reproduction kit: Dockerfile.repro, REPRO_EXTERNAL.md, artifacts/telemetry.sha256, and JEPA_Neuralese_Paper.pdf in the release archive. Offline verification: bash scripts/verify_reproduction.sh."
 }
